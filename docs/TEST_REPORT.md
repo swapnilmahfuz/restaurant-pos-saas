@@ -53,4 +53,6 @@ Phase 6 tests (`tests/Feature/ReservationsTest.php`): overlap, capacity, inactiv
 
 Phase 5 tests (`tests/Feature/CrmTest.php`): phone normalisation; optional capture, phone matching and consent never switched off silently; module and permission gates that never block a sale; bill capture once; waiter table capture; guest details, consent separation, erase on reject, module-off; CRM visits, spending, last visit, per-branch visibility and cross-restaurant isolation, wildcard search; role, permission, module and sandbox gates; corrections, consent history and owner-only anonymising; export permission, consent-only filter and audit.
 
+Phase 9 tests (`tests/Feature/PayrollTest.php`): policy required before preview; exact deduction, proration and advance-recovery amounts; owner-only approval; month lock after approval; one advance expense and one payroll expense, neither editable from Expenses; pay, correction, payslip PDF and export; manager branch scope and hidden salary; cross-restaurant isolation; leave and roster rules.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

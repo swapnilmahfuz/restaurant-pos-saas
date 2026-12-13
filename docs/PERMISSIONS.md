@@ -13,6 +13,7 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | receipts, crm | owner, manager, cashier |
 | reports, operations | owner, manager |
 | procurement | owner, manager, procurement |
+| payroll | owner, manager, hr (hr permissions are fixed defaults for now; the owner configures manager only) |
 | payroll | owner, manager, hr |
 
 | Action | Owner | Manager default | Cashier default |
@@ -68,3 +69,20 @@ Editing or voiding an expense, reopening a closed cash day, and viewing all bran
 Anonymising a customer is owner-only. Capture works for any role with `crm.capture` once the CRM module is granted to the branch (waiters included, although they hold no CRM pages). Browsing the CRM needs the CRM module role (owner, manager, cashier) and `crm.view`.
 
 Staff passwords: the owner resets any password in the restaurant, staff change their own, minimum 6 characters. Central administrators are a separate identity and route set.
+
+## Phase 9 permissions (payroll area)
+
+| Permission | Owner | Manager default | HR (fixed) |
+| --- | --- | --- | --- |
+| `payroll.view` see employees and roster | yes | on | on |
+| `payroll.salary` see salary amounts and payroll runs | yes | off | on |
+| `payroll.employees` add or edit employees and holidays | yes | off | on |
+| `payroll.roster` shifts and roster | yes | on | on |
+| `payroll.attendance` mark and correct attendance | yes | on | on |
+| `payroll.leave` record and decide leave | yes | on | on |
+| `payroll.advances` give salary advances | yes | off | on |
+| `payroll.run` prepare payroll previews | yes | off | on |
+| `payroll.pay` pay finalised payroll | yes | off | on |
+| `payroll.export` payslips and Excel exports | yes | off | on |
+
+Only the owner sets the payroll policy, approves a payroll run, and records corrections after approval.

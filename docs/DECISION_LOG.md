@@ -60,3 +60,11 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - Unit conversion (stock in kg, recipe in grams).
 - Link sales to recipes by menu item ID, not by name (the SaaS already stores product IDs).
 - Plus the unresolved items listed in the handover (tax, rounding, split tender, refunds, inventory trigger, payroll rules, demo retention, pricing, providers).
+
+## Phase 9 decisions (open for the owner)
+
+- **D49. Payroll policy.** Left empty until the owner sets it: days in a month for one day's pay (20 to 31), whether absent days and unpaid leave reduce pay, and whether the joining or leaving month is prorated by calendar days. No payroll preview works until these are set.
+- **D50. Advances.** Expensed once when given; payroll expenses only the net payable. No advance limit is enforced. Recovery is an even split over the chosen months, capped by the pay available.
+- **D51. Who sees and does what.** HR sees all employees; a manager only employees of their own branches. HR can pay payroll by default; only the owner approves and corrects.
+- **D52. Attendance.** Manual only. Unmarked days count as present and are flagged. No device integration.
+- **D53. Payslip and statutory items.** No tax, provident fund, overtime or bonus rules are built; only signed owner corrections.

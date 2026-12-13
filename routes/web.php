@@ -9,6 +9,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PosManagementController;
 use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\ReceiptController;
@@ -137,6 +138,30 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('demand', [ProcurementController::class, 'demand'])->name('demand');
             Route::post('demand', [ProcurementController::class, 'addDemand'])->name('demand.add');
             Route::post('demand/{event}/toggle', [ProcurementController::class, 'toggleDemand'])->whereNumber('event')->name('demand.toggle');
+        });
+        Route::prefix('branches/{branch}/hr')->name('payroll.')->group(function (): void {
+            Route::get('/', [PayrollController::class, 'index'])->name('index');
+            Route::get('employees/new', [PayrollController::class, 'employee'])->name('employee.new');
+            Route::get('employees/{employee}', [PayrollController::class, 'employee'])->whereNumber('employee')->name('employee');
+            Route::post('employees', [PayrollController::class, 'saveEmployee'])->name('employee.save');
+            Route::post('employees/{employee}/advances', [PayrollController::class, 'advance'])->whereNumber('employee')->name('advance');
+            Route::get('roster', [PayrollController::class, 'roster'])->name('roster');
+            Route::post('roster', [PayrollController::class, 'setRoster'])->name('roster.set');
+            Route::post('shifts', [PayrollController::class, 'shift'])->name('shift');
+            Route::post('attendance', [PayrollController::class, 'mark'])->name('attendance');
+            Route::post('holidays', [PayrollController::class, 'holiday'])->name('holiday');
+            Route::get('leaves', [PayrollController::class, 'leaves'])->name('leaves');
+            Route::post('leaves', [PayrollController::class, 'requestLeave'])->name('leaves.request');
+            Route::post('leaves/{leave}/{to}', [PayrollController::class, 'decideLeave'])->whereNumber('leave')->whereIn('to', ['approved', 'rejected', 'cancelled'])->name('leaves.decide');
+            Route::get('payroll', [PayrollController::class, 'runs'])->name('runs');
+            Route::post('payroll/policy', [PayrollController::class, 'savePolicy'])->name('policy');
+            Route::post('payroll/preview', [PayrollController::class, 'preview'])->name('preview');
+            Route::get('payroll/{run}', [PayrollController::class, 'run'])->whereNumber('run')->name('run');
+            Route::post('payroll/{run}/{action}', [PayrollController::class, 'runStep'])->whereNumber('run')->whereIn('action', ['approve', 'finalize'])->name('run.step');
+            Route::post('payroll/{run}/lines/{line}/pay', [PayrollController::class, 'pay'])->whereNumber(['run', 'line'])->name('pay');
+            Route::post('payroll/{run}/lines/{line}/adjust', [PayrollController::class, 'adjust'])->whereNumber(['run', 'line'])->name('adjust');
+            Route::get('payroll/{run}/lines/{line}/payslip.pdf', [PayrollController::class, 'payslip'])->whereNumber(['run', 'line'])->name('payslip');
+            Route::get('export/{type}.xlsx', [PayrollController::class, 'export'])->middleware('throttle:20,1')->name('export');
         });
         Route::prefix('branches/{branch}/reports')->name('reports.')->group(function (): void {
             Route::get('/', [ReportsController::class, 'dashboard'])->name('dashboard');

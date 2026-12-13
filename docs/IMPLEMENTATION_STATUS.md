@@ -18,7 +18,8 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 7 Recipes, costing, ingredient ledger, wastage | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Inventory tests pass on SQLite and MariaDB; see Phase 7 section |
 | 6 Reservations, conflicts, arrival and advances | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reservation tests pass on SQLite and MariaDB; see Phase 6 section |
 | 5 Customer capture and CRM | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | CRM tests pass on SQLite and MariaDB; see Phase 5 section |
-| 9 to 10 | Not started | Wait for owner authorization |
+| 9 HR, rosters, attendance, leave, advances, payroll | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Payroll tests pass on SQLite and MariaDB; see Phase 9 section. Payroll policy is empty until the owner sets it (D49) |
+| 10 | Not started | Structure only, then owner decisions |
 
 ## Phase 0 (verified)
 
@@ -113,6 +114,15 @@ Built (Reservations module; needs POS granted; waiters can view only by default)
 - **Excel:** `Reservations and advances` report under Reports.
 
 Not built (later): customers linked to reservations, reminders by SMS or message, deposits taken online, a table-plan view of reservations on the Tables page, waitlists, recurring bookings.
+
+## Phase 9 (HR, rosters, attendance, leave, advances, payroll)
+
+- Area `payroll` (module `payroll`, plus POS grant): roles owner, manager, hr. HR sees every employee of the restaurant; a manager sees only employees assigned to their own branches. Salaries are hidden without `payroll.salary`.
+- Employees (monthly salary, optional link to a POS login, several branches, one main branch), shifts, weekly roster (week starts Saturday), holidays, manual attendance (present, absent, half day; corrections need a reason and keep an audit event), leave (paid or unpaid; request, approve, reject, cancel).
+- Salary advances create one Salaries expense when given; payroll later books the net payable only, so the advance is never counted twice. Recovery is split over the chosen months and never takes the pay below zero.
+- Payroll runs: preview (rebuildable) -> owner approves (locks attendance and leave for that month) -> finalise (one Salaries expense per branch) -> pay per line. After approval only the owner can record a signed correction with a reason. Payslip PDF and Excel exports are audited.
+- The owner must set the payroll policy before any preview (D49). Days with no attendance mark are counted as present and flagged in the run.
+- Expenses made by advances or payroll cannot be edited or voided from the Expenses screen.
 
 ## Phase 8 (suppliers, procurement, forecasting and transfers)
 

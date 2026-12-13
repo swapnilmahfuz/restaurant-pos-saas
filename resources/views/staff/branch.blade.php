@@ -18,6 +18,8 @@
                     <a href="{{ route('staff.inventory.index', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'procurement' && in_array(auth('staff')->user()->role, ['owner', 'manager', 'procurement'], true))
                     <a href="{{ route('staff.procurement.index', $branch) }}">{{ $module->name }}</a>
+                @elseif ($module->code === 'payroll' && in_array(auth('staff')->user()->role, ['owner', 'manager', 'hr'], true))
+                    <a href="{{ route('staff.payroll.index', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'reservations' && in_array(auth('staff')->user()->role, [...\App\Domain\Pos\Counter::ROLES, 'waiter'], true) && $modules->contains('code', 'pos'))
                     <a href="{{ route('staff.reservations.index', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'tables' && in_array(auth('staff')->user()->role, [...\App\Domain\Pos\Counter::ROLES, 'waiter'], true) && $modules->contains('code', 'pos'))
