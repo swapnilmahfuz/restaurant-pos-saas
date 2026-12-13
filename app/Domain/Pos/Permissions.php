@@ -33,6 +33,13 @@ final class Permissions
         'reservations.manage' => 'Create, change, confirm, seat and cancel reservations',
         'reservations.advance' => 'Take reservation advance payments',
         'reservations.refund' => 'Refund or keep (forfeit) reservation advances',
+        'inventory.view' => 'See ingredients, recipes, stock and the stock ledger',
+        'inventory.ingredients' => 'Add ingredients and change their costs',
+        'inventory.recipes' => 'Draft recipe versions and submit them for approval',
+        'inventory.approve' => 'Approve or reject recipe versions',
+        'inventory.receive' => 'Record stock received from suppliers',
+        'inventory.adjust' => 'Record waste and stock count corrections',
+        'inventory.export' => 'Download stock and recipe cost reports',
         'orders.deliver' => 'Mark ready items as served (waiters: only their own tables)',
     ];
 
@@ -41,9 +48,12 @@ final class Permissions
 
     /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'crm.capture', 'crm.view', 'crm.manage', 'reservations.view', 'reservations.manage', 'reservations.advance', 'reservations.refund'],
+        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'crm.capture', 'crm.view', 'crm.manage', 'reservations.view', 'reservations.manage', 'reservations.advance', 'reservations.refund', 'inventory.view', 'inventory.ingredients', 'inventory.recipes', 'inventory.approve', 'inventory.receive', 'inventory.adjust', 'inventory.export'],
         'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'crm.capture', 'reservations.view', 'reservations.manage', 'reservations.advance'],
         'waiter' => ['tables.order', 'orders.deliver', 'crm.capture', 'reservations.view'],
+        // chefs and procurement staff are not configurable roles (yet); these are fixed defaults
+        'chef' => ['inventory.view', 'inventory.recipes', 'inventory.adjust'],
+        'procurement' => ['inventory.view', 'inventory.ingredients', 'inventory.receive'],
     ];
 
     public static function default(string $role, string $permission): bool

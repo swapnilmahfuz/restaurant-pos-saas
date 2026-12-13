@@ -5,6 +5,7 @@ use App\Http\Controllers\CentralWorkspaceController;
 use App\Http\Controllers\CounterController;
 use App\Http\Controllers\CrmController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
@@ -91,6 +92,24 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('{reservation}/advance', [ReservationsController::class, 'advance'])->whereNumber('reservation')->name('advance');
             Route::post('{reservation}/advance/{kind}', [ReservationsController::class, 'release'])->whereNumber('reservation')->whereIn('kind', ['refund', 'keep'])->name('release');
             Route::post('{reservation}/{action}', [ReservationsController::class, 'move'])->whereNumber('reservation')->whereIn('action', ['confirm', 'arrive', 'cancel', 'no_show'])->name('move');
+        });
+        Route::prefix('branches/{branch}/inventory')->name('inventory.')->group(function (): void {
+            Route::get('/', [InventoryController::class, 'index'])->name('index');
+            Route::get('ingredients', [InventoryController::class, 'ingredients'])->name('ingredients');
+            Route::post('ingredients', [InventoryController::class, 'saveIngredient'])->name('ingredients.save');
+            Route::post('receive', [InventoryController::class, 'receive'])->name('receive');
+            Route::post('waste', [InventoryController::class, 'waste'])->name('waste');
+            Route::post('count', [InventoryController::class, 'count'])->name('count');
+            Route::get('ledger', [InventoryController::class, 'ledger'])->name('ledger');
+            Route::get('export/{type}.xlsx', [InventoryController::class, 'export'])->middleware('throttle:20,1')->name('export');
+            Route::get('recipes', [InventoryController::class, 'recipes'])->name('recipes');
+            Route::post('recipes', [InventoryController::class, 'storeRecipe'])->name('recipes.store');
+            Route::get('recipes/{recipe}', [InventoryController::class, 'recipe'])->whereNumber('recipe')->name('recipe');
+            Route::post('recipes/{recipe}/versions', [InventoryController::class, 'newVersion'])->whereNumber('recipe')->name('versions.new');
+            Route::post('recipes/{recipe}/versions/{version}', [InventoryController::class, 'saveVersion'])->whereNumber(['recipe', 'version'])->name('versions.save');
+            Route::post('recipes/{recipe}/versions/{version}/lines', [InventoryController::class, 'addLine'])->whereNumber(['recipe', 'version'])->name('lines.add');
+            Route::post('recipes/{recipe}/versions/{version}/lines/{line}/remove', [InventoryController::class, 'removeLine'])->whereNumber(['recipe', 'version', 'line'])->name('lines.remove');
+            Route::post('recipes/{recipe}/versions/{version}/{action}', [InventoryController::class, 'step'])->whereNumber(['recipe', 'version'])->whereIn('action', ['submit', 'approve', 'reject'])->name('versions.step');
         });
         Route::prefix('branches/{branch}/reports')->name('reports.')->group(function (): void {
             Route::get('/', [ReportsController::class, 'dashboard'])->name('dashboard');

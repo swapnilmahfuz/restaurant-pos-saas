@@ -9,9 +9,9 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | pos | owner, manager, cashier, waiter (counter itself: owner, manager, cashier) |
 | tables, reservations | owner, manager, cashier, waiter |
 | kitchen | owner, manager, chef |
+| inventory | owner, manager, chef, procurement (chef and procurement permissions are fixed defaults for now; the owner can configure manager only) |
 | receipts, crm | owner, manager, cashier |
 | reports, operations | owner, manager |
-| inventory | owner, manager, chef, procurement |
 | procurement | owner, manager, procurement |
 | payroll | owner, manager, hr |
 
@@ -41,6 +41,13 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | `reservations.manage` create, change, confirm, seat, cancel | yes | on | on (waiter: off) |
 | `reservations.advance` take an advance payment | yes | on | on (waiter: off) |
 | `reservations.refund` refund or keep an advance | yes | on | off |
+| `inventory.view` see ingredients, recipes, stock, ledger | yes | on | n/a (chef: on, procurement: on) |
+| `inventory.ingredients` add ingredients, change costs | yes | on | n/a (procurement: on) |
+| `inventory.recipes` draft and submit recipe versions | yes | on | n/a (chef: on) |
+| `inventory.approve` approve or reject recipe versions | yes | on | n/a (chef: off) |
+| `inventory.receive` record stock received | yes | on | n/a (procurement: on) |
+| `inventory.adjust` record waste and count corrections | yes | on | n/a (chef: on) |
+| `inventory.export` download stock and recipe cost reports | yes | on | n/a |
 | `orders.deliver` mark ready items served | yes | on | on (waiter: on, own tables only) |
 | Edit existing products and categories, billing mode, payment methods, business-day start, permissions | yes | no | no |
 

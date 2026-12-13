@@ -14,9 +14,10 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 2 Tables, QR, waiter | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Tables tests pass on SQLite and MariaDB; see Phase 2 section |
 | 3 Kitchen, delivery, receipts | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Kitchen/receipt tests pass on SQLite and MariaDB; see Phase 3 section |
 | 4 Reports, expenses, P&L, cash closing, Excel | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reports tests pass on SQLite and MariaDB; see Phase 4 section |
+| 7 Recipes, costing, ingredient ledger, wastage | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Inventory tests pass on SQLite and MariaDB; see Phase 7 section |
 | 6 Reservations, conflicts, arrival and advances | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reservation tests pass on SQLite and MariaDB; see Phase 6 section |
 | 5 Customer capture and CRM | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | CRM tests pass on SQLite and MariaDB; see Phase 5 section |
-| 6 to 10 | Not started | Wait for owner authorization |
+| 8 to 10 | Not started | Wait for owner authorization |
 
 ## Phase 0 (verified)
 
@@ -111,6 +112,18 @@ Built (Reservations module; needs POS granted; waiters can view only by default)
 - **Excel:** `Reservations and advances` report under Reports.
 
 Not built (later): customers linked to reservations, reminders by SMS or message, deposits taken online, a table-plan view of reservations on the Tables page, waitlists, recurring bookings.
+
+## Phase 7 (recipes, costing, ingredient ledger and wastage)
+
+Built (Recipes and inventory module; needs POS granted; roles owner, manager, chef, procurement):
+- **Ingredients** with a base unit (g, ml, pc) and a standard cost per kg, l or piece. Quantities are typed in kg, g, l, ml, pc or dozen and stored exactly in thousandths of the base unit (3 decimals at most). The unit cannot change once an ingredient is used.
+- **Recipes:** a dish is tied to one menu item; a prep item (sauce, dough) has its own output quantity and can be used inside other recipes (up to 5 levels; loops refused). Each version has a yield, a waste allowance percentage and lines. Chefs draft and submit; an owner or manager approves or rejects (reject needs a reason). Approved versions never change: a new version replaces and retires the old one, and history stays. A version can apply to all branches or only one; the branch version wins for that branch. One draft or pending version per recipe and scope.
+- **Costing:** estimated cost per portion (or per prep batch) at the current standard costs, with waste included, rounded half up once, and food cost % against the menu price.
+- **Stock ledger** per branch: receipts (with the price actually paid kept on the movement), waste with a category, count corrections (the ledger gets the difference; reason required). Stock may go negative (sales are never blocked) and is flagged for a count. Forms are safe against double submit.
+- **Consumption from sales:** posts at the trigger the owner picks per branch in POS settings: none (default), when the kitchen starts preparing, when it is marked ready, or when the bill is paid. It posts once per order, using the approved version at that time, and records which versions were used. A sale of an item with no approved recipe still works and leaves an audit note. A cancelled order or voided bill that already consumed stock is reversed; a refund before the kitchen started is reversed too; a refund after preparation started is not (D42). Guest QR requests have no stock effect until staff accept them as orders.
+- **Excel:** stock on hand, ledger and recipe costs.
+
+Not built (later): stock locations inside a branch, branch-to-branch transfers, supplier and purchase orders, forecasting and payables (Phase 8), automatic standard-cost updates from receipts, expiry and batch tracking, recipe photos, allergens.
 
 ## Findings (original audit)
 

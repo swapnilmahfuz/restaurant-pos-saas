@@ -44,6 +44,10 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D38 | 2026-12-19 | An advance is guest money, not a sale. Sales are recognised once at settlement at the full bill total; the advance is applied against it and only the rest is a payment. | Claude |
 | D39 | 2026-12-19 | Advance cash counts in the day's expected cash when received and when refunded in cash. Applying it to a bill moves no cash. | Claude |
 | D40 | 2026-12-19 | OPEN for owner: advance refund and keep policy (no automatic refund or forfeit; staff decide with a reason), and refunds of bills that used an advance (blocked for now). Also open: whether a no-show should keep the advance by default. | Owner |
+| D41 | 2026-12-20 | OPEN for owner: the inventory posting trigger. Built as a per-branch owner setting (none, kitchen starts, kitchen ready, bill paid) and left at none until chosen. | Owner |
+| D42 | 2026-12-20 | Cancelled orders, voided bills and refunds before the kitchen starts reverse consumed stock; a refund after preparation started does not. OPEN for owner to confirm. | Owner |
+| D43 | 2026-12-20 | Quantities are exact integers in thousandths of g, ml or pc. Recipe waste allowance is extra quantity on top of the listed amounts (listed x (100% + waste)). Costs use the standard ingredient cost; receipts keep their own price as history. Open for owner: weighted-average or last-price costing instead. | Claude |
+| D44 | 2026-12-20 | Chef and procurement permissions are fixed defaults; only manager, cashier and waiter are owner-configurable for now. Open: does the owner want to configure them? | Owner |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 

@@ -30,13 +30,14 @@ final class Counter
             'kitchen' => ['owner', 'manager', 'chef'],
             'reports' => ['owner', 'manager'],
             'crm' => ['owner', 'manager', 'cashier'],
+            'inventory' => ['owner', 'manager', 'chef', 'procurement'],
             'reservations' => [...self::ROLES, 'waiter'],
             default => self::ROLES,
         };
         abort_unless(
             in_array($staff->role, $roles, true)
                 // chefs hold no POS role, so for the kitchen the POS grant is checked on the branch itself
-                && ($area === 'kitchen' ? app(ModuleAccess::class)->branchHasModule($staff->restaurant_id, (int) $branch, 'pos') : $modules->contains('code', 'pos'))
+                && (in_array($area, ['kitchen', 'inventory'], true) ? app(ModuleAccess::class)->branchHasModule($staff->restaurant_id, (int) $branch, 'pos') : $modules->contains('code', 'pos'))
                 && ($area === 'pos' || $modules->contains('code', $area)),
             403,
         );
@@ -63,6 +64,11 @@ final class Counter
     public static function reservations(Staff $staff, string $branch): self
     {
         return self::open($staff, $branch, 'reservations');
+    }
+
+    public static function inventory(Staff $staff, string $branch): self
+    {
+        return self::open($staff, $branch, 'inventory');
     }
 
     public static function kitchen(Staff $staff, string $branch): self

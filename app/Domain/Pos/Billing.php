@@ -3,6 +3,7 @@
 namespace App\Domain\Pos;
 
 use App\Domain\Crm\Customers;
+use App\Domain\Inventory\Consumption;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use App\Models\PosBill;
@@ -228,6 +229,7 @@ final class Billing
         }
         $bill->update(['status' => 'settled', 'settled_total_minor' => $total, 'settled_at' => now()]);
         Floor::closeForBill($counter, $bill->id);
+        Consumption::forBill($counter, $bill->id, 'settled');
         $counter->audit('payment.confirmed', ['bill_id' => $bill->id, 'method' => $total - $applied > 0 ? $input['method'] : null, 'amount_minor' => $total - $applied, 'advance_applied_minor' => $applied]);
     }
 
@@ -249,6 +251,8 @@ final class Billing
             }
             $this->payment($counter, $bill, 'refund', $paid->method, $paid->amount_minor, $input['reference'] ?? null);
             $bill->update(['status' => 'refunded']);
+            // nothing was prepared for tickets still queued, so their stock goes back; food already started is not reversed (D42)
+            Consumption::reverse($counter, (clone $orders)->where('status', 'accepted')->where('preparation_status', 'queued')->pluck('id')->all(), 'Bill refunded before preparation');
             (clone $orders)->where('preparation_status', 'queued')->update(['preparation_status' => 'cancelled', 'updated_at' => now()]);
             (clone $orders)->where('status', 'accepted')->update(['status' => 'refunded', 'updated_at' => now()]);
             $details['amount_minor'] = $paid->amount_minor;
@@ -257,8 +261,10 @@ final class Billing
                 $order = (clone $orders)->where('id', $input['order_id'])->firstOrFail();
                 abort_unless($order->status === 'accepted', 409, 'This order has already been cancelled.');
                 $orders->where('id', $order->id);
+                Consumption::reverse($counter, [$order->id], 'Order cancelled');
                 $details['order_id'] = $order->id;
             } else {
+                Consumption::reverse($counter, (clone $orders)->where('status', 'accepted')->pluck('id')->all(), 'Bill voided');
                 $bill->update(['status' => 'voided']);
                 Floor::closeForBill($counter, $bill->id);
             }

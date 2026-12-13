@@ -2,6 +2,7 @@
 
 namespace App\Domain\Kitchen;
 
+use App\Domain\Inventory\Consumption;
 use App\Domain\Pos\Counter;
 use Illuminate\Support\Collection;
 
@@ -64,6 +65,7 @@ final class Tickets
             'preparation_status' => $to, $to === 'preparing' ? 'preparing_at' : 'ready_at' => now(), 'prepared_by' => $counter->staff->id, 'updated_at' => now(),
         ]);
         $counter->audit('kitchen.'.$to, ['order_id' => $id]);
+        Consumption::post($counter, $id, $to);
     }
 
     // ------------------------------------------------------------------ delivery

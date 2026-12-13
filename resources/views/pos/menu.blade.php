@@ -45,6 +45,13 @@
                     </select>
                 </label>
                 <label>Reservation length (minutes) <input type="number" name="reservation_minutes" min="30" max="480" value="{{ $counter->branch->reservation_minutes }}"></label>
+                <label>Stock consumption from recipes
+                    <select name="inventory_trigger">
+                        @foreach (\App\Domain\Inventory\Consumption::TRIGGERS as $code => $label)
+                            <option value="{{ $code }}" @selected($counter->branch->inventory_trigger === $code)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 <label>Receipt footer (optional) <input name="receipt_footer" maxlength="120" value="{{ $counter->branch->receipt_footer }}"></label>
                 <button>Save billing settings</button>
             </form>

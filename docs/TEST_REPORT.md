@@ -39,6 +39,11 @@ Phase 4 tests (`tests/Feature/ReportsTest.php`): periods, Saturday week and cut-
 | 2026-12-19 | PHP 8.3.6, SQLite | `composer test` after Phase 6 | 83 passed, 1 skipped |
 | 2026-12-19 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 6 | 84 passed; the Phase 6 migration rolled back and re-applied cleanly |
 
+| 2026-12-20 | PHP 8.3.6, SQLite | `composer test` after Phase 7 | 88 passed, 1 skipped |
+| 2026-12-20 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 7 | 89 passed; the Phase 7 migration rolled back and re-applied cleanly |
+
+Phase 7 tests (`tests/Feature/InventoryTest.php`): exact unit conversion and rounding; idempotent receipts, waste and counts; role gates, branch, restaurant and module isolation; recipe approval flow, versioning and retirement, sub-recipe costing with waste (exact figures), loop refusal; once-only consumption at each trigger with exact quantities, reversal on cancel, void and early refund, missing-recipe and module-off cases; Excel exports.
+
 Phase 6 tests (`tests/Feature/ReservationsTest.php`): overlap, capacity, inactive table, past time and edit conflicts; role, branch, restaurant and module isolation; status flow, seating and automatic completion; advance taking rules; advance applied once at settlement with exact amounts, full cover with no payment row, cash closing and refund block; refund and keep rules; Excel export.
 
 Phase 5 tests (`tests/Feature/CrmTest.php`): phone normalisation; optional capture, phone matching and consent never switched off silently; module and permission gates that never block a sale; bill capture once; waiter table capture; guest details, consent separation, erase on reject, module-off; CRM visits, spending, last visit, per-branch visibility and cross-restaurant isolation, wildcard search; role, permission, module and sandbox gates; corrections, consent history and owner-only anonymising; export permission, consent-only filter and audit.
