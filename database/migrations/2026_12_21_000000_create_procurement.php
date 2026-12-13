@@ -233,6 +233,8 @@ return new class extends Migration
             $table->unique(['transfer_id', 'ingredient_id']);
         });
 
+        Schema::table('stock_movements', fn (Blueprint $table) => $table->string('kind', 14)->change());
+
         if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement('ALTER TABLE stock_movements DROP CONSTRAINT stock_kind_check');
             DB::statement("ALTER TABLE stock_movements ADD CONSTRAINT stock_kind_check CHECK (kind IN ('receipt','waste','correction','consumption','reversal','transfer_out','transfer_in'))");
