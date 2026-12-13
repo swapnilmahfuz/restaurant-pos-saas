@@ -1,0 +1,60 @@
+# Implementation status and audit
+
+Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Method: read the code, schema and tests; ran the suite on PHP 8.3.6 (SQLite and MariaDB 10.11). "Verified" means I ran or read it. Items marked *unverified* were not exercised.
+
+`docs/finalized-v2.md` stays the product scope document and `docs/roadmap.md` the roadmap. Do not add duplicates.
+
+## Phase status
+
+| Phase | Status | Evidence |
+| --- | --- | --- |
+| 0 Foundation | Complete, audited | Tenancy/auth tests pass; composite foreign keys; separate central guard |
+| 0.5 Commercial | Complete, audited | Approvals, grants, expiry, demo/trial isolation tests pass |
+| 1 Core POS | Complete for the documented scope, with gaps below | POS and concurrency tests pass |
+| 2 to 10 | Not started | No Phase 2 branch or code exists on the remote |
+
+## Phase 0 (verified)
+
+- Staff sign-in needs restaurant email + staff email + password; restaurant must be active, approved, unexpired, not demo. Central admins use a separate table, guard and routes.
+- Every request re-checks active staff, active restaurant and active, approved branch assignment (`RequireActiveAccount`, `Staff::activeBranches`). Deactivation revokes live sessions (tested).
+- Composite foreign keys tie child rows to the restaurant (assignments, grants, menu, bills, orders, payments, requests, audit). Central child routes use scoped bindings.
+- Sign-in throttling per IP and per identity; sessions encrypted; responses `no-store`; strict CSP (scripts only on the counter and bill pages).
+- Passwords are hashed explicitly at every creation point; minimum 15 characters.
+
+## Phase 0.5 (verified)
+
+- Registration and branch requests need separate Super Admin approval. Rejected tenants cannot sign in.
+- A module needs: platform enabled, restaurant grant, branch grant, role in the module's role list, and an operational restaurant. The database rejects a branch grant with a foreign restaurant id (tested).
+- Demo and trial tenants are separate tenants; bills carry a `simulated` flag. Reset and conversion retire the old tenant and create a clean one (tested).
+- Commercial audit events exist.
+- *Unverified:* concurrent approval decisions beyond the row locks in the code.
+
+## Phase 1 (verified)
+
+- Money is integer minor units with a decimal-string input check; a bill maximum is enforced.
+- Settlement is idempotent per request key (key reuse with different content or staff gives 409) and one payment and one refund per bill is enforced by a unique key. Racing settlements gave one payment on SQLite and on MariaDB.
+- All counter writes lock the branch row and re-check authorization inside the transaction, so revoked access takes effect mid-request.
+- Price snapshots are stored on order lines; the server re-checks prices and the expected total.
+- Pay First releases to the kitchen queue only with a confirmed payment; Pay Later keeps preparation and payment separate; billing-mode change is blocked while visits are open.
+
+## Findings
+
+| # | Severity | Finding | Recommendation |
+| --- | --- | --- | --- |
+| A1 | Medium | Authorization is role-based only (`owner/manager/cashier` checks in code). The handover requires action-level permissions (for example, who may give discounts, refund, cancel). | Add a permission table before Phase 2 adds waiters and kitchen staff. Needs owner decision on defaults. |
+| A2 | Medium | Cashiers cannot apply any discount, VAT, SD or service charge (the server returns 403 if any is non-zero). The charges are manual amounts with no tax policy. | Confirm intent. Tax rules are an open owner decision. |
+| A3 | Medium | Order numbers are 26-character ULIDs. Not usable by customers or kitchens. | Add a short per-branch, per-day order number. Owner to confirm format. |
+| A4 | Medium | Status and mode columns are plain strings with no database CHECK; only application code limits the values. | Add CHECK constraints (MariaDB 10.6+ enforces them). |
+| A5 | Low | Refund marks the bill refunded but leaves orders `accepted`; only `queued` kitchen work is cancelled. Reports must use bill status, not order status. | Handle in Phase 4 reporting; define kitchen behavior in Phase 3. |
+| A6 | Low | Branch-wide row lock serializes all counter writes in a branch. Fine for the target size. | Revisit only if a branch shows contention. |
+| A7 | Low | Updating availability with a blank price clears any branch price override (code path read, *unverified in the UI*). | Verify and fix in the Phase 1 hardening pass. |
+| A8 | Low | Audit tables are append-only by convention, not enforced by the database. | Acceptable now; consider restricted database user later. |
+| A9 | Low | Staff passwords are 15+ characters and only Super Admin can set them; there is no staff password change or reset. | Decide the reset policy. |
+| A10 | Info | Dashboard default landing, sales reports, expenses and cash closing do not exist yet (Phase 4). | None now. |
+| A11 | Info | The only concurrency test uses a file SQLite database and failed once in about 10 runs (`database is locked`). | Rewrite it to run on the configured database (see TEST_REPORT.md). |
+
+No cross-tenant leak, authorization bypass or double-settlement path was found in the code read. This is a read-through plus the existing tests, not a penetration test.
+
+## Gaps against the handover (not yet built, as expected)
+
+Everything from Phase 2 onward; waiter role behavior; kitchen module; receipts; permissions table; customer capture; reports and Excel exports; installer and release zip (next task).
