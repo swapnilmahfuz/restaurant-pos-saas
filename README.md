@@ -4,7 +4,7 @@ Multi-restaurant, multi-branch, browser-based POS and operations management syst
 
 ## Local development
 
-Use PHP 8.4 or later in the PHP 8 series, Composer 2, and the PDO SQLite extension. Install PHP's ctype, cURL, DOM/XML, fileinfo, mbstring and OpenSSL extensions. A ZIP extension or archive utility is needed for Composer downloads. The Phase 0 interface uses Blade and plain CSS.
+Use PHP 8.3 or later in the PHP 8 series, Composer 2, and the PDO SQLite extension. Install PHP's ctype, cURL, DOM/XML, fileinfo, mbstring and OpenSSL extensions. A ZIP extension or archive utility is needed for Composer downloads. The Phase 0 interface uses Blade and plain CSS.
 
 Run from the repository root on a fresh checkout.
 

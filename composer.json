@@ -9,7 +9,7 @@
         "laravel"
     ],
     "require": {
-        "php": "^8.4",
+        "php": "^8.3",
         "laravel/framework": "^13.17"
     },
     "require-dev": {
@@ -46,7 +46,10 @@
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.3.0"
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true
