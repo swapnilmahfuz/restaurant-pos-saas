@@ -17,6 +17,11 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D11 | 2026-12-13 | Restaurant owner can reset any staff password; staff can change their own. Staff password minimum is 6 characters (Owner's choice). Central admin passwords keep their existing minimum. | Audit finding A9. Risk noted: 6 characters is weak. Login throttling stays; consider a longer minimum or a common-password check later. |
 | D12 | 2026-12-13 | Technical fixes approved by default (no policy involved): database CHECK constraints on status columns, branch-price bug check, hardening the flaky race test. | Findings A4, A7, A11. |
 | D13 | 2026-12-13 | The business-day cut-off time is set by the owner for each branch (not fixed at midnight). Order-number counters and day-based reports use it. | Time zone Asia/Dhaka. Default when unset: midnight. Applies to D9. |
+| D14 | 2026-12-15 | Guest QR submissions are requests only. Staff must confirm they checked at the table before accepting. Pay First requests are accepted only by taking payment at the counter. | Per handover rules; decided by Claude within them. Owner may change. |
+| D15 | 2026-12-15 | Waiters have no settlement authority by default; the owner can grant `pos.settle` (and other actions) to waiters. A waiter orders only for tables assigned to them. | Per handover E4. |
+| D16 | 2026-12-15 | QR codes are random tokens (no ids in the URL). Regenerating replaces the old code at once; revoking switches the table's QR off. Guest ordering is off until the owner turns it on for the branch. | Decided by Claude (security default). |
+| D17 | 2026-12-15 | Table types and default seats: single 1, 2-seater 2, 4-seater 4, family 6; seats editable. A table can have one open visit; a visit gets one bill. Billing mode cannot change while a table is open. | Decided by Claude; owner to confirm the type list. |
+| D18 | 2026-12-15 | Guests see an estimated total only; the final amount (discounts, charges) is set by staff. Guest requests have no payment, customer name or phone. | Customer capture stays for a later phase. |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 

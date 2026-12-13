@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') · Restaurant POS</title>
     <link rel="stylesheet" href="{{ asset('app.css') }}">
+    @stack('head')
 </head>
 <body>
     <header>

@@ -134,7 +134,7 @@ class PosManagementController
         $counter->locked(function (Counter $counter) use ($input) {
             abort_unless($counter->staff->role === 'owner', 403);
             $outlet = $counter->branch;
-            if ($outlet->pos_billing_mode !== $input['mode'] && $counter->rows('pos_bills')->where('status', 'open')->exists()) {
+            if ($outlet->pos_billing_mode !== $input['mode'] && ($counter->rows('pos_bills')->where('status', 'open')->exists() || $counter->rows('table_visits')->where('status', 'open')->exists())) {
                 throw ValidationException::withMessages(['mode' => 'Settle or void all open visits before changing billing mode.']);
             }
             $outlet->pos_billing_mode = $input['mode'];

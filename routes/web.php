@@ -3,6 +3,7 @@
 use App\Domain\Commercial\ModuleCatalog;
 use App\Http\Controllers\CentralWorkspaceController;
 use App\Http\Controllers\CounterController;
+use App\Http\Controllers\GuestController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PosManagementController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StaffAccountController;
 use App\Http\Controllers\StaffWorkspaceController;
+use App\Http\Controllers\TablesController;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +24,12 @@ Route::view('register', 'auth.register')->name('registration.form');
 Route::view('register/received', 'auth.registration-received')->name('registration.received');
 Route::post('register', [OnboardingController::class, 'register'])->middleware('throttle:registration');
 Route::post('demo', [SandboxController::class, 'demo'])->middleware('throttle:public-demo')->name('demo.start');
+
+Route::prefix('t/{token}')->name('guest.')->where(['token' => '[A-Za-z0-9]{1,64}'])->group(function (): void {
+    Route::get('/', [GuestController::class, 'show'])->middleware('throttle:guest-view')->name('table');
+    Route::post('requests', [GuestController::class, 'submit'])->middleware('throttle:guest-order')->name('submit');
+    Route::get('requests/{key}', [GuestController::class, 'status'])->whereUuid('key')->middleware('throttle:guest-view')->name('status');
+});
 
 Route::post('logout', [SessionController::class, 'logout'])->name('logout');
 
@@ -51,6 +59,25 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
             Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
+        });
+        Route::prefix('branches/{branch}/tables')->name('tables.')->group(function (): void {
+            Route::get('/', [TablesController::class, 'index'])->name('index');
+            Route::post('/', [TablesController::class, 'save'])->name('save');
+            Route::post('guest-ordering', [TablesController::class, 'guestOrdering'])->name('guest');
+            Route::get('qr.pdf', [TablesController::class, 'pdf'])->name('pdf.all');
+            Route::get('requests', [TablesController::class, 'requests'])->name('requests');
+            Route::get('requests/pending', [TablesController::class, 'pending'])->name('pending');
+            Route::post('requests/{guestRequest}/verify', [TablesController::class, 'verify'])->whereNumber('guestRequest')->name('verify');
+            Route::post('requests/{guestRequest}/accept', [TablesController::class, 'accept'])->whereNumber('guestRequest')->name('accept');
+            Route::post('requests/{guestRequest}/reject', [TablesController::class, 'reject'])->whereNumber('guestRequest')->name('reject');
+            Route::post('visits/{visit}/close', [TablesController::class, 'closeVisit'])->whereNumber('visit')->name('visit.close');
+            Route::post('visits/{visit}/waiter', [TablesController::class, 'assign'])->whereNumber('visit')->name('visit.waiter');
+            Route::post('visits/{visit}/claim', [TablesController::class, 'claim'])->whereNumber('visit')->name('visit.claim');
+            Route::post('{table}/status', [TablesController::class, 'status'])->whereNumber('table')->name('status');
+            Route::post('{table}/qr', [TablesController::class, 'qr'])->whereNumber('table')->name('qr');
+            Route::post('{table}/visit', [TablesController::class, 'openVisit'])->whereNumber('table')->name('visit.open');
+            Route::get('{table}/qr.png', [TablesController::class, 'png'])->whereNumber('table')->name('png');
+            Route::get('{table}/qr.pdf', [TablesController::class, 'pdf'])->whereNumber('table')->name('pdf');
         });
 
     });

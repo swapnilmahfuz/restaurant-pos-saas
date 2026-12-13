@@ -18,4 +18,10 @@
 | 2026-12-14 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` | 40 passed, including CHECK constraints and the order-number backfill |
 | 2026-12-14 | PHP 8.3.6, SQLite | full suite 60 times in a row | 0 failures (the earlier flake was about 1 in 20) |
 
+| 2026-12-15 | PHP 8.3.6, SQLite | `composer test` after Phase 2 | 50 passed, 1 skipped |
+| 2026-12-15 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 2 | 51 passed |
+| 2026-12-15 | PHP 8.3.6 | QR PNG and the PDF QR (rendered with pdftoppm) decoded with OpenCV | both returned the exact URL |
+
+Phase 2 tests (`tests/Feature/TablesTest.php`): table CRUD and QR lifecycle, guest request creates no bill/order/payment, dead-QR sameness, access gates (modules, entitlements, restaurant and branch status), input limits and throttle, Pay Later and Pay First acceptance, rejection and deactivation, one open visit per table, waiter restrictions and settlement grant, tenant isolation and revocation, repeated accept.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

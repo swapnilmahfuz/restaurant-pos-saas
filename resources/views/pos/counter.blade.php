@@ -1,12 +1,14 @@
 @extends('layout')
-@section('title', $visit ? 'Add order to visit #'.$visit->id : 'New sale')
+@section('title', $tableVisit ? 'Table '.$table->code.' order' : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Add order to visit #'.$visit->id : 'New sale')))
 @section('content')
     @include('pos.navigation')
     @include('pos.connection')
     <p>{{ $counter->branch->pos_billing_mode === 'pay_first' ? 'Pay First' : 'Pay Later' }}</p>
     <noscript><p>Enable JavaScript to use the live counter.</p></noscript>
     <form id="counter-cart" data-menu="{{ route('staff.pos.menu', $counter->branch) }}"
-        data-mode="{{ $counter->branch->pos_billing_mode }}" data-visit="{{ $visit?->id }}">
+        data-mode="{{ $counter->branch->pos_billing_mode }}" data-visit="{{ $visit?->id }}"
+        data-table-visit="{{ $tableVisit?->id }}" data-guest-request="{{ $guestRequest?->id }}"
+        @if ($prefill) data-prefill="{{ json_encode($prefill, JSON_THROW_ON_ERROR) }}" @endif>
         <fieldset disabled>
             <div class="pos-grid">
                 <section aria-label="Menu products">
@@ -42,7 +44,7 @@
                         @include('pos.payment-fields')
                         <button type="submit">Confirm payment and order</button>
                     @else
-                        @unless ($visit)
+                        @unless ($visit || $tableVisit)
                             <label>Visit label (optional) <input name="visit_label" maxlength="80"></label>
                         @endunless
                         <button type="submit">Send unpaid order for preparation</button>

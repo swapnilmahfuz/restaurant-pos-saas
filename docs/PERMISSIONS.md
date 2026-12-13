@@ -24,6 +24,13 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | `pos.void` void unpaid bills | yes | on | off |
 | `pos.refund` record full refunds | yes | on | off |
 | `pos.menu` add categories/products, branch availability and price | yes | on | off |
+| `pos.settle` take payment and settle bills | yes | on | on (waiter: off) |
+| `tables.manage` tables, QR codes, guest ordering on/off | yes | on | off |
+| `tables.requests` verify, accept, reject guest requests | yes | on | on |
+| `tables.visits` open and close tables, assign waiters | yes | on | on |
+| `tables.order` take orders for a table | yes | on | on (waiter: on, own tables only) |
 | Edit existing products and categories, billing mode, payment methods, business-day start, permissions | yes | no | no |
 
-The owner's choices apply to the whole restaurant and take effect on the next request (permissions are re-read inside every locked counter operation). Staff passwords: the owner resets any password in the restaurant, staff change their own, minimum 6 characters. Central administrators are a separate identity and route set.
+The owner's choices apply to the whole restaurant and take effect on the next request (permissions are re-read inside every locked counter operation). Waiters sign in like other staff, must be active and assigned to the branch, and see only the Tables pages (not the counter, bill history or reports). A waiter orders only for open table visits assigned to them, can claim an unassigned visit, never gives discounts or charges, and cannot settle, void or cancel unless the owner switches `pos.settle` (or the other action) on for waiters. The Tables module needs the POS module granted too. Guest QR pages have no login; they are gated by the token, the guest-ordering switch and the same platform, restaurant and branch module grants.
+
+Staff passwords: the owner resets any password in the restaurant, staff change their own, minimum 6 characters. Central administrators are a separate identity and route set.

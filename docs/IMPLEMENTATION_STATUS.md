@@ -11,7 +11,8 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 0 Foundation | Complete, audited | Tenancy/auth tests pass; composite foreign keys; separate central guard |
 | 0.5 Commercial | Complete, audited | Approvals, grants, expiry, demo/trial isolation tests pass |
 | 1 Core POS | Complete for the documented scope, with gaps below | POS and concurrency tests pass |
-| 2 to 10 | Not started | No Phase 2 branch or code exists on the remote |
+| 2 Tables, QR, waiter | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Tables tests pass on SQLite and MariaDB; see Phase 2 section |
+| 3 to 10 | Not started | Wait for owner authorization |
 
 ## Phase 0 (verified)
 
@@ -52,6 +53,14 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 
 Open from this pass: charges policy (tax), kitchen behavior for refunded orders already being prepared (Phase 3), a common-password check for 6-character passwords.
 
+## Phase 2 (tables, table visits, guest QR, waiter service)
+
+Built: table management (code, type, seats, section, active flag, history in `table_events`); QR per table (random 43-character token, PNG, single or whole-branch A4 PDF, regenerate, revoke, re-enable); guest menu page and request page at `/t/{token}`; staff request list with "checked at the table", accept and reject; table visits (one open per table, bill linked to the visit, closes on settle or void); waiter assignment with history, claim, and waiter-only ordering on own tables; `pos.settle` permission (waiters have none by default) enforced on every payment.
+
+Rules enforced in code: a guest request is only a request (no bill, order, payment or kitchen ticket; tested). Staff must confirm "checked at the table" before accepting. Pay Later accept creates the order on the table's visit at current prices. Pay First: the request is accepted only by the counter payment itself (counter opened with the items pre-filled; the server checks the items match the request). Dead QR codes (unknown, revoked, regenerated, table or branch inactive, module or entitlement off, guest ordering off, restaurant not live) all show the same "QR not active" page. Guest submissions: CSRF, per-minute throttles, quantity 0 to 20, at most 30 lines, at most 5 waiting requests per table, idempotent by a server-issued key. Billing mode cannot change while a table visit is open.
+
+Open for owner: see D14 to D18 in DECISION_LOG.md. Not built (later phases): kitchen display, receipts, reservations, customer capture, table transfer/merge, split bills.
+
 ## Findings (original audit)
 
 | # | Severity | Finding | Recommendation |
@@ -72,4 +81,4 @@ No cross-tenant leak, authorization bypass or double-settlement path was found i
 
 ## Gaps against the handover (not yet built, as expected)
 
-Everything from Phase 2 onward; waiter role behavior; kitchen module; receipts; permissions table; customer capture; reports and Excel exports; installer and release zip (next task).
+Everything from Phase 3 onward; kitchen module; receipts; permissions table; customer capture; reports and Excel exports; installer and release zip (next task).

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Tables;
 
+use App\Domain\Commercial\ModuleAccess;
 use App\Domain\Pos\Billing;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Menu;
@@ -22,6 +23,11 @@ final class Floor
 {
     /** type => [label, default capacity] */
     public const TYPES = ['single' => ['Single', 1], 'two_seater' => ['2-Seater', 2], 'four_seater' => ['4-Seater', 4], 'family' => ['Family', 6]];
+
+    public static function hasModule(Counter $counter): bool
+    {
+        return app(ModuleAccess::class)->forBranch($counter->staff, (string) $counter->branch->id)->contains('code', 'tables');
+    }
 
     public static function newToken(): string
     {
@@ -224,6 +230,70 @@ final class Floor
         }
         $counter->rows('table_visits')->where('id', $id)->update(['waiter_id' => $waiter]);
         self::event($counter, $visit->table_id, 'visit.waiter_changed', ['visit_id' => $id, 'from' => $visit->waiter_id, 'to' => $waiter]);
+    }
+
+    // ------------------------------------------------------------------ guest side (no staff member)
+
+    public const MAX_PENDING_PER_TABLE = 5;
+
+    /**
+     * The table behind a QR token, or null for every kind of failure (unknown, revoked, regenerated, inactive table, branch or
+     * restaurant not live, module not granted, guest ordering off). Callers show one generic message so nothing leaks.
+     */
+    public static function resolve(string $token): ?object
+    {
+        if (! preg_match('/\A[A-Za-z0-9]{43}\z/', $token)) {
+            return null;
+        }
+        $table = DB::table('dining_tables as t')->join('branches as b', fn ($join) => $join->on('b.restaurant_id', '=', 't.restaurant_id')->on('b.id', '=', 't.branch_id'))
+            ->where('t.public_token', $token)->where('t.is_active', true)->where('b.guest_ordering_enabled', true)
+            ->select('t.*', 'b.name as branch_name', 'b.pos_billing_mode')->first();
+        if (! $table) {
+            return null;
+        }
+        $access = app(ModuleAccess::class);
+        if (! $access->branchHasModule($table->restaurant_id, $table->branch_id, 'pos') || ! $access->branchHasModule($table->restaurant_id, $table->branch_id, 'tables')) {
+            return null;
+        }
+        $table->restaurant_name = DB::table('restaurants')->where('id', $table->restaurant_id)->value('name');
+
+        return $table;
+    }
+
+    /** Store a guest request. It is only a request: no bill, order, payment, kitchen ticket or stock is touched. */
+    public static function submitGuest(object $table, string $key, array $items, ?string $note): array
+    {
+        return DB::transaction(function () use ($table, $key, $items, $note) {
+            DB::table('dining_tables')->where('restaurant_id', $table->restaurant_id)->where('id', $table->id)->lockForUpdate()->first();
+            $scope = ['restaurant_id' => $table->restaurant_id, 'branch_id' => $table->branch_id];
+            $existing = DB::table('guest_requests')->where($scope)->where('request_key', $key)->first();
+            if ($existing) {
+                abort_unless((int) $existing->table_id === (int) $table->id, 409);
+
+                return [(string) $existing->request_key, false];
+            }
+            abort_if(DB::table('guest_requests')->where($scope)->where('table_id', $table->id)->where('status', 'pending')->count() >= self::MAX_PENDING_PER_TABLE,
+                429, 'Several orders from this table are already waiting. Please ask the staff.');
+            $menu = Menu::forBranch($table->restaurant_id, $table->branch_id)->whereIn('p.id', array_keys($items))->get()->keyBy('id');
+            $lines = [];
+            foreach ($items as $product => $item) {
+                $row = $menu->get($product);
+                if (! $row) {
+                    throw ValidationException::withMessages(['items' => 'An item is no longer available. Please reload the menu.']);
+                }
+                $lines[] = $scope + ['product_id' => $row->id, 'product_name' => $row->name, 'unit_price_minor' => $row->price_minor, 'quantity' => $item['quantity'], 'note' => $item['note']];
+            }
+            $request = DB::table('guest_requests')->insertGetId($scope + ['table_id' => $table->id, 'request_key' => $key, 'status' => 'pending', 'note' => $note, 'created_at' => now()]);
+            DB::table('guest_request_lines')->insert(array_map(fn ($line) => $line + ['request_id' => $request], $lines));
+
+            return [$key, true];
+        }, 5);
+    }
+
+    public static function guestRequest(object $table, string $key): ?object
+    {
+        return DB::table('guest_requests')->where('restaurant_id', $table->restaurant_id)->where('branch_id', $table->branch_id)
+            ->where('table_id', $table->id)->where('request_key', $key)->first();
     }
 
     // ------------------------------------------------------------------ guest requests

@@ -318,6 +318,8 @@ if (cart) {
         submit({
             action: 'order', mode: cart.dataset.mode,
             bill_id: cart.dataset.visit ? Number(cart.dataset.visit) : null,
+            ...(cart.dataset.tableVisit ? {table_visit_id: Number(cart.dataset.tableVisit)} : {}),
+            ...(cart.dataset.guestRequest ? {guest_request_id: Number(cart.dataset.guestRequest)} : {}),
             lines: lines.map(({name, ...line}) => line),
             expected_total: format(totals.total),
             ...(cart.dataset.mode === 'pay_first' ? {paid_amount: format(totals.total)} : {}),
@@ -325,6 +327,9 @@ if (cart) {
             confirmed: data.has('confirmed'),
         });
     });
+    if (cart.dataset.prefill) {
+        for (const line of JSON.parse(cart.dataset.prefill)) lines.push(line);
+    }
     renderCart();
     refreshMenu();
 }

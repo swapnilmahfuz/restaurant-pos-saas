@@ -21,6 +21,13 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(150)->by('demo:global'),
         ]);
 
+        RateLimiter::for('guest-view', fn (Request $request) => Limit::perMinute(90)->by('guest-view:ip:'.$request->ip()));
+        RateLimiter::for('guest-order', fn (Request $request) => [
+            Limit::perMinute(10)->by('guest-order:table:'.hash('sha256', (string) $request->route('token')).':'.$request->ip()),
+            Limit::perMinute(30)->by('guest-order:table:'.hash('sha256', (string) $request->route('token'))),
+            Limit::perMinute(40)->by('guest-order:ip:'.$request->ip()),
+        ]);
+
         foreach (['staff', 'central'] as $guard) {
             RateLimiter::for($guard.'-login', function (Request $request) use ($guard): array {
                 $identity = [$request->input('email'), $guard === 'staff' ? $request->input('restaurant_email') : null];
