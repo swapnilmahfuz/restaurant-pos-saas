@@ -48,6 +48,14 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | `inventory.receive` record stock received | yes | on | n/a (procurement: on) |
 | `inventory.adjust` record waste and count corrections | yes | on | n/a (chef: on) |
 | `inventory.export` download stock and recipe cost reports | yes | on | n/a |
+| `procurement.view` see suppliers, forecast, requisitions, orders, transfers | yes | on | n/a (procurement: on) |
+| `procurement.suppliers` manage suppliers, prices, lead times, safety buffers | yes | on | n/a (procurement: on) |
+| `procurement.request` create and submit requisitions | yes | on | n/a (procurement: on) |
+| `procurement.approve` approve requisitions, place and cancel orders | yes | on | n/a (procurement: off) |
+| `procurement.receive` receive goods | yes | on | n/a (procurement: on) |
+| `procurement.pay` record supplier payments | yes | on | n/a (procurement: off) |
+| `procurement.transfer` send and receive branch transfers | yes | on | n/a (procurement: on) |
+| `procurement.demand` add promotion, season and weather notes | yes | on | n/a (procurement: on) |
 | `orders.deliver` mark ready items served | yes | on | on (waiter: on, own tables only) |
 | Edit existing products and categories, billing mode, payment methods, business-day start, permissions | yes | no | no |
 

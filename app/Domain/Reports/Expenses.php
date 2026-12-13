@@ -49,11 +49,31 @@ final class Expenses
         return [$id, true];
     }
 
+    /** Used by purchasing: one expense per supplier receipt, counted in full when the goods arrive (payments only change "paid"). */
+    public static function accrue(Counter $counter, string $date, string $description, int $amount, string $key, ?string $reference): int
+    {
+        $id = DB::table('expenses')->insertGetId($counter->scope() + [
+            'expense_date' => $date, 'category' => 'Ingredients', 'description' => $description, 'amount_minor' => $amount, 'paid_minor' => 0, 'reference' => $reference,
+            'status' => 'active', 'dedupe_hash' => hash('sha256', 'receipt|'.$key), 'request_key' => $key, 'created_by' => $counter->staff->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        self::event($counter, $id, 'created', null, self::snapshot($counter, $id), 'Supplier receipt');
+
+        return $id;
+    }
+
+    public static function addPayment(Counter $counter, int $id, int $amount, string $note): void
+    {
+        $before = self::snapshot($counter, $id);
+        $counter->rows('expenses')->where('id', $id)->update(['paid_minor' => (int) $before['paid_minor'] + $amount, 'updated_at' => now()]);
+        self::event($counter, $id, 'paid', $before, self::snapshot($counter, $id), $note);
+    }
+
     public static function update(Counter $counter, int $id, array $input): void
     {
         abort_unless($counter->staff->role === 'owner', 403);
         $row = $counter->rows('expenses')->where('id', $id)->lockForUpdate()->firstOrFail();
         abort_unless($row->status === 'active', 409, 'A voided expense cannot be edited.');
+        abort_if(DB::table('purchase_receipts')->where('restaurant_id', $counter->staff->restaurant_id)->where('expense_id', $id)->exists(), 409, 'This expense comes from a supplier receipt. Its payments are managed under Procurement.');
         [$amount, $paid] = self::amounts($input);
         $hash = self::hash($input['expense_date'], $input['category'], $amount, $input['description']);
         if ($counter->rows('expenses')->where('dedupe_hash', $hash)->where('id', '!=', $id)->exists()) {
@@ -73,6 +93,7 @@ final class Expenses
         abort_unless($counter->staff->role === 'owner', 403);
         $row = $counter->rows('expenses')->where('id', $id)->lockForUpdate()->firstOrFail();
         abort_unless($row->status === 'active', 409, 'This expense is already voided.');
+        abort_if(DB::table('purchase_receipts')->where('restaurant_id', $counter->staff->restaurant_id)->where('expense_id', $id)->exists(), 409, 'This expense comes from a supplier receipt. Its payments are managed under Procurement.');
         $before = self::snapshot($counter, $id);
         // the hash is freed so the same expense can be recorded correctly afterwards
         $counter->rows('expenses')->where('id', $id)->update(['status' => 'voided', 'void_reason' => $reason, 'dedupe_hash' => hash('sha256', 'void|'.$id), 'updated_by' => $counter->staff->id, 'updated_at' => now()]);

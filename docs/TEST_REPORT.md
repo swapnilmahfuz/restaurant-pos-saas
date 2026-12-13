@@ -42,6 +42,11 @@ Phase 4 tests (`tests/Feature/ReportsTest.php`): periods, Saturday week and cut-
 | 2026-12-20 | PHP 8.3.6, SQLite | `composer test` after Phase 7 | 88 passed, 1 skipped |
 | 2026-12-20 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 7 | 89 passed; the Phase 7 migration rolled back and re-applied cleanly |
 
+| 2026-12-21 | PHP 8.3.6, SQLite | `composer test` after Phase 8 | 92 passed, 1 skipped |
+| 2026-12-21 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 8 | 93 passed |
+
+Phase 8 tests (`tests/Feature/ProcurementTest.php`): forecast statuses, quantity rounding to packs, lead-time warning movement, demand notes, no-data case; requisition to payment with approvals, partial receipts, double-submit safety, one expense per receipt, payment limits and expense lock; two-sided transfers, cancellation and isolation; role, branch, restaurant and module gates.
+
 Phase 7 tests (`tests/Feature/InventoryTest.php`): exact unit conversion and rounding; idempotent receipts, waste and counts; role gates, branch, restaurant and module isolation; recipe approval flow, versioning and retirement, sub-recipe costing with waste (exact figures), loop refusal; once-only consumption at each trigger with exact quantities, reversal on cancel, void and early refund, missing-recipe and module-off cases; Excel exports.
 
 Phase 6 tests (`tests/Feature/ReservationsTest.php`): overlap, capacity, inactive table, past time and edit conflicts; role, branch, restaurant and module isolation; status flow, seating and automatic completion; advance taking rules; advance applied once at settlement with exact amounts, full cover with no payment row, cash closing and refund block; refund and keep rules; Excel export.

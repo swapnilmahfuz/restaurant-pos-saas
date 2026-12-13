@@ -14,10 +14,11 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 2 Tables, QR, waiter | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Tables tests pass on SQLite and MariaDB; see Phase 2 section |
 | 3 Kitchen, delivery, receipts | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Kitchen/receipt tests pass on SQLite and MariaDB; see Phase 3 section |
 | 4 Reports, expenses, P&L, cash closing, Excel | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reports tests pass on SQLite and MariaDB; see Phase 4 section |
+| 8 Suppliers, procurement, forecasting, transfers | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Procurement tests pass on SQLite and MariaDB; see Phase 8 section |
 | 7 Recipes, costing, ingredient ledger, wastage | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Inventory tests pass on SQLite and MariaDB; see Phase 7 section |
 | 6 Reservations, conflicts, arrival and advances | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reservation tests pass on SQLite and MariaDB; see Phase 6 section |
 | 5 Customer capture and CRM | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | CRM tests pass on SQLite and MariaDB; see Phase 5 section |
-| 8 to 10 | Not started | Wait for owner authorization |
+| 9 to 10 | Not started | Wait for owner authorization |
 
 ## Phase 0 (verified)
 
@@ -112,6 +113,17 @@ Built (Reservations module; needs POS granted; waiters can view only by default)
 - **Excel:** `Reservations and advances` report under Reports.
 
 Not built (later): customers linked to reservations, reminders by SMS or message, deposits taken online, a table-plan view of reservations on the Tables page, waitlists, recurring bookings.
+
+## Phase 8 (suppliers, procurement, forecasting and transfers)
+
+Built (Procurement and forecasting module; roles owner, manager, procurement):
+- **Suppliers** with what each supplies: price per kg, l or piece, lead time, package size and minimum packs; one preferred supplier per ingredient; a per-branch safety buffer.
+- **Reorder forecast** per ingredient: average daily use from the branch's stock ledger over up to 28 days, a weekday pattern (only with 14+ days of history) and staff-entered demand notes (promotion, season, weather, event; weather is typed in, no weather service). Each row shows its assumptions and a confidence level (none, low, medium, high) and a status: Stockout risk, Order now, Reorder soon, OK or No sales data yet, plus an order-by date and a suggested quantity rounded up to whole packs. Warnings are recomputed live, so a lead-time or preferred-supplier change moves them at once and the save message says how many ingredients now need ordering sooner. Forecast numbers are estimates and never written to stock or money records.
+- **Purchasing chain, every step a person:** requisition (draft, submit) -> approve or reject -> purchase order drafts per supplier -> placed by an approver (expected date = longest lead time) -> goods received (partial receipts, never more than ordered, safe against double submit) -> payable -> supplier payments.
+- **No duplicate expense:** receiving goods posts stock once and creates one Ingredients expense for that receipt; supplier payments only raise that expense's paid amount. Such expenses cannot be edited or voided from the Expenses screen.
+- **Transfers between branches (optional, two-sided):** the sender ships (stock out), the receiver counts what arrived (stock in); a difference is recorded in the audit trail; the sender can cancel before receipt and gets the stock back.
+
+Not built (later): supplier price history and weighted costing, supplier returns and credit notes, automatic expense for transfers, recurring orders, a stock location model, SMS or email to suppliers.
 
 ## Phase 7 (recipes, costing, ingredient ledger and wastage)
 

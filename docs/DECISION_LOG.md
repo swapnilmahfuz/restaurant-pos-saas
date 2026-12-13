@@ -48,6 +48,10 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D42 | 2026-12-20 | Cancelled orders, voided bills and refunds before the kitchen starts reverse consumed stock; a refund after preparation started does not. OPEN for owner to confirm. | Owner |
 | D43 | 2026-12-20 | Quantities are exact integers in thousandths of g, ml or pc. Recipe waste allowance is extra quantity on top of the listed amounts (listed x (100% + waste)). Costs use the standard ingredient cost; receipts keep their own price as history. Open for owner: weighted-average or last-price costing instead. | Claude |
 | D44 | 2026-12-20 | Chef and procurement permissions are fixed defaults; only manager, cashier and waiter are owner-configurable for now. Open: does the owner want to configure them? | Owner |
+| D45 | 2026-12-21 | Forecast baseline is average recorded use over up to 28 days with a weekday pattern after 14 days; promotions, seasons and weather are typed-in notes. OPEN for owner: is this simple method acceptable, and which extra inputs matter. | Owner |
+| D46 | 2026-12-21 | Purchases are counted as an expense when goods are received (accrual), and payments change only the paid amount. OPEN for owner: confirm accrual (vs counting at payment). | Owner |
+| D47 | 2026-12-21 | A transfer difference (sent minus counted) is only recorded, not booked as loss. OPEN for owner: who bears it and how it is written off. | Owner |
+| D48 | 2026-12-21 | Reorder statuses: Stockout risk = stock below the demand during the lead time; Order now = stock plus ordered below lead-time demand plus buffer; Reorder soon = same with 3 more days. OPEN for owner to adjust the cut-offs. | Owner |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 
