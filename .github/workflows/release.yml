@@ -1,0 +1,38 @@
+name: Release zip
+on:
+  push:
+    tags: ['prod-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version label, e.g. v0.1.0'
+        required: true
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, zip
+          tools: composer:v2
+      - name: Build the zip
+        id: build
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          VERSION="$INPUT_VERSION"
+          if [ -z "$VERSION" ]; then VERSION="${GITHUB_REF_NAME#prod-}"; fi
+          mkdir -p /tmp/out
+          bin/make-release.sh "$VERSION" /tmp/out
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Check the zip
+        run: bash bin/check-release.sh /tmp/out/restaurant-pos-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restaurant-pos-${{ steps.build.outputs.version }}
+          path: /tmp/out/*.zip
+          retention-days: 30

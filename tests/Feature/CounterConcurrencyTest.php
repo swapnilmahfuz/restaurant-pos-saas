@@ -21,12 +21,20 @@ class CounterConcurrencyTest extends TestCase
         $database = $directory.'/database.sqlite';
         touch($database);
         $processes = [];
+        // On MariaDB/MySQL (the real target) the race runs on the configured database; otherwise on a private SQLite file.
+        $server = in_array(config('database.default'), ['mariadb', 'mysql'], true);
+        $connection = config('database.default');
+        $environment = $server
+            ? ['APP_ENV' => 'testing', 'DB_CONNECTION' => $connection, 'DB_URL' => ''] + array_filter(['DB_HOST' => env('DB_HOST'), 'DB_PORT' => env('DB_PORT'), 'DB_DATABASE' => env('DB_DATABASE'), 'DB_USERNAME' => env('DB_USERNAME'), 'DB_PASSWORD' => env('DB_PASSWORD')], fn ($v) => $v !== null)
+            : ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => ''];
 
         try {
             // A dedicated file-backed SQLite DB lets independent processes see committed data.
-            config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $database, 'database.connections.sqlite.url' => null]);
-            DB::purge('sqlite');
-            $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+            if (! $server) {
+                config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $database, 'database.connections.sqlite.url' => null]);
+                DB::purge('sqlite');
+            }
+            $this->artisan($server ? 'migrate:fresh' : 'migrate', ['--force' => true])->assertSuccessful();
 
             $tenant = Restaurant::create(['name' => 'Concurrency Café', 'email' => 'race@example.test']);
             $branch = $tenant->branches()->create(['name' => 'Counter']);
@@ -53,7 +61,7 @@ class CounterConcurrencyTest extends TestCase
                 $process = new Process([
                     PHP_BINARY, base_path('tests/Support/settle-counter.php'), $directory, (string) $slot,
                     (string) $cashier->id, (string) $branch->id, (string) $bill, (string) Str::uuid(),
-                ], base_path(), ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => ''], timeout: 15);
+                ], base_path(), $environment, timeout: 15);
                 $process->start();
                 $processes[] = $process;
             }
@@ -78,7 +86,11 @@ class CounterConcurrencyTest extends TestCase
             foreach ($processes as $process) {
                 $process->stop();
             }
-            DB::disconnect('sqlite');
+            if ($server) {
+                // the race commits real rows; leave an empty, migrated database for the transaction-wrapped tests that follow
+                $this->artisan('migrate:fresh', ['--force' => true]);
+            }
+            DB::disconnect($connection);
             File::deleteDirectory($directory);
         }
     }
