@@ -10,4 +10,8 @@
 | 2026-12-13 | PHP 8.3.6, MariaDB 10.11.14 | temporary MariaDB copy of the race test, 5 runs | 5 of 5 gave one 200, one 409, one payment row |
 | 2026-12-13 | PHP 8.3.6, SQLite file | `CounterConcurrencyTest`, about 10 runs | 1 failure (`database is locked`), others passed |
 
-Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. There is no CI workflow in the repository yet.
+| 2026-12-13 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after making the race test database-aware | 21 passed, twice |
+| 2026-12-13 | PHP 8.3.6, SQLite | `composer test` with installer unit tests | 30 passed (after adding the Unit suite to phpunit.xml) |
+| 2026-12-13 | PHP 8.3.6, MariaDB, PHP built-in server | release zip build and check; web install; update; failed update; rollback | all behaved as described in DEPLOYMENT_GUIDE.md |
+
+Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.
