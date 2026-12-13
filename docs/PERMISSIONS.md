@@ -29,8 +29,11 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | `tables.requests` verify, accept, reject guest requests | yes | on | on |
 | `tables.visits` open and close tables, assign waiters | yes | on | on |
 | `tables.order` take orders for a table | yes | on | on (waiter: on, own tables only) |
+| `orders.deliver` mark ready items served | yes | on | on (waiter: on, own tables only) |
 | Edit existing products and categories, billing mode, payment methods, business-day start, permissions | yes | no | no |
 
 The owner's choices apply to the whole restaurant and take effect on the next request (permissions are re-read inside every locked counter operation). Waiters sign in like other staff, must be active and assigned to the branch, and see only the Tables pages (not the counter, bill history or reports). A waiter orders only for open table visits assigned to them, can claim an unassigned visit, never gives discounts or charges, and cannot settle, void or cancel unless the owner switches `pos.settle` (or the other action) on for waiters. The Tables module needs the POS module granted too. Guest QR pages have no login; they are gated by the token, the guest-ordering switch and the same platform, restaurant and branch module grants.
+
+The Kitchen module is for owner, manager and chef. It has no per-action switches: anyone with that module role moves tickets, and the pages never show prices. A chef has no counter, bill, receipt or report access. Receipts and payment slips need the Receipts module (owner, manager, cashier).
 
 Staff passwords: the owner resets any password in the restaurant, staff change their own, minimum 6 characters. Central administrators are a separate identity and route set.

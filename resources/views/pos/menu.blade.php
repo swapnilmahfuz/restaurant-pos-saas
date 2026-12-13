@@ -24,6 +24,27 @@
                         <label class="option"><input name="methods[]" type="checkbox" value="{{ $code }}" @checked(in_array($code, $counter->methods(), true))> {{ $label }}</label>
                     @endforeach
                 </fieldset>
+                <label>Kitchen tickets
+                    <select name="kitchen_output">
+                        @foreach (['kds' => 'Kitchen display only', 'print' => 'Printed tickets only', 'both' => 'Display and printed tickets'] as $code => $label)
+                            <option value="{{ $code }}" @selected($counter->branch->kitchen_output === $code)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Receipts
+                    <select name="receipt_mode">
+                        @foreach (['printed' => 'Printed only', 'digital' => 'Digital link only', 'hybrid' => 'Printed and digital'] as $code => $label)
+                            <option value="{{ $code }}" @selected($counter->branch->receipt_mode === $code)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Thermal paper width
+                    <select name="receipt_width">
+                        <option value="80" @selected($counter->branch->receipt_width === 80)>80 mm</option>
+                        <option value="58" @selected($counter->branch->receipt_width === 58)>58 mm</option>
+                    </select>
+                </label>
+                <label>Receipt footer (optional) <input name="receipt_footer" maxlength="120" value="{{ $counter->branch->receipt_footer }}"></label>
                 <button>Save billing settings</button>
             </form>
         </section>

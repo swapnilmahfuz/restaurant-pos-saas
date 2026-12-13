@@ -9,6 +9,24 @@
         <p>Unpaid bill</p>
         <p><a href="{{ route('staff.pos.counter', ['branch' => $counter->branch, 'bill' => $bill->id]) }}">Add another order</a></p>
     @endif
+    @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
+    @if (\App\Domain\Receipts\Receipt::allowed($counter) && $bill->status !== 'voided')
+        <section>
+            <h2>{{ $bill->status === 'open' ? 'Payment slip' : 'Receipt' }}</h2>
+            @if (in_array($counter->branch->receipt_mode, ['printed', 'hybrid'], true))
+                <p><a href="{{ route('staff.pos.receipt', [$counter->branch, $bill->id]) }}">{{ $bill->status === 'open' ? 'Print payment slip (not a receipt)' : 'Print receipt' }}</a></p>
+            @endif
+            @if (in_array($counter->branch->receipt_mode, ['digital', 'hybrid'], true) && $bill->status !== 'open')
+                @if ($bill->receipt_token)
+                    <p>Share link: {{ \App\Domain\Receipts\Receipt::url($bill->receipt_token) }}</p>
+                    <p><img src="{{ route('staff.pos.receipt.qr', [$counter->branch, $bill->id]) }}" alt="Receipt QR code" width="160" height="160"></p>
+                    <form method="POST" action="{{ route('staff.pos.receipt.revoke', [$counter->branch, $bill->id]) }}">@csrf<button type="submit">Revoke link</button></form>
+                @else
+                    <form method="POST" action="{{ route('staff.pos.receipt.link', [$counter->branch, $bill->id]) }}">@csrf<button type="submit">Create share link and QR</button></form>
+                @endif
+            @endif
+        </section>
+    @endif
     <section>
         <h2>Amounts</h2>
         <dl class="bill-totals">
@@ -44,6 +62,11 @@
                 @endforeach
             </ul>
             <p>Order total {{ $format($order->total_minor) }}</p>
+            @if ($order->status === 'accepted' && $order->preparation_status === 'ready' && ! $order->delivered_at && $counter->can('orders.deliver'))
+                <form method="POST" action="{{ route('staff.pos.serve', [$counter->branch, $order->id]) }}">@csrf<button type="submit">Mark delivered</button></form>
+            @elseif ($order->delivered_at)
+                <p>Delivered</p>
+            @endif
             @if ($counter->can('pos.cancel') && $bill->status === 'open' && $order->status === 'accepted')
                 @include('pos.adjustment', ['action' => 'cancel', 'orderId' => $order->id, 'label' => 'Cancel unpaid order'])
             @endif

@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Domain\Kitchen;
+
+use App\Domain\Pos\Counter;
+use Illuminate\Support\Collection;
+
+/**
+ * Kitchen tickets and item delivery. A ticket is an accepted order, so Pay First tickets exist only after payment and
+ * Pay Later tickets from the moment staff accept the order. Kitchen views never read money columns.
+ */
+final class Tickets
+{
+    public const NEXT = ['queued' => 'preparing', 'preparing' => 'ready'];
+
+    /** Tickets still to be made or collected, oldest first, without any financial data. */
+    public static function board(Counter $counter): Collection
+    {
+        $orders = $counter->rows('pos_orders')->where('status', 'accepted')->whereIn('preparation_status', ['queued', 'preparing', 'ready'])
+            ->whereNull('delivered_at')
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')
+            ->orderBy('id')->limit(100)->get();
+
+        return self::withDetails($counter, $orders);
+    }
+
+    public static function ticket(Counter $counter, int|string $id): object
+    {
+        $order = $counter->rows('pos_orders')->where('id', $id)->where('status', 'accepted')
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')->firstOrFail();
+
+        return self::withDetails($counter, collect([$order]))->first();
+    }
+
+    private static function withDetails(Counter $counter, Collection $orders): Collection
+    {
+        $lines = $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')
+            ->get(['id', 'order_id', 'product_name', 'quantity', 'note', 'served_at'])->groupBy('order_id');
+        $tables = $counter->rows('dining_tables')->whereIn('id', $orders->pluck('table_id')->filter())->pluck('code', 'id');
+        $bills = $orders->pluck('bill_id')->unique();
+        // earlier live orders of the same bill make a ticket an "additional order"
+        $first = $counter->rows('pos_orders')->whereIn('bill_id', $bills)->where('status', '!=', 'cancelled')->groupBy('bill_id')->selectRaw('bill_id, MIN(id) as first_id')->pluck('first_id', 'bill_id');
+
+        return $orders->map(function ($order) use ($lines, $tables, $first) {
+            $order->lines = $lines->get($order->id, collect());
+            $order->table = $order->table_id ? ($tables[$order->table_id] ?? null) : null;
+            $order->additional = (int) ($first[$order->bill_id] ?? $order->id) < (int) $order->id;
+
+            return $order;
+        });
+    }
+
+    /** Move a ticket one step. Repeating a step that already happened is harmless; skipping or reversing is refused. */
+    public static function advance(Counter $counter, int $id, string $to): void
+    {
+        abort_unless(in_array($to, ['preparing', 'ready'], true), 422);
+        $order = $counter->rows('pos_orders')->where('id', $id)->lockForUpdate()->firstOrFail();
+        abort_unless($order->status === 'accepted', 409, 'This order was cancelled or refunded.');
+        if ($order->preparation_status === $to || ($to === 'preparing' && $order->preparation_status === 'ready')) {
+            return;
+        }
+        abort_unless((self::NEXT[$order->preparation_status] ?? null) === $to, 409, 'This ticket is not in the expected state. Reload the board.');
+        $counter->rows('pos_orders')->where('id', $id)->update([
+            'preparation_status' => $to, $to === 'preparing' ? 'preparing_at' : 'ready_at' => now(), 'prepared_by' => $counter->staff->id, 'updated_at' => now(),
+        ]);
+        $counter->audit('kitchen.'.$to, ['order_id' => $id]);
+    }
+
+    // ------------------------------------------------------------------ delivery
+
+    /** Ready orders that still have items to serve, as the staff member may see them (waiters: their own tables only). */
+    public static function toServe(Counter $counter): Collection
+    {
+        $orders = $counter->rows('pos_orders')->where('status', 'accepted')->where('preparation_status', 'ready')->whereNull('delivered_at')
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'table_id', 'preparation_status', 'created_at', 'ready_at')->orderBy('id')->limit(100)->get();
+        if ($counter->staff->role === 'waiter') {
+            $mine = $counter->rows('table_visits')->where('status', 'open')->where('waiter_id', $counter->staff->id)->pluck('table_id');
+            $orders = $orders->filter(fn ($order) => $mine->contains($order->table_id))->values();
+        }
+
+        return self::withDetails($counter, $orders);
+    }
+
+    /** Mark one item (line) or, without a line, every remaining item of the order as served. */
+    public static function serve(Counter $counter, int $id, ?int $line): void
+    {
+        abort_unless($counter->can('orders.deliver'), 403);
+        $order = $counter->rows('pos_orders')->where('id', $id)->lockForUpdate()->firstOrFail();
+        if ($counter->staff->role === 'waiter') {
+            $owns = $order->table_id && $counter->rows('table_visits')->where('table_id', $order->table_id)->where('status', 'open')->where('waiter_id', $counter->staff->id)->exists();
+            abort_unless($owns, 403, 'This table is not assigned to you.');
+        }
+        abort_unless($order->status === 'accepted', 409, 'This order was cancelled or refunded.');
+        abort_unless($order->preparation_status === 'ready', 409, 'The kitchen has not marked this order ready.');
+        $items = $counter->rows('pos_order_lines')->where('order_id', $id)->when($line, fn ($query) => $query->where('id', $line))->whereNull('served_at');
+        abort_if($line && ! $counter->rows('pos_order_lines')->where('order_id', $id)->where('id', $line)->exists(), 404);
+        $changed = (clone $items)->update(['served_at' => now(), 'served_by' => $counter->staff->id]);
+        if ($changed === 0) {
+            return;
+        }
+        if (! $counter->rows('pos_order_lines')->where('order_id', $id)->whereNull('served_at')->exists()) {
+            $counter->rows('pos_orders')->where('id', $id)->update(['delivered_at' => now(), 'delivered_by' => $counter->staff->id, 'updated_at' => now()]);
+        }
+        $counter->audit('order.served', ['order_id' => $id, 'line_id' => $line, 'items' => $changed]);
+    }
+}

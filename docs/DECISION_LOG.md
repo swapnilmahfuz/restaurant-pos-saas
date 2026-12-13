@@ -22,6 +22,11 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D16 | 2026-12-15 | QR codes are random tokens (no ids in the URL). Regenerating replaces the old code at once; revoking switches the table's QR off. Guest ordering is off until the owner turns it on for the branch. | Decided by Claude (security default). |
 | D17 | 2026-12-15 | Table types and default seats: single 1, 2-seater 2, 4-seater 4, family 6; seats editable. A table can have one open visit; a visit gets one bill. Billing mode cannot change while a table is open. | Decided by Claude; owner to confirm the type list. |
 | D18 | 2026-12-15 | Guests see an estimated total only; the final amount (discounts, charges) is set by staff. Guest requests have no payment, customer name or phone. | Customer capture stays for a later phase. |
+| D19 | 2026-12-16 | A kitchen ticket is an accepted order. A refunded, voided or cancelled order leaves the kitchen board at once, even if already being prepared. | Closes the open item from the hardening pass. Owner may want a "prepared but refunded" warning later. |
+| D20 | 2026-12-16 | Preparation (queued, preparing, ready), serving and payment are three independent states. Serving is allowed only after the kitchen marks ready. | Handover rule. |
+| D21 | 2026-12-16 | Kitchen access is by module role (owner, manager, chef) with no per-action switches. The `orders.deliver` permission is switchable (default: manager, cashier, waiter on own tables). | Decided by Claude. |
+| D22 | 2026-12-16 | Receipts are per branch: printed, digital or hybrid, 58 or 80 mm. Digital receipts are a staff-created, revocable secure link with QR and PDF. An unpaid bill prints a payment slip marked NOT A RECEIPT. | Handover rule; SMS and WhatsApp wait for a later integration. |
+| D23 | 2026-12-16 | Station routing and hardware printer drivers are not built. Printing uses the browser print dialog. | Hosting has no workers; hardware is chosen separately. |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 

@@ -21,6 +21,7 @@ final class Permissions
         'tables.requests' => 'Accept or reject guest QR order requests',
         'tables.visits' => 'Open and close table visits, assign waiters',
         'tables.order' => 'Take orders on table visits',
+        'orders.deliver' => 'Mark ready items as served (waiters: only their own tables)',
     ];
 
     /** Roles whose permissions the owner can change. */
@@ -28,9 +29,9 @@ final class Permissions
 
     /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order'],
-        'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order'],
-        'waiter' => ['tables.order'],
+        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver'],
+        'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver'],
+        'waiter' => ['tables.order', 'orders.deliver'],
     ];
 
     public static function default(string $role, string $permission): bool

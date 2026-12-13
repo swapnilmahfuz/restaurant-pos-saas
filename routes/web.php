@@ -4,9 +4,11 @@ use App\Domain\Commercial\ModuleCatalog;
 use App\Http\Controllers\CentralWorkspaceController;
 use App\Http\Controllers\CounterController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PosManagementController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StaffAccountController;
@@ -31,6 +33,9 @@ Route::prefix('t/{token}')->name('guest.')->where(['token' => '[A-Za-z0-9]{1,64}
     Route::get('requests/{key}', [GuestController::class, 'status'])->whereUuid('key')->middleware('throttle:guest-view')->name('status');
 });
 
+Route::get('r/{token}', [ReceiptController::class, 'show'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.show');
+Route::get('r/{token}/download', [ReceiptController::class, 'download'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.download');
+
 Route::post('logout', [SessionController::class, 'logout'])->name('logout');
 
 Route::prefix('staff')->name('staff.')->group(function (): void {
@@ -53,12 +58,23 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('bills/{bill}', [CounterController::class, 'show'])->whereNumber('bill')->name('bill');
             Route::get('requests/{key}', [CounterController::class, 'status'])->whereUuid('key')->name('status');
             Route::post('requests', [CounterController::class, 'submit'])->name('submit');
+            Route::get('ready', [CounterController::class, 'ready'])->name('ready');
+            Route::post('orders/{order}/serve', [CounterController::class, 'serve'])->whereNumber('order')->name('serve');
+            Route::get('bills/{bill}/receipt', [ReceiptController::class, 'print'])->whereNumber('bill')->name('receipt');
+            Route::post('bills/{bill}/receipt-link', [ReceiptController::class, 'link'])->whereNumber('bill')->name('receipt.link');
+            Route::post('bills/{bill}/receipt-revoke', [ReceiptController::class, 'revoke'])->whereNumber('bill')->name('receipt.revoke');
+            Route::get('bills/{bill}/receipt-qr.png', [ReceiptController::class, 'qr'])->whereNumber('bill')->name('receipt.qr');
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
             Route::post('manage/categories', [PosManagementController::class, 'category'])->name('categories');
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
             Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
+        });
+        Route::prefix('branches/{branch}/kitchen')->name('kitchen.')->group(function (): void {
+            Route::get('/', [KitchenController::class, 'index'])->name('index');
+            Route::post('orders/{order}/{to}', [KitchenController::class, 'advance'])->whereNumber('order')->whereIn('to', ['preparing', 'ready'])->name('advance');
+            Route::get('orders/{order}/ticket', [KitchenController::class, 'ticket'])->whereNumber('order')->name('ticket');
         });
         Route::prefix('branches/{branch}/tables')->name('tables.')->group(function (): void {
             Route::get('/', [TablesController::class, 'index'])->name('index');

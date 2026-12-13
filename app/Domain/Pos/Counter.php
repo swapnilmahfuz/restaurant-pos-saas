@@ -14,34 +14,47 @@ final class Counter
 
     public const METHODS = ['cash' => 'Cash', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'other' => 'Other'];
 
-    private function __construct(public readonly Staff $staff, public readonly Branch $branch, private readonly bool $service = false) {}
+    private function __construct(public readonly Staff $staff, public readonly Branch $branch, private readonly string $area = 'pos') {}
 
     /**
-     * @param  bool  $service  Table service: waiters may also open it, and the Tables module must be granted too.
+     * @param  bool|string  $area  'pos' (default), 'tables' (true) where waiters may also open it and the Tables module must be
+     *                             granted too, or 'kitchen' (owner, manager, chef; Kitchen module granted too, no prices shown).
      */
-    public static function open(Staff $staff, string $branch, bool $service = false): self
+    public static function open(Staff $staff, string $branch, bool|string $area = 'pos'): self
     {
+        $area = $area === true ? 'tables' : ($area === false ? 'pos' : $area);
         $outlet = $staff->activeBranches()->findOrFail($branch);
         $modules = app(ModuleAccess::class)->forBranch($staff, $branch);
+        $roles = match ($area) {
+            'tables' => [...self::ROLES, 'waiter'],
+            'kitchen' => ['owner', 'manager', 'chef'],
+            default => self::ROLES,
+        };
         abort_unless(
-            in_array($staff->role, $service ? [...self::ROLES, 'waiter'] : self::ROLES, true)
-                && $modules->contains('code', 'pos')
-                && (! $service || $modules->contains('code', 'tables')),
+            in_array($staff->role, $roles, true)
+                // chefs hold no POS role, so for the kitchen the POS grant is checked on the branch itself
+                && ($area === 'kitchen' ? app(ModuleAccess::class)->branchHasModule($staff->restaurant_id, (int) $branch, 'pos') : $modules->contains('code', 'pos'))
+                && ($area === 'pos' || $modules->contains('code', $area)),
             403,
         );
 
-        return new self($staff, $outlet, $service);
+        return new self($staff, $outlet, $area);
     }
 
     /** Table pages: the same checks as the counter in service mode (POS and Tables both granted). */
     public static function tables(Staff $staff, string $branch): self
     {
-        return self::open($staff, $branch, true);
+        return self::open($staff, $branch, 'tables');
+    }
+
+    public static function kitchen(Staff $staff, string $branch): self
+    {
+        return self::open($staff, $branch, 'kitchen');
     }
 
     public function service(): bool
     {
-        return $this->service;
+        return $this->area === 'tables';
     }
 
     /** Owners and managers see the management pages; what they may change is decided by can(). */
@@ -97,7 +110,7 @@ final class Counter
                 DB::table('branches')->where('restaurant_id', $this->staff->restaurant_id)->where('id', $this->branch->id)->update(['id' => $this->branch->id]);
             }
             $branch = Branch::query()->where('restaurant_id', $this->staff->restaurant_id)->lockForUpdate()->findOrFail($this->branch->id);
-            $counter = self::open($this->staff->fresh(), (string) $branch->id, $this->service);
+            $counter = self::open($this->staff->fresh(), (string) $branch->id, $this->area);
 
             return $operation($counter);
         }, 5);

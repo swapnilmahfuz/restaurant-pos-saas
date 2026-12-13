@@ -24,4 +24,9 @@
 
 Phase 2 tests (`tests/Feature/TablesTest.php`): table CRUD and QR lifecycle, guest request creates no bill/order/payment, dead-QR sameness, access gates (modules, entitlements, restaurant and branch status), input limits and throttle, Pay Later and Pay First acceptance, rejection and deactivation, one open visit per table, waiter restrictions and settlement grant, tenant isolation and revocation, repeated accept.
 
+| 2026-12-16 | PHP 8.3.6, SQLite | `composer test` after Phase 3 | 59 passed, 1 skipped |
+| 2026-12-16 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 3 | 60 passed; the Phase 3 migration also rolled back and re-applied cleanly |
+
+Phase 3 tests (`tests/Feature/KitchenReceiptsTest.php`): Pay First release gate and no prices on the board, Pay Later additional-order marker and cancellation, role/module/restaurant isolation and revocation, ticket output setting, serving rules and waiter table limits, payment slip versus receipt, receipt link, QR, PDF and revocation, module/branch/mode gates, refunded receipt, cross-restaurant isolation.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

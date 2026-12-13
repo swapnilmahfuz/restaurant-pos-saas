@@ -90,3 +90,20 @@ summary { cursor: pointer; padding-block: .4rem; }
     .bill-list li { display: block; }
     .bill-list span { display: block; }
 }
+.ticket { border: 2px solid #183f32; padding: .6rem; margin-bottom: .8rem; max-width: 34rem; }
+.ticket h2 { font-size: 1.6rem; margin: 0 0 .3rem; }
+.ticket li { font-size: 1.25rem; }
+.ticket .additional { display: inline-block; background: #183f32; color: #fff; padding: .1rem .5rem; font-weight: 700; }
+.ticket.late { border-color: #b3261e; }
+.receipt { font-family: ui-monospace, monospace; margin: 0 auto; padding: .5rem; border: 1px dashed #999; }
+.receipt-58 { max-width: 48mm; font-size: 11px; }
+.receipt-80 { max-width: 72mm; font-size: 12px; }
+.receipt-a4 { max-width: 40rem; font-size: 14px; }
+.receipt h2, .receipt h3, .receipt p { text-align: center; margin: .2rem 0; }
+.receipt .row { display: flex; justify-content: space-between; gap: .5rem; }
+.receipt hr { border: 0; border-top: 1px dashed #333; }
+@media print {
+    header, .pos-nav, .no-print, .sandbox, h1 { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .receipt, .ticket { border: 0; }
+}

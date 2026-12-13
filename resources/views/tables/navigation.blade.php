@@ -4,6 +4,9 @@
     @if ($counter->can('tables.requests'))
         <a href="{{ route('staff.tables.requests', $counter->branch) }}">Guest requests <span id="pending-count" data-url="{{ route('staff.tables.pending', $counter->branch) }}">({{ \App\Domain\Tables\Floor::pendingCount($counter) }})</span></a>
     @endif
+    @if ($counter->can('orders.deliver'))
+        <a href="{{ route('staff.pos.ready', $counter->branch) }}">Ready to serve</a>
+    @endif
     @if ($counter->staff->role !== 'waiter')
         <a href="{{ route('staff.pos.counter', $counter->branch) }}">POS counter</a>
     @endif

@@ -129,6 +129,10 @@ class PosManagementController
             'methods' => ['required', 'array', 'list', 'min:1'],
             'methods.*' => ['distinct', Rule::in(array_keys(Counter::METHODS))],
             'cutoff' => ['sometimes', 'date_format:H:i'],
+            'kitchen_output' => ['sometimes', Rule::in(['kds', 'print', 'both'])],
+            'receipt_mode' => ['sometimes', Rule::in(['printed', 'digital', 'hybrid'])],
+            'receipt_width' => ['sometimes', Rule::in(['58', '80'])],
+            'receipt_footer' => ['sometimes', 'nullable', 'string', 'max:120'],
         ]);
 
         $counter->locked(function (Counter $counter) use ($input) {
@@ -140,11 +144,19 @@ class PosManagementController
             $outlet->pos_billing_mode = $input['mode'];
             $outlet->pos_payment_methods = $input['methods'];
             $outlet->business_day_cutoff = $input['cutoff'] ?? $outlet->business_day_cutoff;
+            foreach (['kitchen_output', 'receipt_mode'] as $field) {
+                $outlet->{$field} = $input[$field] ?? $outlet->{$field};
+            }
+            $outlet->receipt_width = (int) ($input['receipt_width'] ?? $outlet->receipt_width);
+            if (array_key_exists('receipt_footer', $input)) {
+                $outlet->receipt_footer = filled($input['receipt_footer']) ? trim($input['receipt_footer']) : null;
+            }
             if ($outlet->isDirty()) {
                 $counter->audit('settings.changed', [
                     'previous_mode' => $outlet->getOriginal('pos_billing_mode'),
                     'mode' => $input['mode'], 'methods' => $input['methods'],
                     'previous_cutoff' => $outlet->getOriginal('business_day_cutoff'), 'cutoff' => $outlet->business_day_cutoff,
+                    'kitchen_output' => $outlet->kitchen_output, 'receipt_mode' => $outlet->receipt_mode, 'receipt_width' => $outlet->receipt_width,
                 ]);
                 $outlet->save();
             }

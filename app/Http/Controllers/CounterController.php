@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Kitchen\Tickets;
 use App\Domain\Pos\Billing;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Menu;
 use App\Domain\Pos\Money;
 use App\Domain\Tables\Floor;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -72,6 +74,24 @@ class CounterController
         $products = $menu->orderBy('p.name')->orderBy('p.id')->simplePaginate(60);
 
         return response()->json(['categories' => $categories, 'products' => $products->items(), 'more' => $products->hasMorePages()]);
+    }
+
+    /** Orders the kitchen marked ready and nobody has served yet (waiters see only their own tables). */
+    public function ready(Request $request, string $branch): View
+    {
+        $counter = Counter::open($request->user('staff'), $branch, $request->user('staff')->role === 'waiter');
+        abort_unless($counter->can('orders.deliver'), 403);
+
+        return view('pos.ready', ['counter' => $counter, 'tickets' => Tickets::toServe($counter)]);
+    }
+
+    public function serve(Request $request, string $branch, string $order): RedirectResponse
+    {
+        $counter = Counter::open($request->user('staff'), $branch, $request->user('staff')->role === 'waiter');
+        $line = $request->validate(['line' => ['nullable', 'integer', 'min:1']])['line'] ?? null;
+        $counter->locked(fn (Counter $locked) => Tickets::serve($locked, (int) $order, $line));
+
+        return to_route('staff.pos.ready', $branch);
     }
 
     public function history(Request $request, string $branch): View

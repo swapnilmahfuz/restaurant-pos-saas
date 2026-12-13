@@ -12,7 +12,8 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 0.5 Commercial | Complete, audited | Approvals, grants, expiry, demo/trial isolation tests pass |
 | 1 Core POS | Complete for the documented scope, with gaps below | POS and concurrency tests pass |
 | 2 Tables, QR, waiter | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Tables tests pass on SQLite and MariaDB; see Phase 2 section |
-| 3 to 10 | Not started | Wait for owner authorization |
+| 3 Kitchen, delivery, receipts | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Kitchen/receipt tests pass on SQLite and MariaDB; see Phase 3 section |
+| 4 to 10 | Not started | Wait for owner authorization |
 
 ## Phase 0 (verified)
 
@@ -60,6 +61,17 @@ Built: table management (code, type, seats, section, active flag, history in `ta
 Rules enforced in code: a guest request is only a request (no bill, order, payment or kitchen ticket; tested). Staff must confirm "checked at the table" before accepting. Pay Later accept creates the order on the table's visit at current prices. Pay First: the request is accepted only by the counter payment itself (counter opened with the items pre-filled; the server checks the items match the request). Dead QR codes (unknown, revoked, regenerated, table or branch inactive, module or entitlement off, guest ordering off, restaurant not live) all show the same "QR not active" page. Guest submissions: CSRF, per-minute throttles, quantity 0 to 20, at most 30 lines, at most 5 waiting requests per table, idempotent by a server-issued key. Billing mode cannot change while a table visit is open.
 
 Open for owner: see D14 to D18 in DECISION_LOG.md. Not built (later phases): kitchen display, receipts, reservations, customer capture, table transfer/merge, split bills.
+
+## Phase 3 (kitchen display, delivery, receipts)
+
+Built:
+- **Kitchen board** (Kitchen module; roles owner, manager, chef): one ticket per accepted order, oldest first, with the short order number, table or collection token, quantities, notes, a waiting timer and a prominent ADDITIONAL ORDER marker when the bill already had an earlier live order. Reloads every 10 seconds. It never reads a money column. Steps: queued, preparing, ready (no skipping, repeats are harmless, timestamps and the chef are recorded, each step audited). Pay First tickets exist only after payment (the order is created inside the payment transaction); Pay Later tickets appear when staff accept the order. Cancelled, voided and refunded orders leave the board.
+- **Per-branch ticket output:** display only, printed only, or both (owner setting). A printed ticket is a large-type page with a Print button (works with any browser printer; no hardware driver).
+- **Delivery:** preparation, serving and payment are independent. Staff with `orders.deliver` mark a ready order's items served one by one or the whole order delivered (page "Ready to serve"). A waiter sees and serves only the tables assigned to them.
+- **Receipts:** per-branch mode printed, digital or hybrid, thermal width 58 or 80 mm, optional footer; needs the Receipts module. An unpaid bill gets a PAYMENT SLIP - NOT A RECEIPT, never a receipt or a link. A paid bill gets a print receipt; digital receipts use a secured link `/r/{token}` (random 43 characters, created by staff, revocable, share QR, PDF download, no staff names, no-store). A refunded bill's receipt says REFUNDED and lists the refund. Public receipt links return one generic "not active" page for unknown, revoked, unpaid, module-off, branch-off or digital-off cases.
+- Settings (owner only) are on the Menu and settings page.
+
+Not built: station routing (advanced), automatic print on order (needs hardware or a printing service), SMS or WhatsApp delivery (later approved integration), cash-drawer or cutter commands (hardware dependent). Receipt tax lines show only the amounts staff entered; tax rules still wait for the owner's tax decision.
 
 ## Findings (original audit)
 
