@@ -44,6 +44,7 @@
                         <option value="58" @selected($counter->branch->receipt_width === 58)>58 mm</option>
                     </select>
                 </label>
+                <label>Reservation length (minutes) <input type="number" name="reservation_minutes" min="30" max="480" value="{{ $counter->branch->reservation_minutes }}"></label>
                 <label>Receipt footer (optional) <input name="receipt_footer" maxlength="120" value="{{ $counter->branch->receipt_footer }}"></label>
                 <button>Save billing settings</button>
             </form>

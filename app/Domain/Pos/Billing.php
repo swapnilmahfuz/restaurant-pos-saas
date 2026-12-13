@@ -3,6 +3,7 @@
 namespace App\Domain\Pos;
 
 use App\Domain\Crm\Customers;
+use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use App\Models\PosBill;
 use Illuminate\Support\Facades\DB;
@@ -193,8 +194,19 @@ final class Billing
         abort_unless($bill->mode === 'pay_later' && $bill->status === 'open', 409, 'This bill is no longer open.');
         abort_unless($counter->rows('pos_orders')->where('bill_id', $bill->id)->where('status', 'accepted')->exists(), 409, 'The bill has no active orders.');
         $total = $this->totals($counter, $bill->id)['total_minor'];
-        $this->paymentDetails($counter, $input, $total);
-        $this->recordSettlement($counter, $bill, $input, $total);
+        // A reservation advance held for this visit is applied first. The sale is still recognised once, at the full total;
+        // only the remainder is taken as a payment.
+        $advance = Bookings::heldForBill($counter, $bill);
+        $applied = $advance ? min(Bookings::remaining($advance), $total) : 0;
+        if ($total - $applied > 0) {
+            $this->paymentDetails($counter, $input, $total - $applied);
+        } elseif (! ($input['confirmed'] ?? false)) {
+            throw ValidationException::withMessages(['payment' => 'Explicitly confirm that the advance covers this bill.']);
+        }
+        if ($advance && $applied > 0) {
+            Bookings::applyToBill($counter, $advance, $bill->id, $applied);
+        }
+        $this->recordSettlement($counter, $bill, $input, $total, $applied);
 
         return $bill->id;
     }
@@ -209,12 +221,14 @@ final class Billing
         abort_unless(isset($input['paid_amount']) && Money::minor($input['paid_amount']) === $total, 409, 'The payment amount must match the current bill total.');
     }
 
-    private function recordSettlement(Counter $counter, PosBill $bill, array $input, int $total): void
+    private function recordSettlement(Counter $counter, PosBill $bill, array $input, int $total, int $applied = 0): void
     {
-        $this->payment($counter, $bill, 'payment', $input['method'], $total, $input['reference'] ?? null);
+        if ($total - $applied > 0) {
+            $this->payment($counter, $bill, 'payment', $input['method'], $total - $applied, $input['reference'] ?? null);
+        }
         $bill->update(['status' => 'settled', 'settled_total_minor' => $total, 'settled_at' => now()]);
         Floor::closeForBill($counter, $bill->id);
-        $counter->audit('payment.confirmed', ['bill_id' => $bill->id, 'method' => $input['method'], 'amount_minor' => $total]);
+        $counter->audit('payment.confirmed', ['bill_id' => $bill->id, 'method' => $total - $applied > 0 ? $input['method'] : null, 'amount_minor' => $total - $applied, 'advance_applied_minor' => $applied]);
     }
 
     private function adjust(Counter $counter, array $input): int
@@ -228,6 +242,7 @@ final class Billing
         $details = ['bill_id' => $bill->id, 'reason' => $input['reason']];
 
         if ($action === 'refund') {
+            abort_if($counter->rows('reservation_advances')->where('applied_bill_id', $bill->id)->exists(), 409, 'This bill used a reservation advance. Refunds of such bills are not decided yet; ask the owner.');
             $paid = $counter->rows('pos_payments')->where('bill_id', $bill->id)->where('kind', 'payment')->firstOrFail();
             if (! ($input['confirmed'] ?? false) || ($paid->method !== 'cash' && blank($input['reference'] ?? null))) {
                 throw ValidationException::withMessages(['refund' => 'Confirm the full refund and enter a reference for non-cash refunds.']);

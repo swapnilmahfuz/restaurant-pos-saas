@@ -14,6 +14,7 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 2 Tables, QR, waiter | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Tables tests pass on SQLite and MariaDB; see Phase 2 section |
 | 3 Kitchen, delivery, receipts | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Kitchen/receipt tests pass on SQLite and MariaDB; see Phase 3 section |
 | 4 Reports, expenses, P&L, cash closing, Excel | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reports tests pass on SQLite and MariaDB; see Phase 4 section |
+| 6 Reservations, conflicts, arrival and advances | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reservation tests pass on SQLite and MariaDB; see Phase 6 section |
 | 5 Customer capture and CRM | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | CRM tests pass on SQLite and MariaDB; see Phase 5 section |
 | 6 to 10 | Not started | Wait for owner authorization |
 
@@ -98,6 +99,18 @@ Built (CRM module; capture needs the module granted to the branch):
 - **Export** (`crm.export`, owner by default, can be granted): Excel list of customers (optionally consenting only) limited to the staff member's branches, audited with the row count.
 
 Not built (later): loyalty and offers, sending SMS or messages to customers, birthdays, customer notes, merging duplicate customers, automatic data retention schedules.
+
+## Phase 6 (reservations, conflicts, arrival and advances)
+
+Built (Reservations module; needs POS granted; waiters can view only by default):
+- **Booking:** name, phone (normalised like CRM), party size, date, time, table, notes. Each booking holds its table for the branch's `reservation_minutes` (owner setting, default 90). Overlapping bookings for the same table, an inactive table, a party above the table's seats and a time already past are refused, checked under the branch lock. Edits re-check only when the slot or table changes.
+- **Status:** pending, confirmed, arrived, seated, completed, cancelled, no-show. Cancel and no-show need a reason. Invalid moves return 409. **Seat** opens a table visit (guests = party size, source `booking`; needs the Tables module and `tables.visits`; refused if the table is occupied). The reservation completes automatically when that visit closes.
+- **Advance:** one per reservation, with amount, enabled method, reference for non-cash and an explicit "I received this money" tick. It is guest money, not a sale. At settlement of the seated visit's bill the advance is applied first; the sale is recognised once at the full bill total, only the rest is a payment (the counter form shows "Amount due now"). If the advance covers the whole bill no payment row is written. What is left over stays held until a person with `reservations.refund` refunds it or, after the reservation is cancelled, no-show or completed, records that the restaurant keeps it, always with a reason and audited.
+- **Cash closing:** advances received in cash count as cash in, advances refunded in cash as cash out, on the day they happened. Applying an advance moves no cash.
+- **Refunds of bills that used an advance are blocked** (409) until the owner decides the policy (D40). Voiding such a bill leaves the advance held for a manual decision.
+- **Excel:** `Reservations and advances` report under Reports.
+
+Not built (later): customers linked to reservations, reminders by SMS or message, deposits taken online, a table-plan view of reservations on the Tables page, waitlists, recurring bookings.
 
 ## Findings (original audit)
 

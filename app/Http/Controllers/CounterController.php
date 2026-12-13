@@ -8,6 +8,7 @@ use App\Domain\Pos\Billing;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Menu;
 use App\Domain\Pos\Money;
+use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -123,11 +124,17 @@ class CounterController
         $record = $billing->bill($counter, $bill);
         $orders = $counter->rows('pos_orders')->where('bill_id', $record->id)->orderBy('id')->get();
 
+        $totals = $billing->totals($counter, $record->id);
+        $held = $record->status === 'open' ? Bookings::heldForBill($counter, $record) : null;
+        $applied = $held ? min(Bookings::remaining($held), $totals['total_minor']) : 0;
+        $settledAdvance = $record->status !== 'open' ? $counter->rows('reservation_advances')->where('applied_bill_id', $record->id)->value('applied_minor') : null;
+
         return view('pos.bill', [
+            'advanceApplied' => $held ? $applied : (int) $settledAdvance, 'amountDue' => $totals['total_minor'] - $applied,
             'counter' => $counter, 'bill' => $record, 'orders' => $orders,
             'lines' => $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id'),
             'payments' => $counter->rows('pos_payments')->where('bill_id', $record->id)->orderBy('id')->get(),
-            'totals' => $billing->totals($counter, $record->id), 'methods' => Counter::METHODS,
+            'totals' => $totals, 'methods' => Counter::METHODS,
             'customer' => $record->customer_id ? DB::table('customers')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $record->customer_id)->first() : null,
             'capture' => Customers::canCapture($counter),
         ]);

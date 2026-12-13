@@ -37,6 +37,10 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | `crm.view` see customers, visits and spending | yes | on | off |
 | `crm.manage` correct details, change consent | yes | on | off |
 | `crm.export` download the customer list | yes | off | off |
+| `reservations.view` see reservations and advances | yes | on | on (waiter: on) |
+| `reservations.manage` create, change, confirm, seat, cancel | yes | on | on (waiter: off) |
+| `reservations.advance` take an advance payment | yes | on | on (waiter: off) |
+| `reservations.refund` refund or keep an advance | yes | on | off |
 | `orders.deliver` mark ready items served | yes | on | on (waiter: on, own tables only) |
 | Edit existing products and categories, billing mode, payment methods, business-day start, permissions | yes | no | no |
 

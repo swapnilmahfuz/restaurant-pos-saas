@@ -11,6 +11,7 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PosManagementController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReservationsController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StaffAccountController;
@@ -80,6 +81,16 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('{customer}', [CrmController::class, 'show'])->whereNumber('customer')->name('show');
             Route::post('{customer}', [CrmController::class, 'update'])->whereNumber('customer')->name('update');
             Route::post('{customer}/anonymize', [CrmController::class, 'anonymize'])->whereNumber('customer')->name('anonymize');
+        });
+        Route::prefix('branches/{branch}/reservations')->name('reservations.')->group(function (): void {
+            Route::get('/', [ReservationsController::class, 'index'])->name('index');
+            Route::post('/', [ReservationsController::class, 'store'])->name('store');
+            Route::get('{reservation}', [ReservationsController::class, 'show'])->whereNumber('reservation')->name('show');
+            Route::post('{reservation}', [ReservationsController::class, 'update'])->whereNumber('reservation')->name('update');
+            Route::post('{reservation}/seat', [ReservationsController::class, 'seat'])->whereNumber('reservation')->name('seat');
+            Route::post('{reservation}/advance', [ReservationsController::class, 'advance'])->whereNumber('reservation')->name('advance');
+            Route::post('{reservation}/advance/{kind}', [ReservationsController::class, 'release'])->whereNumber('reservation')->whereIn('kind', ['refund', 'keep'])->name('release');
+            Route::post('{reservation}/{action}', [ReservationsController::class, 'move'])->whereNumber('reservation')->whereIn('action', ['confirm', 'arrive', 'cancel', 'no_show'])->name('move');
         });
         Route::prefix('branches/{branch}/reports')->name('reports.')->group(function (): void {
             Route::get('/', [ReportsController::class, 'dashboard'])->name('dashboard');

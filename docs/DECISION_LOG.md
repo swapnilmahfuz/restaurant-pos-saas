@@ -40,6 +40,10 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D34 | 2026-12-18 | The customer export is owner-only by default (it contains phones) and audited. Anonymising a customer is owner-only and permanent; sales stay. | Decided by Claude. |
 | D35 | 2026-12-18 | Guest name, phone and consent live on the request only while it waits; they are erased on reject or table deactivation and moved to the customer on accept. | Decided by Claude. |
 | D36 | 2026-12-18 | Open for owner: how long to keep customer data, and the consent wording (English and Bangla) shown to guests and staff. Messaging customers (SMS, WhatsApp) waits for an approved provider. | Not decided. |
+| D37 | 2026-12-19 | A reservation holds its table for a branch setting (default 90 minutes, 30 to 480). Overlap, capacity, inactive table and past time are refused. Open for owner: is 90 minutes right, and should the table be held earlier or released after a late arrival? | Claude |
+| D38 | 2026-12-19 | An advance is guest money, not a sale. Sales are recognised once at settlement at the full bill total; the advance is applied against it and only the rest is a payment. | Claude |
+| D39 | 2026-12-19 | Advance cash counts in the day's expected cash when received and when refunded in cash. Applying it to a bill moves no cash. | Claude |
+| D40 | 2026-12-19 | OPEN for owner: advance refund and keep policy (no automatic refund or forfeit; staff decide with a reason), and refunds of bills that used an advance (blocked for now). Also open: whether a no-show should keep the advance by default. | Owner |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 

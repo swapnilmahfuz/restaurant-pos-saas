@@ -13,7 +13,7 @@ final class Export
 {
     public const TYPES = [
         'orders' => 'Orders', 'sales' => 'Daily sales', 'items' => 'Items sold', 'payments' => 'Payments and refunds',
-        'expenses' => 'Expenses', 'cash' => 'Cash closings', 'waiters' => 'Waiter and table sales', 'pnl' => 'Profit and loss',
+        'expenses' => 'Expenses', 'cash' => 'Cash closings', 'waiters' => 'Waiter and table sales', 'pnl' => 'Profit and loss', 'reservations' => 'Reservations and advances',
     ];
 
     private const LIMIT = 50000;
@@ -72,6 +72,16 @@ final class Export
             'waiters' => [
                 ['Branch', 'Waiter', 'Table', 'Paid bills', 'Sales'],
                 array_map(fn ($row) => [$row['branch'], $row['waiter'], $row['table'], $row['bills'], self::money($row['sales'])], $sales->byWaiterAndTable($from, $to)),
+            ],
+            'reservations' => [
+                ['Branch', 'Date', 'Time', 'Guest', 'Party', 'Table', 'Status', 'Advance', 'Method', 'Used on bill', 'Refunded', 'Kept', 'Still held', 'Reason'],
+                $branches->flatMap(fn ($branch) => DB::table('reservations as r')->leftJoin('dining_tables as t', fn ($join) => $join->on('t.restaurant_id', '=', 'r.restaurant_id')->on('t.id', '=', 'r.table_id'))
+                    ->leftJoin('reservation_advances as a', 'a.reservation_id', '=', 'r.id')
+                    ->where('r.restaurant_id', $restaurant)->where('r.branch_id', $branch['id'])->whereBetween('r.starts_at', [$from.' 00:00:00', $to.' 23:59:59'])
+                    ->orderBy('r.starts_at')->limit(self::LIMIT)->get(['r.*', 't.code as table_code', 'a.amount_minor', 'a.method', 'a.applied_minor', 'a.refunded_minor', 'a.forfeited_minor'])
+                    ->map(fn ($r) => [$branch['name'], substr($r->starts_at, 0, 10), substr($r->starts_at, 11, 5), $r->name, $r->party_size, $r->table_code, $r->status,
+                        $r->amount_minor === null ? null : self::money($r->amount_minor), $r->method, self::money($r->applied_minor), self::money($r->refunded_minor), self::money($r->forfeited_minor),
+                        $r->amount_minor === null ? null : self::money($r->amount_minor - $r->applied_minor - $r->refunded_minor - $r->forfeited_minor), $r->status_reason]))->all(),
             ],
             'pnl' => [
                 ['Day', 'Sales', 'Refunds', 'Net sales', 'Expenses', 'Profit'],

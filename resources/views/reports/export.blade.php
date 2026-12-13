@@ -13,5 +13,5 @@
             <li><a href="{{ route('staff.reports.download', ['branch' => $counter->branch, 'type' => $code, 'from' => $from, 'to' => $to] + ($all ? ['all' => 1] : [])) }}">{{ $name }} (.xlsx)</a></li>
         @endforeach
     </ul>
-    <p><small>Reservations and payroll reports arrive with their own phases.</small></p>
+    <p><small>The payroll report arrives with its own phase.</small></p>
 @endsection

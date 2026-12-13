@@ -138,6 +138,12 @@ final class Floor
         return self::startVisit($counter, $table, $guests, $source);
     }
 
+    /** Seats a reservation: opens the visit with no extra permission check (Bookings has already checked tables.visits). */
+    public static function startVisitFor(Counter $counter, int $table, int $guests, string $source): int
+    {
+        return self::startVisit($counter, $table, $guests, $source);
+    }
+
     private static function startVisit(Counter $counter, int $table, ?int $guests, string $source): int
     {
         $row = $counter->rows('dining_tables')->where('id', $table)->lockForUpdate()->firstOrFail();
@@ -191,6 +197,7 @@ final class Floor
         $counter->rows('table_visits')->where('id', $visit->id)->update(['status' => 'closed', 'active_table_id' => null, 'closed_by' => $counter->staff->id, 'closed_at' => now()]);
         $counter->rows('table_visit_waiters')->where('visit_id', $visit->id)->whereNull('ended_at')->update(['ended_at' => now()]);
         self::event($counter, $visit->table_id, 'visit.closed', ['visit_id' => $visit->id]);
+        $counter->rows('reservations')->where('table_visit_id', $visit->id)->where('status', 'seated')->update(['status' => 'completed', 'updated_at' => now()]);
     }
 
     // ------------------------------------------------------------------ waiters

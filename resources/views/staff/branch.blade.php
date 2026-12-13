@@ -14,6 +14,8 @@
                     <a href="{{ route('staff.reports.dashboard', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'crm' && in_array(auth('staff')->user()->role, ['owner', 'manager', 'cashier'], true) && $modules->contains('code', 'pos'))
                     <a href="{{ route('staff.crm.index', $branch) }}">{{ $module->name }}</a>
+                @elseif ($module->code === 'reservations' && in_array(auth('staff')->user()->role, [...\App\Domain\Pos\Counter::ROLES, 'waiter'], true) && $modules->contains('code', 'pos'))
+                    <a href="{{ route('staff.reservations.index', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'tables' && in_array(auth('staff')->user()->role, [...\App\Domain\Pos\Counter::ROLES, 'waiter'], true) && $modules->contains('code', 'pos'))
                     <a href="{{ route('staff.tables.index', $branch) }}">{{ $module->name }}</a>
                 @else

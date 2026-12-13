@@ -133,6 +133,7 @@ class PosManagementController
             'receipt_mode' => ['sometimes', Rule::in(['printed', 'digital', 'hybrid'])],
             'receipt_width' => ['sometimes', Rule::in(['58', '80'])],
             'receipt_footer' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'reservation_minutes' => ['sometimes', 'integer', 'min:30', 'max:480'],
         ]);
 
         $counter->locked(function (Counter $counter) use ($input) {
@@ -147,6 +148,7 @@ class PosManagementController
             foreach (['kitchen_output', 'receipt_mode'] as $field) {
                 $outlet->{$field} = $input[$field] ?? $outlet->{$field};
             }
+            $outlet->reservation_minutes = (int) ($input['reservation_minutes'] ?? $outlet->reservation_minutes);
             $outlet->receipt_width = (int) ($input['receipt_width'] ?? $outlet->receipt_width);
             if (array_key_exists('receipt_footer', $input)) {
                 $outlet->receipt_footer = filled($input['receipt_footer']) ? trim($input['receipt_footer']) : null;
@@ -156,7 +158,7 @@ class PosManagementController
                     'previous_mode' => $outlet->getOriginal('pos_billing_mode'),
                     'mode' => $input['mode'], 'methods' => $input['methods'],
                     'previous_cutoff' => $outlet->getOriginal('business_day_cutoff'), 'cutoff' => $outlet->business_day_cutoff,
-                    'kitchen_output' => $outlet->kitchen_output, 'receipt_mode' => $outlet->receipt_mode, 'receipt_width' => $outlet->receipt_width,
+                    'kitchen_output' => $outlet->kitchen_output, 'receipt_mode' => $outlet->receipt_mode, 'receipt_width' => $outlet->receipt_width, 'reservation_minutes' => $outlet->reservation_minutes,
                 ]);
                 $outlet->save();
             }

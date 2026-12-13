@@ -4,6 +4,7 @@ namespace App\Domain\Reports;
 
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
+use App\Domain\Reservations\Bookings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -37,7 +38,10 @@ final class Closing
             ->where('p.restaurant_id', $counter->staff->restaurant_id)->where('p.branch_id', $counter->branch->id)->where('b.simulated', ! $production)
             ->where('p.kind', $kind)->where('p.method', 'cash')->where('p.created_at', '>=', $start)->where('p.created_at', '<', $end)->sum('p.amount_minor');
 
-        return ['in' => $query('payment'), 'refunded' => $query('refund')];
+        // Advances taken or returned in cash are drawer money too, although they are not sales.
+        $advances = Bookings::cashMovement($counter, $start, $end);
+
+        return ['in' => $query('payment') + $advances['in'], 'refunded' => $query('refund') + $advances['refunded']];
     }
 
     public static function openBills(Counter $counter): int

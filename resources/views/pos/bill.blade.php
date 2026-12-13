@@ -50,13 +50,17 @@
             <dt>SD</dt><dd>{{ $format($totals['sd_minor']) }}</dd>
             <dt>Service charge</dt><dd>{{ $format($totals['service_minor']) }}</dd>
             <dt>Total</dt><dd>{{ $format($bill->settled_total_minor ?? $totals['total_minor']) }}</dd>
+            @if ($advanceApplied > 0)
+                <dt>Reservation advance applied</dt><dd>{{ $format($advanceApplied) }}</dd>
+                <dt>{{ $bill->status === 'open' ? 'Amount due now' : 'Paid now' }}</dt><dd>{{ $format($bill->status === 'open' ? $amountDue : $bill->settled_total_minor - $advanceApplied) }}</dd>
+            @endif
         </dl>
         @foreach ($payments as $payment)
             <p>{{ ucfirst($payment->kind) }} · {{ $methods[$payment->method] }} · {{ $format($payment->amount_minor) }}
                 @if ($payment->reference) · {{ $payment->reference }} @endif · {{ $payment->created_at }}</p>
         @endforeach
         @if ($bill->status === 'open' && $orders->contains('status', 'accepted'))
-            <form class="pos-operation" data-action="settle" data-bill="{{ $bill->id }}" data-amount="{{ $format($totals['total_minor']) }}">
+            <form class="pos-operation" data-action="settle" data-bill="{{ $bill->id }}" data-amount="{{ $format($amountDue) }}">
                 <fieldset disabled>
                     @include('pos.payment-fields')
                     <button type="submit">Confirm payment and settle</button>

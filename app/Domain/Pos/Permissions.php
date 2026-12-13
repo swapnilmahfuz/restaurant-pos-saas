@@ -29,6 +29,10 @@ final class Permissions
         'crm.view' => 'See customers, visits and spending',
         'crm.manage' => 'Correct customer details and change marketing consent',
         'crm.export' => 'Download the customer list (contains phone numbers)',
+        'reservations.view' => 'See reservations and advances',
+        'reservations.manage' => 'Create, change, confirm, seat and cancel reservations',
+        'reservations.advance' => 'Take reservation advance payments',
+        'reservations.refund' => 'Refund or keep (forfeit) reservation advances',
         'orders.deliver' => 'Mark ready items as served (waiters: only their own tables)',
     ];
 
@@ -37,9 +41,9 @@ final class Permissions
 
     /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'crm.capture', 'crm.view', 'crm.manage'],
-        'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'crm.capture'],
-        'waiter' => ['tables.order', 'orders.deliver', 'crm.capture'],
+        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'crm.capture', 'crm.view', 'crm.manage', 'reservations.view', 'reservations.manage', 'reservations.advance', 'reservations.refund'],
+        'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'crm.capture', 'reservations.view', 'reservations.manage', 'reservations.advance'],
+        'waiter' => ['tables.order', 'orders.deliver', 'crm.capture', 'reservations.view'],
     ];
 
     public static function default(string $role, string $permission): bool

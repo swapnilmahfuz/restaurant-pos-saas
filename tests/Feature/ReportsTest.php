@@ -194,7 +194,7 @@ class ReportsTest extends TestCase
         }
         $this->get($this->reports($branch).'/export/nonsense.xlsx'.$range)->assertNotFound();
         $this->get($this->reports($branch).'/export/orders.xlsx')->assertSessionHasErrors('from');
-        $this->assertSame(8, DB::table('pos_audit_events')->where('event', 'report.exported')->count());
+        $this->assertSame(9, DB::table('pos_audit_events')->where('event', 'report.exported')->count());
 
         // the owner can switch exports off for managers; only owners may span branches
         $this->post($this->pos($branch).'/manage/permissions', ['allow' => ['manager' => array_values(array_diff(array_keys(Permissions::ACTIONS), ['reports.export']))]])->assertRedirect();
