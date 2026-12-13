@@ -16,12 +16,12 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D10 | 2026-12-13 | A full refund marks the bill's orders as refunded. | Audit finding A5. |
 | D11 | 2026-12-13 | Restaurant owner can reset any staff password; staff can change their own. Staff password minimum is 6 characters (Owner's choice). Central admin passwords keep their existing minimum. | Audit finding A9. Risk noted: 6 characters is weak. Login throttling stays; consider a longer minimum or a common-password check later. |
 | D12 | 2026-12-13 | Technical fixes approved by default (no policy involved): database CHECK constraints on status columns, branch-price bug check, hardening the flaky race test. | Findings A4, A7, A11. |
+| D13 | 2026-12-13 | The business-day cut-off time is set by the owner for each branch (not fixed at midnight). Order-number counters and day-based reports use it. | Time zone Asia/Dhaka. Default when unset: midnight. Applies to D9. |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 
 - Is a menu item made in one specific kitchen, or can several kitchens make it?
 - Are there batch prep items (sauce, gravy, dough) that need sub-recipes?
-- Which business day do sales after the day-close time (9:30 pm in Rimjhim) belong to? Is the close time per branch?
 - Unit conversion (stock in kg, recipe in grams).
 - Link sales to recipes by menu item ID, not by name (the SaaS already stores product IDs).
 - Plus the unresolved items listed in the handover (tax, rounding, split tender, refunds, inventory trigger, payroll rules, demo retention, pricing, providers).
