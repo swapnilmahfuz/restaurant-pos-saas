@@ -34,6 +34,12 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D28 | 2026-12-17 | Only the owner edits or voids expenses (reason required, before/after kept, never deleted) and reopens a closed cash day. A duplicate expense is refused. | Per the finalized scope: audited owner edits. |
 | D29 | 2026-12-17 | Sandbox and trial sales never appear in production reports, and the reverse. A single-branch owner or manager lands on the sales dashboard after sign-in. | Handover rule on demo/trial separation. |
 | D30 | 2026-12-17 | Excel reports use OpenSpout (needs PHP zip, xmlwriter and libxml extensions, already required by the installer). Reservation and payroll workbooks wait for their phases. | |
+| D31 | 2026-12-18 | Customer name and phone are optional everywhere (counter, bill, table, guest QR) and never needed to order or pay. | Finalized scope. |
+| D32 | 2026-12-18 | Marketing consent is a separate tick box, off by default, changed only on purpose (never silently withdrawn by a till entry), and every change is logged. Receipt links do not depend on it. | Finalized scope. |
+| D33 | 2026-12-18 | One customer per phone per restaurant. Owners see all customers; other staff see customers who visited their own branches and only those visits. | Decided by Claude (privacy). Owner may widen. |
+| D34 | 2026-12-18 | The customer export is owner-only by default (it contains phones) and audited. Anonymising a customer is owner-only and permanent; sales stay. | Decided by Claude. |
+| D35 | 2026-12-18 | Guest name, phone and consent live on the request only while it waits; they are erased on reject or table deactivation and moved to the customer on accept. | Decided by Claude. |
+| D36 | 2026-12-18 | Open for owner: how long to keep customer data, and the consent wording (English and Bangla) shown to guests and staff. Messaging customers (SMS, WhatsApp) waits for an approved provider. | Not decided. |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 

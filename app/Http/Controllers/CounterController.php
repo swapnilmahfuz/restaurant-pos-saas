@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Crm\Customers;
 use App\Domain\Kitchen\Tickets;
 use App\Domain\Pos\Billing;
 use App\Domain\Pos\Counter;
@@ -11,6 +12,7 @@ use App\Domain\Tables\Floor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -56,7 +58,7 @@ class CounterController
 
         return view('pos.counter', [
             'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
-            'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
+            'capture' => Customers::canCapture($counter), 'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
         ]);
     }
 
@@ -94,6 +96,15 @@ class CounterController
         return to_route('staff.pos.ready', $branch);
     }
 
+    public function customer(Request $request, string $branch, string $bill): RedirectResponse
+    {
+        $counter = Counter::open($request->user('staff'), $branch);
+        $input = $request->validate(['customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean']]);
+        $counter->locked(fn (Counter $locked) => Customers::attachToBill($locked, (int) $bill, $input));
+
+        return to_route('staff.pos.bill', [$branch, $bill])->with('status', 'Customer saved on this bill.');
+    }
+
     public function history(Request $request, string $branch): View
     {
         $counter = Counter::open($request->user('staff'), $branch);
@@ -117,6 +128,8 @@ class CounterController
             'lines' => $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id'),
             'payments' => $counter->rows('pos_payments')->where('bill_id', $record->id)->orderBy('id')->get(),
             'totals' => $billing->totals($counter, $record->id), 'methods' => Counter::METHODS,
+            'customer' => $record->customer_id ? DB::table('customers')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $record->customer_id)->first() : null,
+            'capture' => Customers::canCapture($counter),
         ]);
     }
 
@@ -140,6 +153,7 @@ class CounterController
                 'mode' => ['required', Rule::in(['pay_first', 'pay_later'])],
                 'bill_id' => ['nullable', 'integer', 'min:1'],
                 'table_visit_id' => ['nullable', 'integer', 'min:1'], 'guest_request_id' => ['nullable', 'integer', 'min:1'],
+                'customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean'],
                 'visit_label' => ['nullable', 'string', 'max:80'], 'collection_token' => ['nullable', 'string', 'max:40'],
                 'lines' => ['required', 'array', 'list', 'max:50'],
                 'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor'],

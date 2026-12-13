@@ -3,6 +3,7 @@
 use App\Domain\Commercial\ModuleCatalog;
 use App\Http\Controllers\CentralWorkspaceController;
 use App\Http\Controllers\CounterController;
+use App\Http\Controllers\CrmController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\LicensingController;
@@ -59,6 +60,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('bills/{bill}', [CounterController::class, 'show'])->whereNumber('bill')->name('bill');
             Route::get('requests/{key}', [CounterController::class, 'status'])->whereUuid('key')->name('status');
             Route::post('requests', [CounterController::class, 'submit'])->name('submit');
+            Route::post('bills/{bill}/customer', [CounterController::class, 'customer'])->whereNumber('bill')->name('customer');
             Route::get('ready', [CounterController::class, 'ready'])->name('ready');
             Route::post('orders/{order}/serve', [CounterController::class, 'serve'])->whereNumber('order')->name('serve');
             Route::get('bills/{bill}/receipt', [ReceiptController::class, 'print'])->whereNumber('bill')->name('receipt');
@@ -71,6 +73,13 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
             Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
+        });
+        Route::prefix('branches/{branch}/customers')->name('crm.')->group(function (): void {
+            Route::get('/', [CrmController::class, 'index'])->name('index');
+            Route::get('export.xlsx', [CrmController::class, 'export'])->middleware('throttle:10,1')->name('export');
+            Route::get('{customer}', [CrmController::class, 'show'])->whereNumber('customer')->name('show');
+            Route::post('{customer}', [CrmController::class, 'update'])->whereNumber('customer')->name('update');
+            Route::post('{customer}/anonymize', [CrmController::class, 'anonymize'])->whereNumber('customer')->name('anonymize');
         });
         Route::prefix('branches/{branch}/reports')->name('reports.')->group(function (): void {
             Route::get('/', [ReportsController::class, 'dashboard'])->name('dashboard');
@@ -103,6 +112,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('requests/{guestRequest}/reject', [TablesController::class, 'reject'])->whereNumber('guestRequest')->name('reject');
             Route::post('visits/{visit}/close', [TablesController::class, 'closeVisit'])->whereNumber('visit')->name('visit.close');
             Route::post('visits/{visit}/waiter', [TablesController::class, 'assign'])->whereNumber('visit')->name('visit.waiter');
+            Route::post('visits/{visit}/customer', [TablesController::class, 'customer'])->whereNumber('visit')->name('visit.customer');
             Route::post('visits/{visit}/claim', [TablesController::class, 'claim'])->whereNumber('visit')->name('visit.claim');
             Route::post('{table}/status', [TablesController::class, 'status'])->whereNumber('table')->name('status');
             Route::post('{table}/qr', [TablesController::class, 'qr'])->whereNumber('table')->name('qr');

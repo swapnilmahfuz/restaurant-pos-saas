@@ -29,6 +29,7 @@ final class Counter
             'tables' => [...self::ROLES, 'waiter'],
             'kitchen' => ['owner', 'manager', 'chef'],
             'reports' => ['owner', 'manager'],
+            'crm' => ['owner', 'manager', 'cashier'],
             default => self::ROLES,
         };
         abort_unless(
@@ -51,6 +52,11 @@ final class Counter
     public static function reports(Staff $staff, string $branch): self
     {
         return self::open($staff, $branch, 'reports');
+    }
+
+    public static function crm(Staff $staff, string $branch): self
+    {
+        return self::open($staff, $branch, 'crm');
     }
 
     public static function kitchen(Staff $staff, string $branch): self

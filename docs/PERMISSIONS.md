@@ -33,6 +33,10 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | `reports.expenses` record expenses | yes | on | n/a |
 | `reports.cash` prepare and close the cash count | yes | on | n/a |
 | `reports.export` download Excel reports | yes | on | n/a |
+| `crm.capture` ask for and save a customer name and phone | yes | on | on (waiter: on, own tables) |
+| `crm.view` see customers, visits and spending | yes | on | off |
+| `crm.manage` correct details, change consent | yes | on | off |
+| `crm.export` download the customer list | yes | off | off |
 | `orders.deliver` mark ready items served | yes | on | on (waiter: on, own tables only) |
 | Edit existing products and categories, billing mode, payment methods, business-day start, permissions | yes | no | no |
 
@@ -41,5 +45,7 @@ The owner's choices apply to the whole restaurant and take effect on the next re
 The Kitchen module is for owner, manager and chef. It has no per-action switches: anyone with that module role moves tickets, and the pages never show prices. A chef has no counter, bill, receipt or report access. Receipts and payment slips need the Receipts module (owner, manager, cashier).
 
 Editing or voiding an expense, reopening a closed cash day, and viewing all branches together are owner-only and cannot be delegated.
+
+Anonymising a customer is owner-only. Capture works for any role with `crm.capture` once the CRM module is granted to the branch (waiters included, although they hold no CRM pages). Browsing the CRM needs the CRM module role (owner, manager, cashier) and `crm.view`.
 
 Staff passwords: the owner resets any password in the restaurant, staff change their own, minimum 6 characters. Central administrators are a separate identity and route set.

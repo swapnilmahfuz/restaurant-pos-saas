@@ -37,6 +37,9 @@
                             @endif
                         </details>
                     @endif
+                    @if ($capture && ! $visit && ! $tableVisit)
+                        <details><summary>Customer (optional)</summary>@include('pos.customer-fields')</details>
+                    @endif
                     <p id="cart-breakdown"></p>
                     <p class="pos-total">Total <output id="cart-total">0.00</output></p>
                     @if ($counter->branch->pos_billing_mode === 'pay_first')

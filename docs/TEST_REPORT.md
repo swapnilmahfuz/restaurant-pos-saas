@@ -34,4 +34,9 @@ Phase 3 tests (`tests/Feature/KitchenReceiptsTest.php`): Pay First release gate 
 
 Phase 4 tests (`tests/Feature/ReportsTest.php`): periods, Saturday week and cut-off; exact dashboard figures (gross, refunds, net, discount, orders, items, average, hourly bucket, top items) with voids, unpaid bills and another restaurant left out; sandbox/production separation; expense duplicate, idempotency, validation, owner-only edit and void with audit, P&L including unpaid amounts; cash draft autosave, server-side counting, checklist gate, expected cash, closed-day lock and owner-only reopen; all eight workbooks open as valid XLSX, export permission and audit; consolidated view owner-only and tenant-limited; role, module and revocation checks and the landing page.
 
+| 2026-12-18 | PHP 8.3.6, SQLite | `composer test` after Phase 5 | 77 passed, 1 skipped |
+| 2026-12-18 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 5 | 78 passed; the Phase 5 migration rolled back and re-applied cleanly |
+
+Phase 5 tests (`tests/Feature/CrmTest.php`): phone normalisation; optional capture, phone matching and consent never switched off silently; module and permission gates that never block a sale; bill capture once; waiter table capture; guest details, consent separation, erase on reject, module-off; CRM visits, spending, last visit, per-branch visibility and cross-restaurant isolation, wildcard search; role, permission, module and sandbox gates; corrections, consent history and owner-only anonymising; export permission, consent-only filter and audit.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

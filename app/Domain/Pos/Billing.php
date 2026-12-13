@@ -2,6 +2,7 @@
 
 namespace App\Domain\Pos;
 
+use App\Domain\Crm\Customers;
 use App\Domain\Tables\Floor;
 use App\Models\PosBill;
 use Illuminate\Support\Facades\DB;
@@ -131,12 +132,27 @@ final class Billing
             $this->paymentDetails($counter, $input, $total);
         }
 
+        // Optional customer: typed at the counter, noted on the table visit, or sent by the guest. Never required, never blocks the sale.
+        $customer = null;
+        if ($bill && $bill->customer_id !== null) {
+            // the bill already has a customer; later entries do not replace it
+        } elseif ($request && filled($request->customer_name.$request->customer_phone) && Customers::enabled($counter->staff->restaurant_id, $counter->branch->id)) {
+            $customer = Customers::upsert($counter->staff->restaurant_id, $counter->branch->id, $counter->staff->id, $request->customer_name, $request->customer_phone, (bool) $request->marketing_consent, 'guest');
+        } elseif (Customers::given($input) && Customers::canCapture($counter)) {
+            $customer = Customers::capture($counter, $input, 'counter');
+        } elseif ($visit?->customer_id) {
+            $customer = (int) $visit->customer_id;
+        }
+
         $bill ??= PosBill::create($counter->scope() + [
             'mode' => $mode, 'status' => 'open',
             'simulated' => $counter->staff->restaurant->tenant_type !== 'production',
             'visit_label' => $mode === 'pay_later' ? ($input['visit_label'] ?? null) : null,
-            'table_visit_id' => $visit?->id,
+            'table_visit_id' => $visit?->id, 'customer_id' => $customer,
         ]);
+        if ($customer && $bill->customer_id === null) {
+            Customers::linkBill($counter, $bill->id, $customer);
+        }
 
         [$businessDate, $dayNumber] = $counter->nextOrderNumber();
         $order = DB::table('pos_orders')->insertGetId($counter->scope() + $amounts + [
@@ -158,6 +174,7 @@ final class Billing
         }
         if ($request) {
             $counter->rows('guest_requests')->where('id', $request->id)->update([
+                'customer_name' => null, 'customer_phone' => null, 'marketing_consent' => false,
                 'status' => 'accepted', 'decided_by' => $counter->staff->id, 'decided_at' => now(), 'order_id' => $order, 'bill_id' => $bill->id,
             ]);
             Floor::record($counter->scope(), $tableId, $counter->staff->id, 'request.accepted', ['request_id' => $request->id, 'order_id' => $order]);

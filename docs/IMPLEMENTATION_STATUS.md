@@ -14,7 +14,8 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 2 Tables, QR, waiter | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Tables tests pass on SQLite and MariaDB; see Phase 2 section |
 | 3 Kitchen, delivery, receipts | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Kitchen/receipt tests pass on SQLite and MariaDB; see Phase 3 section |
 | 4 Reports, expenses, P&L, cash closing, Excel | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reports tests pass on SQLite and MariaDB; see Phase 4 section |
-| 5 to 10 | Not started | Wait for owner authorization |
+| 5 Customer capture and CRM | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | CRM tests pass on SQLite and MariaDB; see Phase 5 section |
+| 6 to 10 | Not started | Wait for owner authorization |
 
 ## Phase 0 (verified)
 
@@ -85,6 +86,18 @@ Built (Reports module, owner and manager; every action has an owner switch):
 - **Excel reports** (`reports.export`): orders, daily sales, items sold, payments and refunds, expenses, cash closings, waiter and table sales, and profit and loss, with date filters and (owner) all-branches. Built on the server with OpenSpout; each download is audited.
 
 Not built here: reservations and payroll exports (their phases), expense attachments, multi-shift closings within one day, branch-to-branch consolidated cash.
+
+## Phase 5 (optional customer capture and CRM)
+
+Built (CRM module; capture needs the module granted to the branch):
+- **Capture is always optional** and never blocks an order or payment. Places: a collapsed "Customer (optional)" box on the counter cart, a form on the bill page (once per bill), a form on an open table (waiters, own tables only; the bill picks it up), and optional name/phone fields on the guest QR page. A name or a phone is enough. Phones are normalised (`01712345678` and `+880 1712 345678` are the same person) and bad numbers are refused with a clear message.
+- **Marketing consent is its own tick box, off by default**, separate from the receipt and the order. A till entry can only switch it on, never silently off; every change (on or off, who, where, when) is kept in `customer_consents`. Guest details are stored on the request only while it waits; when staff accept they move to the customer record, and on reject or table deactivation they are erased.
+- **Matching:** the same phone in one restaurant is one customer across all branches; a till entry never overwrites stored details (a blank name may be filled).
+- **CRM list** (`crm.view`): customers with visits (paid bills), spending (after refunds), last visit and consent, search by name or phone (wildcards are plain text), consent-only filter, detail page with visits per branch and consent history. Owners see the whole restaurant; other staff see only customers who visited the branches they work in and only those visits and amounts. Sandbox and production data are kept apart.
+- **Corrections** (`crm.manage`): edit name and phone (duplicate phones refused) and change consent, audited. **Anonymise** (owner only): removes name and phone for good and withdraws consent; the sales stay.
+- **Export** (`crm.export`, owner by default, can be granted): Excel list of customers (optionally consenting only) limited to the staff member's branches, audited with the row count.
+
+Not built (later): loyalty and offers, sending SMS or messages to customers, birthdays, customer notes, merging duplicate customers, automatic data retention schedules.
 
 ## Findings (original audit)
 

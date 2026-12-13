@@ -93,7 +93,7 @@ final class Floor
         if (! $active) {
             abort_if($counter->rows('table_visits')->where('table_id', $id)->where('status', 'open')->exists(), 409, 'This table has an open visit. Close the visit first.');
             $counter->rows('guest_requests')->where('table_id', $id)->where('status', 'pending')->update([
-                'status' => 'rejected', 'decided_by' => $counter->staff->id, 'decided_at' => now(), 'decision_reason' => 'Table deactivated',
+                'customer_name' => null, 'customer_phone' => null, 'marketing_consent' => false, 'status' => 'rejected', 'decided_by' => $counter->staff->id, 'decided_at' => now(), 'decision_reason' => 'Table deactivated',
             ]);
         }
         $counter->rows('dining_tables')->where('id', $id)->update(['is_active' => $active, 'updated_at' => now()]);
@@ -261,9 +261,9 @@ final class Floor
     }
 
     /** Store a guest request. It is only a request: no bill, order, payment, kitchen ticket or stock is touched. */
-    public static function submitGuest(object $table, string $key, array $items, ?string $note): array
+    public static function submitGuest(object $table, string $key, array $items, ?string $note, array $customer = []): array
     {
-        return DB::transaction(function () use ($table, $key, $items, $note) {
+        return DB::transaction(function () use ($table, $key, $items, $note, $customer) {
             DB::table('dining_tables')->where('restaurant_id', $table->restaurant_id)->where('id', $table->id)->lockForUpdate()->first();
             $scope = ['restaurant_id' => $table->restaurant_id, 'branch_id' => $table->branch_id];
             $existing = DB::table('guest_requests')->where($scope)->where('request_key', $key)->first();
@@ -283,7 +283,8 @@ final class Floor
                 }
                 $lines[] = $scope + ['product_id' => $row->id, 'product_name' => $row->name, 'unit_price_minor' => $row->price_minor, 'quantity' => $item['quantity'], 'note' => $item['note']];
             }
-            $request = DB::table('guest_requests')->insertGetId($scope + ['table_id' => $table->id, 'request_key' => $key, 'status' => 'pending', 'note' => $note, 'created_at' => now()]);
+            $request = DB::table('guest_requests')->insertGetId($scope + ['table_id' => $table->id, 'request_key' => $key, 'status' => 'pending', 'note' => $note, 'created_at' => now(),
+                'customer_name' => $customer['name'] ?? null, 'customer_phone' => $customer['phone'] ?? null, 'marketing_consent' => (bool) ($customer['consent'] ?? false)]);
             DB::table('guest_request_lines')->insert(array_map(fn ($line) => $line + ['request_id' => $request], $lines));
 
             return [$key, true];
@@ -319,7 +320,7 @@ final class Floor
     {
         abort_unless($counter->can('tables.requests'), 403);
         $request = self::pending($counter, $id);
-        $counter->rows('guest_requests')->where('id', $id)->update(['status' => 'rejected', 'decided_by' => $counter->staff->id, 'decided_at' => now(), 'decision_reason' => $reason]);
+        $counter->rows('guest_requests')->where('id', $id)->update(['customer_name' => null, 'customer_phone' => null, 'marketing_consent' => false, 'status' => 'rejected', 'decided_by' => $counter->staff->id, 'decided_at' => now(), 'decision_reason' => $reason]);
         self::event($counter, $request->table_id, 'request.rejected', ['request_id' => $id, 'reason' => $reason]);
     }
 

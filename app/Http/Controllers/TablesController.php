@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Crm\Customers;
 use App\Domain\Pos\Counter;
 use App\Domain\Tables\Floor;
 use App\Domain\Tables\Qr;
@@ -36,7 +37,7 @@ class TablesController
 
         return view('tables.index', [
             'counter' => $counter, 'tables' => $tables, 'visits' => $visits, 'bills' => $bills, 'waiters' => $waiters->keyBy('id'),
-            'types' => Floor::TYPES, 'pending' => Floor::pendingCount($counter),
+            'capture' => Customers::canCapture($counter), 'types' => Floor::TYPES, 'pending' => Floor::pendingCount($counter),
         ]);
     }
 
@@ -130,6 +131,15 @@ class TablesController
         $counter->locked(fn (Counter $locked) => Floor::assignWaiter($locked, (int) $visit, $waiter));
 
         return $this->back($branch, 'Waiter updated.');
+    }
+
+    public function customer(Request $request, string $branch, string $visit): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $input = $request->validate(['customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean']]);
+        $counter->locked(fn (Counter $locked) => Customers::attachToVisit($locked, (int) $visit, $input));
+
+        return $this->back($branch, 'Customer saved on this table.');
     }
 
     public function claim(Request $request, string $branch, string $visit): RedirectResponse

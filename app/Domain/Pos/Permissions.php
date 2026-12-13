@@ -25,6 +25,10 @@ final class Permissions
         'reports.expenses' => 'Record expenses',
         'reports.cash' => 'Prepare and close the daily cash count',
         'reports.export' => 'Download Excel reports',
+        'crm.capture' => 'Ask for and save a customer name and phone (optional for the guest)',
+        'crm.view' => 'See customers, visits and spending',
+        'crm.manage' => 'Correct customer details and change marketing consent',
+        'crm.export' => 'Download the customer list (contains phone numbers)',
         'orders.deliver' => 'Mark ready items as served (waiters: only their own tables)',
     ];
 
@@ -33,9 +37,9 @@ final class Permissions
 
     /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export'],
-        'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver'],
-        'waiter' => ['tables.order', 'orders.deliver'],
+        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'crm.capture', 'crm.view', 'crm.manage'],
+        'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'crm.capture'],
+        'waiter' => ['tables.order', 'orders.deliver', 'crm.capture'],
     ];
 
     public static function default(string $role, string $permission): bool

@@ -32,6 +32,13 @@
                 @if ($counter->staff->role === 'waiter' && ! $visit->waiter_id && $counter->can('tables.order'))
                     <form method="POST" action="{{ route('staff.tables.visit.claim', [$counter->branch, $visit->id]) }}">@csrf<button type="submit">I will serve this table</button></form>
                 @endif
+                @if ($capture && ! $visit->customer_id && ($counter->staff->role !== 'waiter' || (int) $visit->waiter_id === $counter->staff->id))
+                    <details><summary>Add customer (optional)</summary>
+                        <form method="POST" action="{{ route('staff.tables.visit.customer', [$counter->branch, $visit->id]) }}">@csrf @include('pos.customer-fields')<button type="submit">Save customer</button></form>
+                    </details>
+                @elseif ($visit->customer_id)
+                    <p>Customer saved.</p>
+                @endif
                 @if ($counter->can('tables.visits'))
                     <form method="POST" action="{{ route('staff.tables.visit.waiter', [$counter->branch, $visit->id]) }}">
                         @csrf

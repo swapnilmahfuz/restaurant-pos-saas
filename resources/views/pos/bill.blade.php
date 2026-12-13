@@ -27,6 +27,20 @@
             @endif
         </section>
     @endif
+    @if ($customer || $capture)
+        <section>
+            <h2>Customer</h2>
+            @if ($customer)
+                <p>{{ $customer->anonymized_at ? 'Anonymised customer' : ($customer->name ?? 'No name') }}@if ($customer->phone) · {{ $customer->phone }}@endif</p>
+            @elseif ($capture && $bill->status !== 'voided')
+                <form method="POST" action="{{ route('staff.pos.customer', [$counter->branch, $bill->id]) }}">
+                    @csrf
+                    @include('pos.customer-fields')
+                    <button type="submit">Save customer</button>
+                </form>
+            @endif
+        </section>
+    @endif
     <section>
         <h2>Amounts</h2>
         <dl class="bill-totals">

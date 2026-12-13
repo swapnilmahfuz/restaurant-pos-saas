@@ -323,8 +323,9 @@ if (cart) {
             lines: lines.map(({name, ...line}) => line),
             expected_total: format(totals.total),
             ...(cart.dataset.mode === 'pay_first' ? {paid_amount: format(totals.total)} : {}),
-            ...Object.fromEntries(['visit_label', 'collection_token', 'method', 'reference', ...moneyKeys].map(field => [field, data.get(field)])),
+            ...Object.fromEntries(['visit_label', 'collection_token', 'method', 'reference', 'customer_name', 'customer_phone', ...moneyKeys].map(field => [field, data.get(field)])),
             confirmed: data.has('confirmed'),
+            ...(data.has('marketing_consent') ? {marketing_consent: true} : {}),
         });
     });
     if (cart.dataset.prefill) {

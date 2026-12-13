@@ -7,6 +7,7 @@
         <section>
             <h3>Table {{ $tables[$request->table_id] ?? '?' }} · {{ ucfirst($request->status) }}</h3>
             <p>{{ \Illuminate\Support\Carbon::parse($request->created_at)->timezone('Asia/Dhaka')->format('d M H:i') }}@if ($request->note) · Note: {{ $request->note }}@endif</p>
+            @if ($request->customer_name || $request->customer_phone)<p>Guest left: {{ $request->customer_name }} {{ $request->customer_phone }}@if ($request->marketing_consent) · agreed to offers @endif</p>@endif
             <ul>
                 @foreach ($lines[$request->id] ?? [] as $line)
                     <li>{{ $line->quantity }} × {{ $line->product_name }} ({{ \App\Domain\Pos\Money::display((int) $line->unit_price_minor) }})@if ($line->note) — {{ $line->note }}@endif</li>

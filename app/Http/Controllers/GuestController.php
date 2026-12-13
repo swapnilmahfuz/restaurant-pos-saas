@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Crm\Customers;
 use App\Domain\Pos\Menu;
 use App\Domain\Pos\Money;
 use App\Domain\Tables\Floor;
@@ -30,7 +31,7 @@ class GuestController
         $table = $this->table($token);
 
         return view('guest.menu', [
-            'table' => $table, 'token' => $token, 'key' => (string) Str::uuid(),
+            'table' => $table, 'token' => $token, 'key' => (string) Str::uuid(), 'askCustomer' => Customers::enabled($table->restaurant_id, $table->branch_id),
             'products' => Menu::forBranch($table->restaurant_id, $table->branch_id)->orderBy('c.name')->orderBy('p.name')->orderBy('p.id')->limit(300)->get()->groupBy('category'),
         ]);
     }
@@ -44,7 +45,12 @@ class GuestController
             'items.*.quantity' => ['nullable', 'integer', 'min:0', 'max:20'],
             'items.*.note' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:250'],
+            'customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['nullable', 'boolean'],
         ]);
+        $customer = [];
+        if (Customers::enabled($table->restaurant_id, $table->branch_id) && (filled($input['customer_name'] ?? null) || filled($input['customer_phone'] ?? null))) {
+            $customer = ['name' => filled($input['customer_name'] ?? null) ? trim($input['customer_name']) : null, 'phone' => Customers::phone($input['customer_phone'] ?? null), 'consent' => (bool) ($input['marketing_consent'] ?? false)];
+        }
         $items = [];
         foreach ($input['items'] as $product => $item) {
             if (! is_int($product) && ! ctype_digit((string) $product)) {
@@ -60,7 +66,7 @@ class GuestController
         if (count($items) > 30) {
             throw ValidationException::withMessages(['items' => 'Please choose at most 30 different items.']);
         }
-        [$key] = Floor::submitGuest($table, strtolower($input['key']), $items, filled($input['note'] ?? null) ? trim($input['note']) : null);
+        [$key] = Floor::submitGuest($table, strtolower($input['key']), $items, filled($input['note'] ?? null) ? trim($input['note']) : null, $customer);
 
         return redirect()->route('guest.status', [$token, $key]);
     }
