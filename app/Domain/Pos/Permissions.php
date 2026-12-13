@@ -16,14 +16,21 @@ final class Permissions
         'pos.void' => 'Void unpaid bills',
         'pos.refund' => 'Record full refunds',
         'pos.menu' => 'Add categories and products, set branch availability and prices',
+        'pos.settle' => 'Take payment and settle bills',
+        'tables.manage' => 'Define tables, print QR codes, switch guest ordering on or off',
+        'tables.requests' => 'Accept or reject guest QR order requests',
+        'tables.visits' => 'Open and close table visits, assign waiters',
+        'tables.order' => 'Take orders on table visits',
     ];
 
     /** Roles whose permissions the owner can change. */
-    public const ROLES = ['manager', 'cashier'];
+    public const ROLES = ['manager', 'cashier', 'waiter'];
 
+    /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu'],
-        'cashier' => ['pos.discount'],
+        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order'],
+        'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order'],
+        'waiter' => ['tables.order'],
     ];
 
     public static function default(string $role, string $permission): bool

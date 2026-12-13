@@ -55,7 +55,7 @@ class HardeningTest extends TestCase
 
         // the owner turns discounts off for cashiers (manager keeps all defaults)
         $this->as($owner)->post($root.'/manage/permissions', ['allow' => [
-            'manager' => array_keys(Permissions::ACTIONS), 'cashier' => [],
+            'manager' => array_keys(Permissions::ACTIONS), 'cashier' => ['pos.settle'],
         ]])->assertRedirect();
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'permissions.changed', 'staff_id' => $owner->id]);
 
@@ -223,7 +223,7 @@ class HardeningTest extends TestCase
         }
         DB::table('pos_bills')->where('id', DB::table('pos_bills')->min('id'))->update(['status' => 'refunded']);
 
-        $this->artisan('migrate:rollback', ['--step' => 1, '--force' => true])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--path' => 'database/migrations/2026_12_14_000000_harden_core_pos.php', '--force' => true])->assertSuccessful();
         DB::table('pos_orders')->whereIn('id', DB::table('pos_orders')->pluck('id'))->update(['status' => 'accepted']);
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 

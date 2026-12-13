@@ -14,18 +14,34 @@ final class Counter
 
     public const METHODS = ['cash' => 'Cash', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'other' => 'Other'];
 
-    private function __construct(public readonly Staff $staff, public readonly Branch $branch) {}
+    private function __construct(public readonly Staff $staff, public readonly Branch $branch, private readonly bool $service = false) {}
 
-    public static function open(Staff $staff, string $branch): self
+    /**
+     * @param  bool  $service  Table service: waiters may also open it, and the Tables module must be granted too.
+     */
+    public static function open(Staff $staff, string $branch, bool $service = false): self
     {
         $outlet = $staff->activeBranches()->findOrFail($branch);
+        $modules = app(ModuleAccess::class)->forBranch($staff, $branch);
         abort_unless(
-            in_array($staff->role, self::ROLES, true)
-                && app(ModuleAccess::class)->forBranch($staff, $branch)->contains('code', 'pos'),
+            in_array($staff->role, $service ? [...self::ROLES, 'waiter'] : self::ROLES, true)
+                && $modules->contains('code', 'pos')
+                && (! $service || $modules->contains('code', 'tables')),
             403,
         );
 
-        return new self($staff, $outlet);
+        return new self($staff, $outlet, $service);
+    }
+
+    /** Table pages: the same checks as the counter in service mode (POS and Tables both granted). */
+    public static function tables(Staff $staff, string $branch): self
+    {
+        return self::open($staff, $branch, true);
+    }
+
+    public function service(): bool
+    {
+        return $this->service;
     }
 
     /** Owners and managers see the management pages; what they may change is decided by can(). */
@@ -81,7 +97,7 @@ final class Counter
                 DB::table('branches')->where('restaurant_id', $this->staff->restaurant_id)->where('id', $this->branch->id)->update(['id' => $this->branch->id]);
             }
             $branch = Branch::query()->where('restaurant_id', $this->staff->restaurant_id)->lockForUpdate()->findOrFail($this->branch->id);
-            $counter = self::open($this->staff->fresh(), (string) $branch->id);
+            $counter = self::open($this->staff->fresh(), (string) $branch->id, $this->service);
 
             return $operation($counter);
         }, 5);
