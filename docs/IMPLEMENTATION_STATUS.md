@@ -37,7 +37,22 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 - Price snapshots are stored on order lines; the server re-checks prices and the expected total.
 - Pay First releases to the kitchen queue only with a confirmed payment; Pay Later keeps preparation and payment separate; billing-mode change is blocked while visits are open.
 
-## Findings
+## Hardening pass (2026-12-14, decisions D7 to D13)
+
+| Finding | Result |
+| --- | --- |
+| A1 permissions | Done. `role_permissions` table, `Permissions` catalog, owner form under Menu and settings. Actions: discount, charges, cancel, void, refund, menu. Defaults: manager all; cashier discount only. Owner always everything. Editing existing products and billing settings stay owner-only. |
+| A2 cashier discount | Done (D8). Any discount by default, audit event `discount.applied`. Charges (VAT, SD, service) stay manager-only until the tax decision. |
+| A3 order number | Done (D9, D13). Per-branch daily counter, restarts at the owner-set cut-off (default 00:00, Asia/Dhaka). The long code remains the internal unique ID. Existing orders were numbered by the migration. |
+| A4 checks | Done on MariaDB/MySQL (CHECK constraints on bill, order and payment statuses, payment method, billing mode). SQLite cannot add checks to existing tables, so SQLite (tests only) relies on application code. |
+| A5 refund | Done (D10). Orders of a refunded bill become `refunded`; bill totals still show the original amounts. Existing refunded bills were back-filled. |
+| A7 branch price | Not a bug. The form pre-fills the existing branch price, so a blank price is a deliberate "use the product price". No change. |
+| A9 passwords | Done (D11). Owner resets any password in the restaurant (Team page); staff change their own (current password required). A reset or change signs the account out on other browsers (`AuthenticateSession`). Minimum 6 characters for staff set by Super Admin, owner or the staff member. Registration and trial owner passwords and central admin passwords keep 15. |
+| A11 race test | Cause found: on PHP 8.3 Laravel starts SQLite transactions deferred (the IMMEDIATE mode needs PHP 8.4), so two cashiers could both read then collide on write. Fixed by taking the write lock first on SQLite. 0 failures in 60 full-suite runs (about 1 in 20 before). MariaDB is unaffected (row locks). |
+
+Open from this pass: charges policy (tax), kitchen behavior for refunded orders already being prepared (Phase 3), a common-password check for 6-character passwords.
+
+## Findings (original audit)
 
 | # | Severity | Finding | Recommendation |
 | --- | --- | --- | --- |

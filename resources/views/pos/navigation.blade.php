@@ -3,7 +3,7 @@
     <a href="{{ route('staff.pos.counter', $counter->branch) }}">New sale</a>
     <a href="{{ route('staff.pos.history', ['branch' => $counter->branch, 'status' => 'open']) }}">Open visits</a>
     <a href="{{ route('staff.pos.history', $counter->branch) }}">Bill history</a>
-    @if ($counter->manages())
+    @if ($counter->manages() && ($counter->staff->role === 'owner' || $counter->can('pos.menu')))
         <a href="{{ route('staff.pos.manage', $counter->branch) }}">Menu and settings</a>
     @endif
 </nav>

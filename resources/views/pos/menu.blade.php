@@ -14,6 +14,10 @@
                         <option value="pay_later" @selected($counter->branch->pos_billing_mode === 'pay_later')>Pay Later</option>
                     </select>
                 </label>
+                <label>Business day starts at (Asia/Dhaka)
+                    <input type="time" name="cutoff" value="{{ $counter->branch->business_day_cutoff }}" required>
+                </label>
+                <p><small>Order numbers restart at 1 at this time each day.</small></p>
                 <fieldset>
                     <legend>Enabled payment methods</legend>
                     @foreach (\App\Domain\Pos\Counter::METHODS as $code => $label)
@@ -21,6 +25,24 @@
                     @endforeach
                 </fieldset>
                 <button>Save billing settings</button>
+            </form>
+        </section>
+    @endif
+    @if ($counter->staff->role === 'owner')
+        <section>
+            <h2>Who may do what</h2>
+            <p><small>Owners can always do everything. Applies to the whole restaurant.</small></p>
+            <form method="POST" action="{{ route('staff.pos.permissions', $counter->branch) }}">
+                @csrf
+                @foreach (\App\Domain\Pos\Permissions::ROLES as $role)
+                    <fieldset>
+                        <legend>{{ ucfirst($role) }}</legend>
+                        @foreach (\App\Domain\Pos\Permissions::ACTIONS as $code => $label)
+                            <label class="option"><input type="checkbox" name="allow[{{ $role }}][]" value="{{ $code }}" @checked($permissions[$role][$code])> {{ $label }}</label>
+                        @endforeach
+                    </fieldset>
+                @endforeach
+                <button>Save permissions</button>
             </form>
         </section>
     @endif

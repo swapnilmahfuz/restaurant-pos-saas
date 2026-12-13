@@ -121,7 +121,7 @@
             @include('central.role-options', ['selectedRole' => 'cashier'])
             <label>Initial password
                 <input type="password" name="password" autocomplete="new-password" minlength="15" required>
-                <small>Use at least 15 characters and at most 72 bytes.</small>
+                <small>Use at least 6 characters and at most 72 bytes.</small>
             </label>
             @include('central.branch-options', ['selected' => []])
             <button type="submit">Add staff account</button>

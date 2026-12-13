@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
+use App\Domain\Pos\Permissions;
 use App\Models\MenuProduct;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -21,8 +22,16 @@ class PosManagementController
         $restaurant = $counter->staff->restaurant_id;
         $products = MenuProduct::query()->where('restaurant_id', $restaurant)->orderBy('name')->orderBy('id')->simplePaginate(25);
 
+        $permissions = [];
+        foreach (Permissions::ROLES as $role) {
+            $saved = DB::table('role_permissions')->where('restaurant_id', $restaurant)->where('role', $role)->pluck('allowed', 'permission');
+            foreach (array_keys(Permissions::ACTIONS) as $code) {
+                $permissions[$role][$code] = isset($saved[$code]) ? (bool) $saved[$code] : Permissions::default($role, $code);
+            }
+        }
+
         return view('pos.menu', [
-            'counter' => $counter, 'products' => $products,
+            'counter' => $counter, 'products' => $products, 'permissions' => $permissions,
             'categories' => DB::table('menu_categories')->where('restaurant_id', $restaurant)->orderBy('name')->get()->keyBy('id'),
             'options' => $counter->rows('branch_products')->whereIn('product_id', $products->getCollection()->modelKeys())->get()->keyBy('product_id'),
         ]);
@@ -39,7 +48,7 @@ class PosManagementController
 
         try {
             $counter->locked(function (Counter $counter) use ($input) {
-                abort_unless($counter->manages(), 403);
+                abort_unless($counter->can('pos.menu'), 403);
                 $restaurant = $counter->staff->restaurant_id;
                 $values = ['name' => $input['name'], 'active' => (bool) $input['active'], 'updated_at' => now()];
                 if (isset($input['id'])) {
@@ -71,7 +80,7 @@ class PosManagementController
         ]);
 
         $counter->locked(function (Counter $counter) use ($input) {
-            abort_unless($counter->manages(), 403);
+            abort_unless($counter->can('pos.menu'), 403);
             $restaurant = $counter->staff->restaurant_id;
             $category = DB::table('menu_categories')->where('restaurant_id', $restaurant)->where('id', $input['category_id'])->firstOrFail();
             $values = [
@@ -100,7 +109,7 @@ class PosManagementController
         ]);
 
         $counter->locked(function (Counter $counter) use ($input) {
-            abort_unless($counter->manages(), 403);
+            abort_unless($counter->can('pos.menu'), 403);
             $product = MenuProduct::query()->where('restaurant_id', $counter->staff->restaurant_id)->findOrFail($input['product_id']);
             DB::table('branch_products')->updateOrInsert($counter->scope() + ['product_id' => $product->id], [
                 'available' => (bool) $input['available'],
@@ -119,6 +128,7 @@ class PosManagementController
             'mode' => ['required', Rule::in(['pay_first', 'pay_later'])],
             'methods' => ['required', 'array', 'list', 'min:1'],
             'methods.*' => ['distinct', Rule::in(array_keys(Counter::METHODS))],
+            'cutoff' => ['sometimes', 'date_format:H:i'],
         ]);
 
         $counter->locked(function (Counter $counter) use ($input) {
@@ -129,12 +139,49 @@ class PosManagementController
             }
             $outlet->pos_billing_mode = $input['mode'];
             $outlet->pos_payment_methods = $input['methods'];
+            $outlet->business_day_cutoff = $input['cutoff'] ?? $outlet->business_day_cutoff;
             if ($outlet->isDirty()) {
                 $counter->audit('settings.changed', [
                     'previous_mode' => $outlet->getOriginal('pos_billing_mode'),
                     'mode' => $input['mode'], 'methods' => $input['methods'],
+                    'previous_cutoff' => $outlet->getOriginal('business_day_cutoff'), 'cutoff' => $outlet->business_day_cutoff,
                 ]);
                 $outlet->save();
+            }
+        });
+
+        return to_route('staff.pos.manage', $branch);
+    }
+
+    public function permissions(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+        $input = $request->validate([
+            'allow' => ['nullable', 'array'],
+            'allow.*' => ['array'],
+            'allow.*.*' => ['string', Rule::in(array_keys(Permissions::ACTIONS))],
+        ]);
+
+        $counter->locked(function (Counter $counter) use ($input) {
+            abort_unless($counter->staff->role === 'owner', 403);
+            $changes = [];
+            foreach (Permissions::ROLES as $role) {
+                $chosen = $input['allow'][$role] ?? [];
+                foreach (array_keys(Permissions::ACTIONS) as $permission) {
+                    $allowed = in_array($permission, $chosen, true);
+                    $before = DB::table('role_permissions')->where('restaurant_id', $counter->staff->restaurant_id)->where('role', $role)->where('permission', $permission)->value('allowed');
+                    if (($before === null ? Permissions::default($role, $permission) : (bool) $before) !== $allowed) {
+                        $changes[] = "{$role}:{$permission}=".($allowed ? 'on' : 'off');
+                    }
+                    DB::table('role_permissions')->updateOrInsert(
+                        ['restaurant_id' => $counter->staff->restaurant_id, 'role' => $role, 'permission' => $permission],
+                        ['allowed' => $allowed, 'updated_at' => now(), 'created_at' => now()],
+                    );
+                }
+            }
+            if ($changes !== []) {
+                $counter->audit('permissions.changed', ['changes' => $changes]);
             }
         });
 
@@ -145,6 +192,7 @@ class PosManagementController
     {
         $counter = Counter::open($request->user('staff'), $branch);
         abort_unless($counter->manages(), 403);
+        abort_unless($counter->can('pos.menu') || $counter->staff->role === 'owner', 403);
 
         return $counter;
     }

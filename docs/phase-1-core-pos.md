@@ -41,3 +41,7 @@ For future reporting, count confirmed payment entries at settlement, subtract co
 Confirm tax rates, applicable bases, legal rounding and receipt requirements. Decide partial or split tender, overpayment and change, partial refunds, refund timing, reference uniqueness by provider, and any additional approval thresholds. This phase supports one exact settlement and one optional full refund, entered by authorized staff. Method references provide an audit trail and do not perform external verification.
 
 Table assignment, guest QR, waiter workflows, KDS screens, delivery, thermal printing and sales analytics remain staged for later phases. The current counter does not change the existing post-login workspace. The sales dashboard remains the planned default in Phase 4. Development and deployment remain portable with no gateway or hosting assumptions.
+
+## Hardening additions (2026-12-14)
+
+Per-action permissions (owner switches under Menu and settings), cashier discounts on by default, a short per-branch daily order number with an owner-set day start, refunded orders marked refunded, owner password reset and self change, and database value checks on MariaDB. See `IMPLEMENTATION_STATUS.md` and `PERMISSIONS.md`.

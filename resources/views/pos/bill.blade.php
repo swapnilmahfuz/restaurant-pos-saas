@@ -34,7 +34,7 @@
     </section>
     @foreach ($orders as $order)
         <section>
-            <h2>Order {{ $order->number }}</h2>
+            <h2>Order #{{ $order->day_number }} <small>{{ $order->business_date }} · {{ $order->number }}</small></h2>
             <p>{{ ucfirst($order->status) }} · Preparation {{ $order->preparation_status }}
                 @if ($order->collection_token !== null) · Collection token {{ $order->collection_token }} @endif</p>
             <ul>
@@ -44,14 +44,14 @@
                 @endforeach
             </ul>
             <p>Order total {{ $format($order->total_minor) }}</p>
-            @if ($counter->manages() && $bill->status === 'open' && $order->status === 'accepted')
+            @if ($counter->can('pos.cancel') && $bill->status === 'open' && $order->status === 'accepted')
                 @include('pos.adjustment', ['action' => 'cancel', 'orderId' => $order->id, 'label' => 'Cancel unpaid order'])
             @endif
         </section>
     @endforeach
-    @if ($counter->manages() && $bill->status === 'open')
+    @if ($counter->can('pos.void') && $bill->status === 'open')
         @include('pos.adjustment', ['action' => 'void', 'orderId' => null, 'label' => 'Void unpaid bill'])
-    @elseif ($counter->manages() && $bill->status === 'settled')
+    @elseif ($counter->can('pos.refund') && $bill->status === 'settled')
         @include('pos.adjustment', ['action' => 'refund', 'orderId' => null, 'label' => 'Record full refund'])
     @endif
 @endsection

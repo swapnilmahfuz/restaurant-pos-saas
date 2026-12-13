@@ -48,7 +48,7 @@ final class Billing
         $select = implode(', ', array_map(fn ($column) => "COALESCE(SUM({$column}_minor), 0) as {$column}_minor", $columns));
 
         return array_map('intval', (array) $counter->rows('pos_orders')
-            ->where('bill_id', $bill)->where('status', 'accepted')->selectRaw($select)->first());
+            ->where('bill_id', $bill)->whereIn('status', ['accepted', 'refunded'])->selectRaw($select)->first());
     }
 
     private function order(Counter $counter, array $input): int
@@ -76,7 +76,8 @@ final class Billing
         foreach (['discount', 'vat', 'sd', 'service'] as $key) {
             $amounts[$key.'_minor'] = Money::minor($input[$key] ?? '0');
         }
-        abort_if(array_sum($amounts) !== $subtotal && ! $counter->manages(), 403);
+        abort_if($amounts['discount_minor'] > 0 && ! $counter->can('pos.discount'), 403, 'You are not allowed to give discounts.');
+        abort_if(($amounts['vat_minor'] + $amounts['sd_minor'] + $amounts['service_minor']) > 0 && ! $counter->can('pos.charges'), 403, 'You are not allowed to add charges.');
         if ($amounts['discount_minor'] > $subtotal) {
             throw ValidationException::withMessages(['discount' => 'The discount cannot exceed the subtotal.']);
         }
@@ -95,8 +96,10 @@ final class Billing
             'visit_label' => $mode === 'pay_later' ? ($input['visit_label'] ?? null) : null,
         ]);
 
+        [$businessDate, $dayNumber] = $counter->nextOrderNumber();
         $order = DB::table('pos_orders')->insertGetId($counter->scope() + $amounts + [
             'bill_id' => $bill->id, 'number' => (string) Str::ulid(),
+            'business_date' => $businessDate, 'day_number' => $dayNumber,
             'collection_token' => $mode === 'pay_first' ? ($input['collection_token'] ?? null) : null,
             'status' => 'accepted', 'preparation_status' => 'queued',
             'staff_id' => $counter->staff->id, 'total_minor' => $total,
@@ -107,6 +110,9 @@ final class Billing
             $snapshots,
         ));
 
+        if ($amounts['discount_minor'] > 0) {
+            $counter->audit('discount.applied', ['bill_id' => $bill->id, 'order_id' => $order, 'discount_minor' => $amounts['discount_minor'], 'subtotal_minor' => $subtotal]);
+        }
         if ($mode === 'pay_first') {
             $this->recordSettlement($counter, $bill, $input, $total);
         }
@@ -145,9 +151,9 @@ final class Billing
 
     private function adjust(Counter $counter, array $input): int
     {
-        abort_unless($counter->manages(), 403);
-        $bill = $this->bill($counter, $input['bill_id']);
         $action = $input['action'];
+        abort_unless($counter->can('pos.'.$action), 403, 'You are not allowed to do this.');
+        $bill = $this->bill($counter, $input['bill_id']);
         abort_unless($bill->status === ($action === 'refund' ? 'settled' : 'open'), 409, 'This adjustment is no longer available.');
         $orders = $counter->rows('pos_orders')->where('bill_id', $bill->id);
 
@@ -160,7 +166,8 @@ final class Billing
             }
             $this->payment($counter, $bill, 'refund', $paid->method, $paid->amount_minor, $input['reference'] ?? null);
             $bill->update(['status' => 'refunded']);
-            $orders->where('preparation_status', 'queued')->update(['preparation_status' => 'cancelled', 'updated_at' => now()]);
+            (clone $orders)->where('preparation_status', 'queued')->update(['preparation_status' => 'cancelled', 'updated_at' => now()]);
+            (clone $orders)->where('status', 'accepted')->update(['status' => 'refunded', 'updated_at' => now()]);
             $details['amount_minor'] = $paid->amount_minor;
         } else {
             if ($action === 'cancel') {

@@ -94,7 +94,7 @@ class CentralWorkspaceController
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:254'],
             'role' => ['sometimes', Rule::in(ModuleCatalog::ROLES)],
-            'password' => ['required', 'string', 'min:15', 'regex:/\A[^\x00]{1,72}\z/s'],
+            'password' => StaffAccountController::PASSWORD,
         ]);
         $input['email'] = Str::lower($input['email']);
         $branchIds = $this->branchIds($request, $restaurant);

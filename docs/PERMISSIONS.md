@@ -1,6 +1,6 @@
 # Permissions
 
-Current state (Phase 1). Action-level permissions are not built yet (finding A1).
+Current state (Phase 1 after the hardening pass). Counter actions are action-level permissions the owner can switch per role (table `role_permissions`, catalog `App\Domain\Pos\Permissions`). No saved choice means the default below.
 
 Access to a branch module needs all of: operational restaurant (active, approved, not retired, not expired), active staff, active approved branch assignment, platform module enabled, restaurant grant, branch grant, and a role listed for the module.
 
@@ -15,4 +15,15 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | procurement | owner, manager, procurement |
 | payroll | owner, manager, hr |
 
-Counter actions: owners and managers may cancel, void, refund, apply discount/charges, and manage the menu (only owners edit existing products, set billing mode and payment methods). Cashiers may create orders and record payment, with no discount or charges. Central administrators are a separate identity and route set.
+| Action | Owner | Manager default | Cashier default |
+| --- | --- | --- | --- |
+| Create orders, record payment | yes | yes | yes |
+| `pos.discount` give discounts (audited) | yes | on | on |
+| `pos.charges` add VAT, SD, service amounts | yes | on | off |
+| `pos.cancel` cancel unpaid orders | yes | on | off |
+| `pos.void` void unpaid bills | yes | on | off |
+| `pos.refund` record full refunds | yes | on | off |
+| `pos.menu` add categories/products, branch availability and price | yes | on | off |
+| Edit existing products and categories, billing mode, payment methods, business-day start, permissions | yes | no | no |
+
+The owner's choices apply to the whole restaurant and take effect on the next request (permissions are re-read inside every locked counter operation). Staff passwords: the owner resets any password in the restaurant, staff change their own, minimum 6 characters. Central administrators are a separate identity and route set.

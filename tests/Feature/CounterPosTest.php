@@ -124,7 +124,8 @@ class CounterPosTest extends TestCase
         $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'methods' => ['cash']])->assertRedirect();
         $this->actingAs($cashier, 'staff');
         $this->get($root.'/manage')->assertForbidden();
-        $this->postJson($root.'/requests', $this->unpaidOrder($product) + ['discount' => '1.00'])->assertForbidden();
+        // D8: cashiers may give any discount by default; charges stay manager-only
+        $this->postJson($root.'/requests', $this->unpaidOrder($product) + ['vat' => '1.00', 'expected_total' => '13.50'])->assertForbidden();
         $this->postJson($root.'/requests', $this->unpaidOrder($product))->assertOk();
         $bill = DB::table('pos_bills')->sole();
         $order = DB::table('pos_orders')->sole();

@@ -22,13 +22,17 @@
                 <section aria-labelledby="cart-heading">
                     <h2 id="cart-heading">Cart</h2>
                     <div id="cart-lines"><p>Your cart is empty.</p></div>
-                    @if ($counter->manages())
+                    @if ($counter->can('pos.discount') || $counter->can('pos.charges'))
                         <details>
                             <summary>Discount and charges</summary>
-                            <label>Discount <input name="discount" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                            <label>VAT amount <input name="vat" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                            <label>SD amount <input name="sd" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                            <label>Service charge <input name="service" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                            @if ($counter->can('pos.discount'))
+                                <label>Discount <input name="discount" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                            @endif
+                            @if ($counter->can('pos.charges'))
+                                <label>VAT amount <input name="vat" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                                <label>SD amount <input name="sd" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                                <label>Service charge <input name="service" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                            @endif
                         </details>
                     @endif
                     <p id="cart-breakdown"></p>

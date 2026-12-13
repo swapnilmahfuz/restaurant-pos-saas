@@ -9,6 +9,7 @@
             <li>No active branches are assigned to your account.</li>
         @endforelse
     </ul>
+    <p><a href="{{ route('staff.password') }}">Change my password</a>@if ($staff->role === 'owner') · <a href="{{ route('staff.team') }}">Team and password resets</a>@endif</p>
     @if ($staff->role === 'owner')
         <section>
             <h2>Branch requests</h2>

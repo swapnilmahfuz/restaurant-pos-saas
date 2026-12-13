@@ -8,10 +8,12 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PosManagementController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\StaffAccountController;
 use App\Http\Controllers\StaffWorkspaceController;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
-foreach (['restaurant', 'branch', 'staff'] as $parameter) {
+foreach (['restaurant', 'branch', 'staff', 'member'] as $parameter) {
     Route::pattern($parameter, '[1-9][0-9]{0,17}');
 }
 
@@ -27,7 +29,11 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
     Route::view('login', 'auth.login', ['central' => false])->name('login');
     Route::post('login', [SessionController::class, 'staff'])->middleware('throttle:staff-login');
 
-    Route::middleware(['auth:staff', 'active:staff'])->group(function (): void {
+    Route::middleware(['auth:staff', AuthenticateSession::class, 'active:staff'])->group(function (): void {
+        Route::get('team', [StaffAccountController::class, 'team'])->name('team');
+        Route::post('team/{member}/password', [StaffAccountController::class, 'reset'])->middleware('throttle:20,1')->name('team.password');
+        Route::get('password', [StaffAccountController::class, 'form'])->name('password');
+        Route::post('password', [StaffAccountController::class, 'change'])->middleware('throttle:6,1')->name('password.update');
         Route::get('/', [StaffWorkspaceController::class, 'index'])->name('home');
         Route::post('branch-requests', [OnboardingController::class, 'requestBranch'])->name('branches.request');
         Route::get('branches/{branch}/modules/{module}', [StaffWorkspaceController::class, 'module'])->name('branches.module');
@@ -44,6 +50,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
+            Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
         });
 
     });

@@ -28,14 +28,58 @@ final class Counter
         return new self($staff, $outlet);
     }
 
+    /** Owners and managers see the management pages; what they may change is decided by can(). */
     public function manages(): bool
     {
         return in_array($this->staff->role, ['owner', 'manager'], true);
     }
 
+    private ?array $granted = null;
+
+    public function can(string $permission): bool
+    {
+        abort_unless(array_key_exists($permission, Permissions::ACTIONS), 500);
+        if ($this->staff->role === 'owner') {
+            return true;
+        }
+        $this->granted ??= DB::table('role_permissions')->where('restaurant_id', $this->staff->restaurant_id)
+            ->where('role', $this->staff->role)->pluck('allowed', 'permission')->map(fn ($allowed) => (bool) $allowed)->all();
+
+        return $this->granted[$permission] ?? Permissions::default($this->staff->role, $permission);
+    }
+
+    /** The business day this moment belongs to: Asia/Dhaka clock minus the branch's owner-set cut-off (decision D13). */
+    public function businessDate(): string
+    {
+        [$hour, $minute] = array_map('intval', explode(':', $this->branch->business_day_cutoff ?? '00:00'));
+
+        return now('Asia/Dhaka')->subHours($hour)->subMinutes($minute)->toDateString();
+    }
+
+    /** @return array{0:string,1:int} business date and the next short order number for it. Call inside locked(). */
+    public function nextOrderNumber(): array
+    {
+        $date = $this->businessDate();
+        $counter = $this->rows('pos_order_counters')->where('business_date', $date)->lockForUpdate()->first();
+        if ($counter) {
+            $number = (int) $counter->last_number + 1;
+            $this->rows('pos_order_counters')->where('business_date', $date)->update(['last_number' => $number]);
+        } else {
+            $number = 1;
+            DB::table('pos_order_counters')->insert($this->scope() + ['business_date' => $date, 'last_number' => 1]);
+        }
+
+        return [$date, $number];
+    }
+
     public function locked(callable $operation): mixed
     {
         return DB::transaction(function () use ($operation) {
+            if (DB::getDriverName() === 'sqlite') {
+                // SQLite has no row locks, and Laravel starts its transactions IMMEDIATE only on PHP 8.4+. Taking the write lock
+                // with the first statement stops two cashiers from both reading and then colliding on their first write.
+                DB::table('branches')->where('restaurant_id', $this->staff->restaurant_id)->where('id', $this->branch->id)->update(['id' => $this->branch->id]);
+            }
             $branch = Branch::query()->where('restaurant_id', $this->staff->restaurant_id)->lockForUpdate()->findOrFail($this->branch->id);
             $counter = self::open($this->staff->fresh(), (string) $branch->id);
 

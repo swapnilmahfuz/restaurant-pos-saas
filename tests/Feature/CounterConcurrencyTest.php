@@ -26,12 +26,12 @@ class CounterConcurrencyTest extends TestCase
         $connection = config('database.default');
         $environment = $server
             ? ['APP_ENV' => 'testing', 'DB_CONNECTION' => $connection, 'DB_URL' => ''] + array_filter(['DB_HOST' => env('DB_HOST'), 'DB_PORT' => env('DB_PORT'), 'DB_DATABASE' => env('DB_DATABASE'), 'DB_USERNAME' => env('DB_USERNAME'), 'DB_PASSWORD' => env('DB_PASSWORD')], fn ($v) => $v !== null)
-            : ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => ''];
+            : ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'DB_JOURNAL_MODE' => 'WAL'];
 
         try {
             // A dedicated file-backed SQLite DB lets independent processes see committed data.
             if (! $server) {
-                config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $database, 'database.connections.sqlite.url' => null]);
+                config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $database, 'database.connections.sqlite.url' => null, 'database.connections.sqlite.journal_mode' => 'WAL']);
                 DB::purge('sqlite');
             }
             $this->artisan($server ? 'migrate:fresh' : 'migrate', ['--force' => true])->assertSuccessful();
