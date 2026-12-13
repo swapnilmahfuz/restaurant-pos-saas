@@ -10,6 +10,12 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D4 | 2026-12-13 | The client never edits server files. Configurable items (mail, SMS, payment keys) go in a Settings page, secrets encrypted and never shown again. `.env` is written once by the installer. | |
 | D5 | 2026-12-13 | Café Rimjhim is a separate, finished product (plain PHP, SQLite). It is a feature reference only. This SaaS is built first; Rimjhim-style ERP features are added to it afterwards. | Do not copy its stack or its offline POS. This SaaS stays Laravel and online-only. |
 | D6 | 2026-12-13 | Rimjhim features to bring into the SaaS ERP (phases 7 and 8): Chef and Supply Chain Manager roles; chefs request, Supply Chain adds suppliers and ingredients; chef-finalized recipes; calculated stock from sales times recipe at day close, optional chef count and variance; 30-day forecast with Khulna weather; system and chef daily orders, Supply Chain finalizes and prints vendor reports; stock rises only on "Inhoused"; daily cron plus "Run now". | Details are reference only until each phase is authorized. |
+| D7 | 2026-12-13 | Build per-action permissions (owner switches actions on or off per role) before Phase 2. | Audit finding A1. |
+| D8 | 2026-12-13 | Cashiers may give any discount; every discount is recorded in the audit trail. | Audit finding A2. Becomes a permission switch (D7). Charges (VAT, SD, service) still wait for the tax decision. |
+| D9 | 2026-12-13 | Short order number: a daily counter per branch, restarting at 1 each business day. The long unique code stays as the internal ID. | Audit finding A3. Business-day cut-off time is still to be confirmed. |
+| D10 | 2026-12-13 | A full refund marks the bill's orders as refunded. | Audit finding A5. |
+| D11 | 2026-12-13 | Restaurant owner can reset any staff password; staff can change their own. Staff password minimum is 6 characters (Owner's choice). Central admin passwords keep their existing minimum. | Audit finding A9. Risk noted: 6 characters is weak. Login throttling stays; consider a longer minimum or a common-password check later. |
+| D12 | 2026-12-13 | Technical fixes approved by default (no policy involved): database CHECK constraints on status columns, branch-price bug check, hardening the flaky race test. | Findings A4, A7, A11. |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 
