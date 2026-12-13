@@ -5,6 +5,7 @@ use App\Http\Controllers\CentralWorkspaceController;
 use App\Http\Controllers\CounterController;
 use App\Http\Controllers\CrmController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\LicensingController;
@@ -43,6 +44,8 @@ Route::get('r/{token}', [ReceiptController::class, 'show'])->where('token', '[A-
 Route::get('r/{token}/download', [ReceiptController::class, 'download'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.download');
 
 Route::post('logout', [SessionController::class, 'logout'])->name('logout');
+
+Route::post('hooks/{publicId}', [IntegrationsController::class, 'receive'])->where('publicId', '[a-z0-9]{32}')->middleware('throttle:120,1')->name('hooks.receive');
 
 Route::prefix('staff')->name('staff.')->group(function (): void {
     Route::view('login', 'auth.login', ['central' => false])->name('login');
@@ -138,6 +141,16 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('demand', [ProcurementController::class, 'demand'])->name('demand');
             Route::post('demand', [ProcurementController::class, 'addDemand'])->name('demand.add');
             Route::post('demand/{event}/toggle', [ProcurementController::class, 'toggleDemand'])->whereNumber('event')->name('demand.toggle');
+        });
+        Route::prefix('branches/{branch}/operations')->name('integrations.')->group(function (): void {
+            Route::get('/', [IntegrationsController::class, 'index'])->name('index');
+            Route::post('/', [IntegrationsController::class, 'store'])->name('store');
+            Route::get('consolidated', [IntegrationsController::class, 'consolidated'])->name('consolidated');
+            Route::get('{integration}', [IntegrationsController::class, 'show'])->whereNumber('integration')->name('show');
+            Route::post('{integration}/cost', [IntegrationsController::class, 'cost'])->whereNumber('integration')->name('cost');
+            Route::post('{integration}/approve-cost', [IntegrationsController::class, 'approveCost'])->whereNumber('integration')->name('approve');
+            Route::post('{integration}/{action}', [IntegrationsController::class, 'toggle'])->whereNumber('integration')->whereIn('action', ['enable', 'disable'])->name('toggle');
+            Route::post('{integration}/rotate', [IntegrationsController::class, 'rotate'])->whereNumber('integration')->name('rotate');
         });
         Route::prefix('branches/{branch}/hr')->name('payroll.')->group(function (): void {
             Route::get('/', [PayrollController::class, 'index'])->name('index');

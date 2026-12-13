@@ -68,3 +68,12 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D51. Who sees and does what.** HR sees all employees; a manager only employees of their own branches. HR can pay payroll by default; only the owner approves and corrects.
 - **D52. Attendance.** Manual only. Unmarked days count as present and are flagged. No device integration.
 - **D53. Payslip and statutory items.** No tax, provident fund, overtime or bonus rules are built; only signed owner corrections.
+
+## Phase 10 decisions (open for the owner)
+
+- **D54. Providers.** No payment gateway, SMS provider, attendance device, accounting package or weather source is chosen. The registry accepts any provider name as text.
+- **D55. Paid connections.** Owner approval of the monthly cost is required before switching on; no spending cap or billing report is built.
+- **D56. Secrets.** Signing secrets are stored encrypted with the application key and shown once. Provider API keys have no home yet (the Settings page, D4); they must never be put in Git.
+- **D57. Inbound events.** Signature window is 5 minutes, body limit 16 KB, replays refused by event id. What each event type should do (for example mark attendance or confirm a payment) is undecided.
+- **D58. Consolidation.** The all-branches view is sales less refunds and expenses only. Whether to add tax, transfers between branches or a statutory ledger is undecided.
+- **D59. Backups.** How often to test a restore, who does it and how long backups are kept are undecided (see `docs/RESTORE_TEST_CHECKLIST.md`).

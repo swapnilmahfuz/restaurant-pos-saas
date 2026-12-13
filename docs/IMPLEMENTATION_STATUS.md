@@ -19,7 +19,7 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 6 Reservations, conflicts, arrival and advances | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reservation tests pass on SQLite and MariaDB; see Phase 6 section |
 | 5 Customer capture and CRM | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | CRM tests pass on SQLite and MariaDB; see Phase 5 section |
 | 9 HR, rosters, attendance, leave, advances, payroll | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Payroll tests pass on SQLite and MariaDB; see Phase 9 section. Payroll policy is empty until the owner sets it (D49) |
-| 10 | Not started | Structure only, then owner decisions |
+| 10 Integrations and ERP structure | Built on `claude/elegant-faraday-ldwtrq`, structure only | Integration tests pass on SQLite and MariaDB. No provider is chosen or called; see Phase 10 section |
 
 ## Phase 0 (verified)
 
@@ -114,6 +114,15 @@ Built (Reservations module; needs POS granted; waiters can view only by default)
 - **Excel:** `Reservations and advances` report under Reports.
 
 Not built (later): customers linked to reservations, reminders by SMS or message, deposits taken online, a table-plan view of reservations on the Tables page, waitlists, recurring bookings.
+
+## Phase 10 (integrations and ERP structure)
+
+- Area `operations` (module `operations`), owner only. A registry of connections (payment gateway, SMS or messaging, attendance device, accounting export, weather feed). Every connection starts switched off. No provider is chosen, no outside call is made and nothing is acted on.
+- Each connection has a public inbound address `/hooks/{id}` and an encrypted signing secret shown once (replaceable at any time). Inbound events must carry `X-Timestamp`, a unique `X-Event-Id` and an HMAC-SHA256 `X-Signature` over `timestamp.eventId.body`. Events older than five minutes, bigger than 16 KB, badly signed or repeated are refused and logged. Switched-off or unknown addresses answer 404 and reveal nothing.
+- A paid connection needs a monthly cost entered and approved by the owner before it can be switched on; changing the cost withdraws the approval and switches it off.
+- All-branches view for the owner: sales, refunds and expenses per branch (production or sandbox, never mixed).
+- `php artisan ops:verify-restore` runs read-only consistency checks after a backup restore test; the steps are in `docs/RESTORE_TEST_CHECKLIST.md`.
+- Not built: Settings page for mail/SMS/payment keys (D4), any real provider call, device pairing, accounting file formats.
 
 ## Phase 9 (HR, rosters, attendance, leave, advances, payroll)
 

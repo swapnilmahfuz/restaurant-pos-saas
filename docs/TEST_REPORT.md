@@ -55,4 +55,6 @@ Phase 5 tests (`tests/Feature/CrmTest.php`): phone normalisation; optional captu
 
 Phase 9 tests (`tests/Feature/PayrollTest.php`): policy required before preview; exact deduction, proration and advance-recovery amounts; owner-only approval; month lock after approval; one advance expense and one payroll expense, neither editable from Expenses; pay, correction, payslip PDF and export; manager branch scope and hidden salary; cross-restaurant isolation; leave and roster rules.
 
+Phase 10 tests (`tests/Feature/IntegrationsTest.php`): owner-only registry; off by default; paid cost approval and withdrawal; encrypted secret; signature, stale timestamp, size, replay and rotated-secret refusals; switched-off and unknown addresses; cross-restaurant isolation; all-branches view; restore check command.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

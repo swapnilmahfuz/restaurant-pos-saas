@@ -13,6 +13,7 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | receipts, crm | owner, manager, cashier |
 | reports, operations | owner, manager |
 | procurement | owner, manager, procurement |
+| operations | owner only (not configurable) |
 | payroll | owner, manager, hr (hr permissions are fixed defaults for now; the owner configures manager only) |
 | payroll | owner, manager, hr |
 

@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [BrowserResponseHeaders::class]);
+        $middleware->preventRequestForgery(except: ['hooks/*']);   // signed machine callbacks carry an HMAC, not a browser token
         $middleware->alias(['active' => RequireActiveAccount::class]);
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireActiveAccount::class);
         $middleware->redirectGuestsTo(fn (Request $request) => route(
