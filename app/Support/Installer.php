@@ -409,7 +409,13 @@ class Installer
             return ['ok' => false, 'message' => 'Nothing was changed. Could not create the file backup in storage/app/backups.'];
         }
         $removals = array_values(array_filter(array_diff($oldManifest, $newManifest), fn ($rel) => $this->safeName($rel) && ! $this->protected($rel) && is_file($this->base.'/'.$rel)));
-        foreach ($entries as $rel) {
+        foreach ($entries as $i => $rel) {
+            $existing = $this->base.'/'.$rel;
+            if (! str_ends_with($rel, '/') && is_file($existing) && filesize($existing) === ($zip->statIndex($i)['size'] ?? -1) && md5_file($existing) === md5((string) $zip->getFromIndex($i))) {
+                unset($entries[$i]);   // identical file: nothing to write and nothing to back up
+
+                continue;
+            }
             if (! str_ends_with($rel, '/') && is_file($this->base.'/'.$rel)) {
                 $backup->addFile($this->base.'/'.$rel, $rel);
             } elseif (! str_ends_with($rel, '/')) {
