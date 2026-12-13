@@ -107,3 +107,11 @@ summary { cursor: pointer; padding-block: .4rem; }
     main { padding: 0; max-width: none; }
     .receipt, .ticket { border: 0; }
 }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; margin: 1rem 0; }
+.cards div { border: 1px solid #cdd8d0; padding: .6rem; }
+.cards dt { font-size: .85rem; }
+.cards dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.chart { width: 100%; max-width: 46rem; height: auto; }
+.filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-bottom: .6rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid #d8e2dc; padding: .35rem .5rem; text-align: left; }

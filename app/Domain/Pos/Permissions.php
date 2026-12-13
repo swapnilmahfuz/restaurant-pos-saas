@@ -21,6 +21,10 @@ final class Permissions
         'tables.requests' => 'Accept or reject guest QR order requests',
         'tables.visits' => 'Open and close table visits, assign waiters',
         'tables.order' => 'Take orders on table visits',
+        'reports.view' => 'See the sales dashboard, expenses and profit and loss',
+        'reports.expenses' => 'Record expenses',
+        'reports.cash' => 'Prepare and close the daily cash count',
+        'reports.export' => 'Download Excel reports',
         'orders.deliver' => 'Mark ready items as served (waiters: only their own tables)',
     ];
 
@@ -29,7 +33,7 @@ final class Permissions
 
     /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver'],
+        'manager' => ['pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export'],
         'cashier' => ['pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver'],
         'waiter' => ['tables.order', 'orders.deliver'],
     ];

@@ -9,6 +9,7 @@ use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PosManagementController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StaffAccountController;
@@ -70,6 +71,20 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
             Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
+        });
+        Route::prefix('branches/{branch}/reports')->name('reports.')->group(function (): void {
+            Route::get('/', [ReportsController::class, 'dashboard'])->name('dashboard');
+            Route::get('pnl', [ReportsController::class, 'pnl'])->name('pnl');
+            Route::get('expenses', [ReportsController::class, 'expenses'])->name('expenses');
+            Route::post('expenses', [ReportsController::class, 'storeExpense'])->name('expenses.store');
+            Route::post('expenses/{expense}/update', [ReportsController::class, 'updateExpense'])->whereNumber('expense')->name('expenses.update');
+            Route::post('expenses/{expense}/void', [ReportsController::class, 'voidExpense'])->whereNumber('expense')->name('expenses.void');
+            Route::get('cash', [ReportsController::class, 'cash'])->name('cash');
+            Route::post('cash', [ReportsController::class, 'saveCash'])->middleware('throttle:60,1')->name('cash.save');
+            Route::post('cash/close', [ReportsController::class, 'closeCash'])->name('cash.close');
+            Route::post('cash/reopen', [ReportsController::class, 'reopenCash'])->name('cash.reopen');
+            Route::get('export', [ReportsController::class, 'exports'])->name('export');
+            Route::get('export/{type}.xlsx', [ReportsController::class, 'download'])->middleware('throttle:20,1')->name('download');
         });
         Route::prefix('branches/{branch}/kitchen')->name('kitchen.')->group(function (): void {
             Route::get('/', [KitchenController::class, 'index'])->name('index');

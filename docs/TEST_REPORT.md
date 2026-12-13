@@ -29,4 +29,9 @@ Phase 2 tests (`tests/Feature/TablesTest.php`): table CRUD and QR lifecycle, gue
 
 Phase 3 tests (`tests/Feature/KitchenReceiptsTest.php`): Pay First release gate and no prices on the board, Pay Later additional-order marker and cancellation, role/module/restaurant isolation and revocation, ticket output setting, serving rules and waiter table limits, payment slip versus receipt, receipt link, QR, PDF and revocation, module/branch/mode gates, refunded receipt, cross-restaurant isolation.
 
+| 2026-12-17 | PHP 8.3.6, SQLite | `composer test` after Phase 4 | 67 passed, 1 skipped |
+| 2026-12-17 | PHP 8.3.6, MariaDB 10.11.14 | `phpunit -c phpunit.mariadb.xml` after Phase 4 | 68 passed; the Phase 4 migration rolled back and re-applied cleanly |
+
+Phase 4 tests (`tests/Feature/ReportsTest.php`): periods, Saturday week and cut-off; exact dashboard figures (gross, refunds, net, discount, orders, items, average, hourly bucket, top items) with voids, unpaid bills and another restaurant left out; sandbox/production separation; expense duplicate, idempotency, validation, owner-only edit and void with audit, P&L including unpaid amounts; cash draft autosave, server-side counting, checklist gate, expected cash, closed-day lock and owner-only reopen; all eight workbooks open as valid XLSX, export permission and audit; consolidated view owner-only and tenant-limited; role, module and revocation checks and the landing page.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

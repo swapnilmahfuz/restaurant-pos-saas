@@ -27,6 +27,13 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 | D21 | 2026-12-16 | Kitchen access is by module role (owner, manager, chef) with no per-action switches. The `orders.deliver` permission is switchable (default: manager, cashier, waiter on own tables). | Decided by Claude. |
 | D22 | 2026-12-16 | Receipts are per branch: printed, digital or hybrid, 58 or 80 mm. Digital receipts are a staff-created, revocable secure link with QR and PDF. An unpaid bill prints a payment slip marked NOT A RECEIPT. | Handover rule; SMS and WhatsApp wait for a later integration. |
 | D23 | 2026-12-16 | Station routing and hardware printer drivers are not built. Printing uses the browser print dialog. | Hosting has no workers; hardware is chosen separately. |
+| D24 | 2026-12-17 | The week starts on Saturday for "This week" and "Last week" and for weekly grouping. | Default chosen by Claude. Owner to confirm (one constant, `Period::WEEK_START`). |
+| D25 | 2026-12-17 | Profit and loss uses net sales (gross paid sales minus refunds, a refund counted on the day it is recorded) minus all recorded expenses in full, paid or unpaid. | From the finalized scope; refund timing decided by Claude. |
+| D26 | 2026-12-17 | Expected cash at closing = opening float + cash payments - cash refunds of the business day. Cash expenses are not subtracted. | Decided by Claude; owner to confirm whether cash expenses paid from the drawer should reduce it. |
+| D27 | 2026-12-17 | Top-item amounts are quantity times price before discounts and charges. Discounts are shown separately as one card. | Discount allocation per item is an owner policy not yet given. |
+| D28 | 2026-12-17 | Only the owner edits or voids expenses (reason required, before/after kept, never deleted) and reopens a closed cash day. A duplicate expense is refused. | Per the finalized scope: audited owner edits. |
+| D29 | 2026-12-17 | Sandbox and trial sales never appear in production reports, and the reverse. A single-branch owner or manager lands on the sales dashboard after sign-in. | Handover rule on demo/trial separation. |
+| D30 | 2026-12-17 | Excel reports use OpenSpout (needs PHP zip, xmlwriter and libxml extensions, already required by the installer). Reservation and payroll workbooks wait for their phases. | |
 
 ## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
 

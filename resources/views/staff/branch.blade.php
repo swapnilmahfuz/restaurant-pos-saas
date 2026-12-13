@@ -10,6 +10,8 @@
                     <a href="{{ route('staff.pos.counter', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'kitchen' && in_array(auth('staff')->user()->role, ['owner', 'manager', 'chef'], true))
                     <a href="{{ route('staff.kitchen.index', $branch) }}">{{ $module->name }}</a>
+                @elseif ($module->code === 'reports' && in_array(auth('staff')->user()->role, ['owner', 'manager'], true) && $modules->contains('code', 'pos'))
+                    <a href="{{ route('staff.reports.dashboard', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'tables' && in_array(auth('staff')->user()->role, [...\App\Domain\Pos\Counter::ROLES, 'waiter'], true) && $modules->contains('code', 'pos'))
                     <a href="{{ route('staff.tables.index', $branch) }}">{{ $module->name }}</a>
                 @else

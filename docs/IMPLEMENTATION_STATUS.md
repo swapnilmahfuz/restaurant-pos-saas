@@ -13,7 +13,8 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 | 1 Core POS | Complete for the documented scope, with gaps below | POS and concurrency tests pass |
 | 2 Tables, QR, waiter | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Tables tests pass on SQLite and MariaDB; see Phase 2 section |
 | 3 Kitchen, delivery, receipts | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Kitchen/receipt tests pass on SQLite and MariaDB; see Phase 3 section |
-| 4 to 10 | Not started | Wait for owner authorization |
+| 4 Reports, expenses, P&L, cash closing, Excel | Built on `claude/elegant-faraday-ldwtrq`, awaiting owner review | Reports tests pass on SQLite and MariaDB; see Phase 4 section |
+| 5 to 10 | Not started | Wait for owner authorization |
 
 ## Phase 0 (verified)
 
@@ -72,6 +73,18 @@ Built:
 - Settings (owner only) are on the Menu and settings page.
 
 Not built: station routing (advanced), automatic print on order (needs hardware or a printing service), SMS or WhatsApp delivery (later approved integration), cash-drawer or cutter commands (hardware dependent). Receipt tax lines show only the amounts staff entered; tax rules still wait for the owner's tax decision.
+
+## Phase 4 (sales dashboard, expenses, profit and loss, cash closing, Excel)
+
+Built (Reports module, owner and manager; every action has an owner switch):
+- **Sales dashboard** (`reports.view`): cards for gross sales, refunds, net sales, discount, orders, average order value and items sold; a server-drawn hourly chart (24 hours including zero-sale hours, hover shows hour and amount); top items by quantity with amount. One period dropdown (Today, Yesterday, This week, Last week, This month, Lifetime) plus a separate From/To Apply form. Every fresh load defaults to Today. A single-branch owner or manager lands on it after sign-in (`/staff?workspace=1` still shows the branch list). Owners can tick "All my branches" for a consolidated view.
+- **Rules:** a sale counts when its bill is paid (Pay First at payment, Pay Later at settlement); voided and unpaid bills never count; a refund counts once, on the day it is recorded; days are Asia/Dhaka business days starting at the branch cut-off; sandbox/trial bills never mix with production figures.
+- **Expenses** (`reports.expenses`): date, category, description, amount, paid so far (unpaid = amount - paid), reference. A duplicate (same branch, date, category, amount, description) is refused and a repeated form submit is idempotent. Only the owner edits or voids, with a reason; before and after values are kept; nothing is deleted.
+- **Profit and loss:** total sales including VAT, SD and service charge, after refunds, minus every recorded expense in full (paid or not), grouped by day, week, month or year, per branch or all branches (owner), with a chart and table. It is operational, not statutory accounting; VAT/SD paid is an ordinary expense on the date the owner chooses.
+- **Cash closing** (`reports.cash`): per business day: opening float, drawer count by note, five-item checklist, handover notes. The draft autosaves to the server while typing (also works with the Save draft button). Closing is explicit, needs the whole checklist, and fixes expected cash (float + cash taken - cash refunded) and the variance. Only the owner can reopen a closed day, with a reason (audited).
+- **Excel reports** (`reports.export`): orders, daily sales, items sold, payments and refunds, expenses, cash closings, waiter and table sales, and profit and loss, with date filters and (owner) all-branches. Built on the server with OpenSpout; each download is audited.
+
+Not built here: reservations and payroll exports (their phases), expense attachments, multi-shift closings within one day, branch-to-branch consolidated cash.
 
 ## Findings (original audit)
 

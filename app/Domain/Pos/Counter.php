@@ -28,6 +28,7 @@ final class Counter
         $roles = match ($area) {
             'tables' => [...self::ROLES, 'waiter'],
             'kitchen' => ['owner', 'manager', 'chef'],
+            'reports' => ['owner', 'manager'],
             default => self::ROLES,
         };
         abort_unless(
@@ -45,6 +46,11 @@ final class Counter
     public static function tables(Staff $staff, string $branch): self
     {
         return self::open($staff, $branch, 'tables');
+    }
+
+    public static function reports(Staff $staff, string $branch): self
+    {
+        return self::open($staff, $branch, 'reports');
     }
 
     public static function kitchen(Staff $staff, string $branch): self

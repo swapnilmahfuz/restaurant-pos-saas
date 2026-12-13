@@ -12,6 +12,7 @@
         "php": "^8.3",
         "bacon/bacon-qr-code": "^3.0",
         "laravel/framework": "^13.17",
+        "openspout/openspout": "^5.3",
         "setasign/fpdf": "^1.8"
     },
     "require-dev": {
