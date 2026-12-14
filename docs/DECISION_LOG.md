@@ -99,3 +99,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Tax rounding answered.** Each tax is calculated on the whole bill and rounded once (to the paisa, half up). Rounding the payable total to whole taka was not chosen.
 - **Split-payment change answered.** Change is given only from the cash part. Cash received is entered, change is returned, and only the kept amount counts as cash paid. Non-cash parts must be exact.
 - **Partial refund method answered.** The manager picks dishes and quantities; tax and stock follow automatically. No free-amount refunds.
+- **Tax rate setup answered.** The owner creates named tax rates once (for example "VAT 15%", "Service charge 10%", "SD") in menu management. Each menu item picks which rates apply and whether each is inclusive or exclusive. Still open: discount allocation across items.
