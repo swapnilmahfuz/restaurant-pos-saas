@@ -107,3 +107,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D37 answered.** Each branch sets its own table hold time (default 90 minutes). The `branches.reservation_minutes` column exists; confirm it is editable in settings.
 - **D37 confirmed.** `reservation_minutes` is already editable in POS settings (30 to 480). No code change.
 - **Refund while preparing answered.** Warn clearly and ask the manager to confirm; the kitchen ticket is marked cancelled. **Code change still to do**, together with the D42 return-or-waste choice.
+- **Consent wording answered.** Each restaurant writes its own consent text in settings. **Not built yet** (needs a settings field and showing it where customer details are saved). Marketing opt-in is not decided.
