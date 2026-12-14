@@ -93,3 +93,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D36 answered (retention).** Customers with no visit for 2 years are anonymised. **Not built yet** (needs a scheduled job or manual run; hosting allows one cron per minute). Consent wording is still open.
 - **Split tender answered.** A bill can be paid with any mix of methods until fully paid. **Not built yet** (today one method per bill). Open detail: how change is given on the cash part, and how a refund is split across methods.
 - **Partial refunds answered.** A manager can refund part of a bill. **Not built yet** (today refunds are whole-bill). Open detail: by dish or free amount, and how tax and stock follow a partial refund.
+- **Trial retention answered.** After a trial ends its data is kept 10 days by default; Super Admin can change that per trial. **Not built yet** (needs a setting plus a cleanup run).
