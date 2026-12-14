@@ -96,3 +96,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Trial retention answered.** After a trial ends its data is kept 10 days by default; Super Admin can change that per trial. **Not built yet** (needs a setting plus a cleanup run).
 - **Cashier kitchen access answered.** Cashiers get full access to the kitchen ticket screen (view and mark). **Code change still to do** (kitchen area currently owner, manager, chef).
 - **Tax order answered.** VAT is charged on price + service charge + SD (service charge and SD first, then VAT on the total).
+- **Tax rounding answered.** Each tax is calculated on the whole bill and rounded once (to the paisa, half up). Rounding the payable total to whole taka was not chosen.
