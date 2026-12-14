@@ -122,3 +122,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Marketing consent answered.** One consent only, covering saving details and contact. Note: the customer module already has a separate marketing flag (`marketing_consent`); it needs review against this answer before any messaging feature is built.
 - **D59 answered (frequency).** Test a backup restore before every big update, using `docs/RESTORE_TEST_CHECKLIST.md`. Who does it and how long backups are kept are still open.
 - **D59 answered (retention).** Backup retention follows whatever the hosting plan keeps. Revisit once hosting is confirmed.
+- **D55 answered.** Super Admin sets a monthly limit on paid connections per restaurant. A paid connection cannot be switched on if it would pass the limit. **Not built yet** (needs a field on the central restaurant page, a check in `Registry::toggle`, and a test).
