@@ -130,3 +130,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 ## Built from owner answers (build 2)
 
 - D46, D26, D62 and D42 are built (see the status document). D42 note: for a partly refunded order the stock cannot be returned in parts; it is returned when the last dish of that order is refunded.
+- D47 and D45 are built (see the status document). Not decided: whether a transfer loss should also appear in profit and loss as a cost (today it is only shown on the transfer and in its audit event).

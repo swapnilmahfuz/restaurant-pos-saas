@@ -130,6 +130,11 @@ Not built (later): customers linked to reservations, reminders by SMS or message
 - **D62.** A refund shows no more than the suggested amount; the manager may type a lower amount, with the suggested amount kept in the audit.
 - **D42.** Cancelling, voiding or refunding food the kitchen already started asks the manager to confirm and choose "put the stock back" or "wasted". A fully refunded started order has its kitchen ticket cancelled (unless already delivered). Stock moves per order, so it is only returned once every dish of that order is refunded.
 
+## Owner-decision build 3: inventory
+
+- **D47.** A transfer is received by what the receiving branch counts. A count above what was sent is refused. A shortfall is written off as a transfer loss kept on the transfer line (quantity and value at the cost when sent), shown on the transfer page and in the audit.
+- **D45.** The forecast now uses the average of the same weekday over the last 8 weeks for each day it looks ahead (a weekday needs 2 past days, otherwise the overall average is used). Confidence is High with 56 days of history, Medium with 14, Low with fewer. Demand notes still scale the days they cover, and every row still lists its assumptions.
+
 ## Phase 10 (integrations and ERP structure)
 
 - Area `operations` (module `operations`), owner only. A registry of connections (payment gateway, SMS or messaging, attendance device, accounting export, weather feed). Every connection starts switched off. No provider is chosen, no outside call is made and nothing is acted on.

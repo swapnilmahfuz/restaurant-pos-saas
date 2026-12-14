@@ -11,8 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Optional two-sided transfers between branches of one restaurant. The sending branch books the stock out when it ships; the
- * receiving branch books the counted quantity in when it confirms. A difference is kept on the transfer for an owner decision
- * (D47). Each side needs its own staff member assigned to that branch.
+
+ * receiving branch books the counted quantity in when it confirms. What arrived is what counts; any shortfall is written off as a
+ * transfer loss (D47), valued at the cost when it was sent, and shown on the transfer and in the audit trail. A count above what
+ * was sent is refused. Each side needs its own staff member assigned to that branch.
  */
 final class Transfers
 {
@@ -87,10 +89,15 @@ final class Transfers
         $transfer = DB::table('transfers')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $id)->where('to_branch_id', $counter->branch->id)->lockForUpdate()->firstOrFail();
         abort_unless($transfer->status === 'sent', 409, 'This transfer is not waiting to be received.');
         $variance = 0;
+        $loss = 0;
         foreach (self::lines($counter, $id) as $line) {
             $entry = $counted[$line->ingredient_id] ?? ['quantity' => '', 'unit' => $line->base_unit];
             $milli = Units::milli(blank($entry['quantity']) ? '0' : $entry['quantity'], $entry['unit'] ?? $line->base_unit, $line->base_unit, 'quantity', true);
+            if ($milli > $line->sent_milli) {
+                throw ValidationException::withMessages(['quantity' => "More than was sent for {$line->ingredient}. Count again, or ask the sending branch to correct the transfer."]);
+            }
             $cost = (int) DB::table('ingredients')->where('restaurant_id', $line->restaurant_id)->where('id', $line->ingredient_id)->value('cost_minor');
+            $sentCost = (int) DB::table('stock_movements')->where('id', $line->out_movement_id)->value('unit_cost_minor');
             $movement = null;
             if ($milli > 0) {
                 $movement = DB::table('stock_movements')->insertGetId($counter->scope() + [
@@ -98,11 +105,15 @@ final class Transfers
                     'reference' => 'TR-'.$id, 'staff_id' => $counter->staff->id, 'created_at' => now(),
                 ]);
             }
-            DB::table('transfer_lines')->where('id', $line->id)->update(['received_milli' => $milli, 'in_movement_id' => $movement]);
-            $variance += abs($line->sent_milli - $milli);
+            $lost = $line->sent_milli - $milli;
+            DB::table('transfer_lines')->where('id', $line->id)->update([
+                'received_milli' => $milli, 'in_movement_id' => $movement, 'loss_milli' => $lost, 'loss_minor' => $lost > 0 ? Units::cost([$lost, 1], $sentCost, $line->base_unit) : 0,
+            ]);
+            $variance += $lost;
+            $loss += $lost > 0 ? Units::cost([$lost, 1], $sentCost, $line->base_unit) : 0;
         }
         DB::table('transfers')->where('id', $id)->update(['status' => 'received', 'received_by' => $counter->staff->id, 'received_at' => now(), 'updated_at' => now()]);
-        $counter->audit('transfer.received', ['transfer_id' => $id, 'from_branch_id' => $transfer->from_branch_id, 'variance_milli' => $variance]);
+        $counter->audit('transfer.received', ['transfer_id' => $id, 'from_branch_id' => $transfer->from_branch_id, 'variance_milli' => $variance, 'loss_minor' => $loss]);
     }
 
     /** The sender takes the shipment back before it is received: the stock returns to the sending branch. */

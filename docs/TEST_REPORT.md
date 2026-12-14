@@ -61,4 +61,6 @@ Tax, split payment and refund tests (`tests/Feature/TaxSplitRefundTest.php`): ex
 
 Money rule tests (`tests/Feature/MoneyRulesTest.php`, plus changes in `ProcurementTest`, `InventoryTest` and `TaxSplitRefundTest`): purchases become expenses only when paid, each payment its own expense; cash expenses, edits and voids move expected cash by the right amounts; refunds can be lowered but not raised; started food needs a confirmation and a stock choice; a fully refunded started order cancels its ticket.
 
+Inventory build tests (in `ProcurementTest`): the forecast uses the same weekday over 8 weeks (a Friday inside the lead time makes a stockout that a flat average would miss); transfers refuse a count above what was sent and write the shortfall off as a valued transfer loss.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

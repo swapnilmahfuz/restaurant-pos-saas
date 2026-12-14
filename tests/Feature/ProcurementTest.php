@@ -136,6 +136,29 @@ class ProcurementTest extends TestCase
         $this->get($this->pro($branch).'/orders/'.$po->id)->assertOk()->assertSee('INV-9');
     }
 
+    public function test_forecast_uses_the_same_weekday_over_the_last_eight_weeks(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $buyer = $this->staff($tenant, [$branch], 'procurement');
+        $flour = $this->ingredient('Flour', 'g', 8000);
+        $rows = [['restaurant_id' => $branch->restaurant_id, 'branch_id' => $branch->id, 'ingredient_id' => $flour, 'kind' => 'receipt', 'quantity_milli' => 70_000, 'unit_cost_minor' => 0, 'created_at' => now()->subDays(60)]];
+        for ($d = 1; $d <= 56; $d++) {                                  // Fridays use double
+            $perDay = now()->subDays($d)->setTimezone('Asia/Dhaka')->dayOfWeek === Carbon::FRIDAY ? 2000 : 1000;
+            $rows[] = ['restaurant_id' => $branch->restaurant_id, 'branch_id' => $branch->id, 'ingredient_id' => $flour, 'kind' => 'consumption', 'quantity_milli' => -$perDay, 'unit_cost_minor' => 0, 'created_at' => now()->subDays($d)];
+        }
+        DB::table('stock_movements')->insert($rows);                    // on hand: 70000 - 64000 = 6000
+        $this->as($buyer)->post($this->pro($branch).'/suppliers', ['name' => 'Mill Co'])->assertRedirect();
+        $supplier = (int) DB::table('suppliers')->value('id');
+        $this->post($this->pro($branch).'/suppliers/'.$supplier.'/items', ['ingredient_id' => $flour, 'lead_days' => 6, 'pack' => '5', 'pack_unit' => 'kg', 'min_packs' => 1, 'price' => '75.00', 'preferred' => 1])->assertRedirect();
+        DB::table('stock_movements')->insert(['restaurant_id' => $branch->restaurant_id, 'branch_id' => $branch->id, 'ingredient_id' => $flour, 'kind' => 'receipt', 'quantity_milli' => 900, 'unit_cost_minor' => 0, 'created_at' => now()]);   // 6900 on hand
+
+        $row = collect(Forecast::run(Counter::procurement($buyer->fresh(), (string) $branch->id)))->firstWhere('ingredient.id', $flour);
+        // today is Sunday: the next six days (Sun to Fri) need 5 x 1000 + 2000 = 7000, a flat average of 1143 a day would say 6857
+        $this->assertSame('stockout', $row['status']);
+        $this->assertSame('high', $row['confidence']);
+        $this->assertTrue(collect($row['assumptions'])->contains(fn ($line) => str_contains($line, 'same weekday over the last 8 weeks')));
+    }
+
     public function test_transfers_are_two_sided_and_isolated(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();
@@ -161,7 +184,12 @@ class ProcurementTest extends TestCase
         $this->post($this->pro($branch).'/transfers/'.$transfer.'/receive', ['counted' => []])->assertNotFound();      // the sender cannot receive
         $this->as($other)->get($this->pro($third).'/transfers/'.$transfer)->assertNotFound();
         $this->as($toManager)->get($this->pro($second).'/transfers/'.$transfer)->assertOk()->assertSee('Confirm what arrived');
+        $this->post($this->pro($second).'/transfers/'.$transfer.'/receive', ['counted' => [$flour => ['quantity' => '4', 'unit' => 'kg']]])->assertSessionHasErrors('quantity');   // more than was sent
+        $this->assertSame('sent', DB::table('transfers')->value('status'));
         $this->post($this->pro($second).'/transfers/'.$transfer.'/receive', ['counted' => [$flour => ['quantity' => '2.5', 'unit' => 'g']]])->assertRedirect();
+        $line = DB::table('transfer_lines')->first();                                       // D47: the shortfall is written off as a visible, valued loss
+        $this->assertSame([2_997_500, true], [(int) $line->loss_milli, $line->loss_minor > 0]);
+        $this->get($this->pro($second).'/transfers/'.$transfer)->assertOk()->assertSee('transfer loss');
         $this->assertSame(2500, (int) DB::table('stock_movements')->where('branch_id', $second->id)->sum('quantity_milli'));   // 2.5 g counted, as typed
         $this->post($this->pro($second).'/transfers/'.$transfer.'/receive', ['counted' => []])->assertStatus(409);
         $this->assertSame(1, DB::table('pos_audit_events')->where('event', 'transfer.received')->count());

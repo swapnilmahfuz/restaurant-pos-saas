@@ -9,7 +9,7 @@
         <ul>
             @foreach ($lines as $line)
                 <li>{{ $line->ingredient }} · sent {{ \App\Domain\Inventory\Units::show((int) $line->sent_milli, $line->base_unit) }}
-                    @if ($transfer->status === 'received') · received {{ \App\Domain\Inventory\Units::show((int) $line->received_milli, $line->base_unit) }}@if ($line->received_milli != $line->sent_milli) <strong>(difference)</strong>@endif @endif
+                    @if ($transfer->status === 'received') · received {{ \App\Domain\Inventory\Units::show((int) $line->received_milli, $line->base_unit) }}@if ($line->loss_milli > 0) <strong>· transfer loss {{ \App\Domain\Inventory\Units::show((int) $line->loss_milli, $line->base_unit) }} ({{ \App\Domain\Pos\Money::display((int) $line->loss_minor) }})</strong>@endif @endif
                     @if ($receiving) · counted <input name="counted[{{ $line->ingredient_id }}][quantity]" value="{{ rtrim(rtrim(number_format($line->sent_milli / 1000, 3, '.', ''), '0'), '.') }}" inputmode="decimal" aria-label="Counted {{ $line->ingredient }}"><input type="hidden" name="counted[{{ $line->ingredient_id }}][unit]" value="{{ $line->base_unit }}">@endif</li>
             @endforeach
         </ul>

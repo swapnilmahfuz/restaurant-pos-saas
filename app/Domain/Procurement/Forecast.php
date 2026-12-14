@@ -9,14 +9,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Transparent reorder recommendations. The demand baseline is the average daily consumption recorded in the branch's stock ledger
- * over up to 28 days, adjusted by a weekday pattern (only with 14+ days of history) and by the demand notes staff entered
- * (promotions, seasons, weather). Nothing is hidden: every row lists its assumptions and a confidence level. Forecasts are
+ * Transparent reorder recommendations. The demand baseline for a day is the average consumption recorded in the branch's stock
+ * ledger on the same weekday over the last 8 weeks (owner decision D45; a weekday with fewer than 2 past days uses the overall
+ * average), adjusted by the demand notes staff entered (promotions, seasons, weather). Nothing is hidden: every row lists its assumptions and a confidence level. Forecasts are
  * estimates, so these figures use plain arithmetic; no stock or money record is ever written from them.
  */
 final class Forecast
 {
-    public const WINDOW = 28;
+    public const WINDOW = 56;
 
     public const DEFAULT_LEAD = 2;
 
@@ -76,7 +76,8 @@ final class Forecast
             $start = $first ? $first->max($today->copy()->subDays(self::WINDOW)) : null;
             $observed = $start ? max(0, (int) $start->diffInDays($today)) : 0;      // whole days before today
             $avg = 0.0;
-            $weekday = array_fill(0, 7, 1.0);
+            $weekday = array_fill(0, 7, 0.0);
+            $sameDays = 0;
             if ($observed > 0) {
                 $sum = 0;
                 $bySum = array_fill(0, 7, 0);
@@ -88,19 +89,19 @@ final class Forecast
                     $byCount[$d->dayOfWeek]++;
                 }
                 $avg = $sum / $observed;
-                if ($observed >= 14 && $avg > 0) {
-                    foreach (range(0, 6) as $w) {
-                        $weekday[$w] = $byCount[$w] >= 2 ? min(2.0, max(0.5, ($bySum[$w] / $byCount[$w]) / $avg)) : 1.0;
-                    }
+                foreach (range(0, 6) as $w) {
+                    $same = $byCount[$w] >= 2;
+                    $weekday[$w] = $same ? $bySum[$w] / $byCount[$w] : $avg;
+                    $sameDays += $same ? 1 : 0;
                 }
                 $assumptions[] = sprintf('Average use %s per day over the last %d days', Units::show((int) round($avg), $ingredient->base_unit), $observed);
-                $assumptions[] = $observed >= 14 ? 'Weekday pattern applied' : 'Weekday pattern not used (needs 14 days of history)';
+                $assumptions[] = $sameDays === 7 ? 'Each day uses the average of the same weekday over the last 8 weeks' : "Same-weekday averages used for {$sameDays} of 7 weekdays; the others use the overall average (a weekday needs 2 past days)";
             }
-            $demand = function (int $from, int $count) use ($avg, $weekday, $factor, $today) {
+            $demand = function (int $from, int $count) use ($weekday, $factor, $today) {
                 $total = 0.0;
                 for ($i = $from; $i < $from + $count; $i++) {
                     $date = $today->copy()->addDays($i);
-                    $total += $avg * $weekday[$date->dayOfWeek] * $factor($date);
+                    $total += $weekday[$date->dayOfWeek] * $factor($date);
                 }
 
                 return $total;
@@ -116,7 +117,7 @@ final class Forecast
                 $assumptions[] = 'Already ordered and not yet received: '.Units::show($open, $ingredient->base_unit);
             }
 
-            $confidence = $observed >= 28 ? 'high' : ($observed >= 14 ? 'medium' : ($observed > 0 ? 'low' : 'none'));
+            $confidence = $observed >= 56 ? 'high' : ($observed >= 14 ? 'medium' : ($observed > 0 ? 'low' : 'none'));
             $status = 'no_data';
             $orderOn = null;
             $quantity = 0;
