@@ -135,7 +135,7 @@ final class Receipt
         $centre(Billing::ORDER_TYPES[$data['order_type']].($data['delivery_channel'] ? ' - '.Billing::DELIVERY_CHANNELS[$data['delivery_channel']] : ''), 8);
         $centre('Bill #'.$data['bill']->id.($data['table'] ? ' - Table '.$data['table'] : '').' - '.$data['bill']->created_at, 8);
         foreach ($data['orders'] as $order) {
-            $centre('Order #'.$order->day_number.($order->collection_token ? ' - Token '.$order->collection_token : ''), 8, 'B');
+            $centre('Order #'.$order->day_number.($order->collection_token && (string) $order->collection_token !== (string) $order->day_number ? ' - Token '.$order->collection_token : ''), 8, 'B');
             foreach ($data['lines']->get($order->id, []) as $line) {
                 $pair($line->quantity.' x '.$line->product_name, Money::display($line->quantity * $line->unit_price_minor));
             }

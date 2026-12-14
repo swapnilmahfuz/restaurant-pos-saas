@@ -42,6 +42,20 @@ class OrderTypesRoundingTest extends TestCase
         $this->get('/staff/branches/'.$branch->id.'/reports')->assertOk()->assertSee('Settled sales by order type')->assertSee('Foodpanda');
     }
 
+    public function test_token_is_the_daily_order_number_unless_the_cashier_types_one(): void
+    {
+        [, $branch] = $this->fixture();
+        $product = $this->product($branch, 'Latte', '100.00');
+        $root = $this->root($branch);
+
+        $this->postJson($root.'/requests', $this->order($product, '100.00'))->assertOk();
+        $this->postJson($root.'/requests', $this->order($product, '100.00') + ['collection_token' => 'B-12'])->assertOk();
+        $this->postJson($root.'/requests', $this->order($product, '100.00') + ['collection_token' => '  '])->assertOk();
+        $this->assertSame(['1', 'B-12', '3'], DB::table('pos_orders')->orderBy('id')->pluck('collection_token')->all());
+        $this->get($root.'/bills/'.DB::table('pos_bills')->orderBy('id')->value('id'))->assertOk();
+        $this->get($root)->assertOk()->assertSee('name="collection_token"', false)->assertSee('Order details')->assertSee('Guest info');
+    }
+
     public function test_percent_discount_is_worked_out_by_the_server(): void
     {
         [, $branch] = $this->fixture();

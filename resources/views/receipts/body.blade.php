@@ -14,7 +14,7 @@
 <p>{{ \App\Domain\Pos\Billing::ORDER_TYPES[$data['order_type']] }}@if ($data['delivery_channel']) · {{ \App\Domain\Pos\Billing::DELIVERY_CHANNELS[$data['delivery_channel']] }}@endif</p>
 <hr>
 @foreach ($data['orders'] as $order)
-    <p><strong>Order #{{ $order->day_number }}@if ($order->collection_token) · Token {{ $order->collection_token }}@endif</strong></p>
+    <p><strong>Order #{{ $order->day_number }}@if ($order->collection_token && (string) $order->collection_token !== (string) $order->day_number) · Token {{ $order->collection_token }}@endif</strong></p>
     @foreach ($data['lines']->get($order->id, []) as $line)
         <div class="row"><span>{{ $line->quantity }} × {{ $line->product_name }}</span><span>{{ $money($line->quantity * $line->unit_price_minor) }}</span></div>
     @endforeach

@@ -11,7 +11,7 @@
         <article class="ticket @if ($minutes >= 20 && $ticket->preparation_status !== 'ready') late @endif">
             <h2>#{{ $ticket->day_number }}
                 @if ($ticket->table) · Table {{ $ticket->table }} @endif
-                @if ($ticket->collection_token) · Token {{ $ticket->collection_token }} @endif</h2>
+                @if ($ticket->collection_token && (string) $ticket->collection_token !== (string) $ticket->day_number) · Token {{ $ticket->collection_token }} @endif</h2>
             @if ($ticket->additional)<p><span class="additional">ADDITIONAL ORDER</span></p>@endif
             <p>{{ ucfirst($ticket->preparation_status) }} · waiting {{ $minutes }} min</p>
             <ul>

@@ -28,66 +28,86 @@
                     <div id="pos-categories"></div>
                 </nav>
                 <section class="pos-order" aria-labelledby="cart-heading">
-                    <h2 id="cart-heading">Current order
-                        <small class="chip-note">{{ $tableVisit ? 'Table '.$table->code : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Visit #'.$visit->id : 'Counter sale')) }} · {{ $payFirst ? 'Pay First' : 'Pay Later' }}</small>
-                    </h2>
-                    @unless ($visit || $tableVisit || $guestRequest)
-                        <div class="order-type" role="radiogroup" aria-label="Order type">
-                            @foreach (\App\Domain\Pos\Billing::ORDER_TYPES as $code => $label)
-                                <label class="type-tab"><input type="radio" name="order_type" value="{{ $code }}" @checked($loop->first)><span>{{ $label }}</span></label>
-                            @endforeach
+                    <h2 id="cart-heading" class="sr-only">Current order</h2>
+                    <div class="op-tabs" role="group" aria-label="Order sections">
+                        <button type="button" class="on" data-tab="details">Order details</button>
+                        <button type="button" data-tab="guest">Guest info</button>
+                    </div>
+                    <p class="chip-note">{{ $tableVisit ? 'Table '.$table->code : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Visit #'.$visit->id : 'Counter sale')) }} · {{ $payFirst ? 'Pay First' : 'Pay Later' }}</p>
+                    <div data-panel="details">
+                        <div class="op-row">
+                            @unless ($visit || $tableVisit || $guestRequest)
+                                <label>Order type
+                                    <select name="order_type">
+                                        @foreach (\App\Domain\Pos\Billing::ORDER_TYPES as $code => $label)
+                                            <option value="{{ $code }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                                @if ($tables)
+                                    <label id="table-pick">Table
+                                        <select name="table_id">
+                                            <option value="">No table yet</option>
+                                            @foreach ($tables as $row)
+                                                <option value="{{ $row->id }}">{{ $row->code }} · {{ $row->capacity }} seats{{ in_array($row->id, $busyTables) ? ' · in use' : '' }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
+                                @endif
+                            @endunless
+                            <label>Token <input name="collection_token" maxlength="40" placeholder="Auto" autocomplete="off" title="Leave blank to use the order number as the token"></label>
                         </div>
-                        @if ($tables)
-                            <label id="table-pick">Table
-                                <select name="table_id">
-                                    <option value="">No table yet</option>
-                                    @foreach ($tables as $row)
-                                        <option value="{{ $row->id }}">{{ $row->code }} · {{ $row->capacity }} seats{{ in_array($row->id, $busyTables) ? ' · in use' : '' }}</option>
-                                    @endforeach
-                                </select>
-                            </label>
+                        <div class="op-head"><span>Food items</span><button type="button" id="cart-clear" class="link">Clear all</button></div>
+                        <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
+                        @if ($counter->can('pos.discount'))
+                            <div class="op-discount">
+                                <label>Discount <input name="discount_value" inputmode="decimal" placeholder="0" maxlength="12" autocomplete="off"></label>
+                                <label>Type
+                                    <select name="discount_unit"><option value="amount">Amount</option><option value="percent">Percent</option></select>
+                                </label>
+                            </div>
                         @endif
-                        <fieldset id="delivery-fields" hidden>
-                            <label>Delivery from
-                                <select name="delivery_channel">
-                                    @foreach (\App\Domain\Pos\Billing::DELIVERY_CHANNELS as $code => $label)
-                                        <option value="{{ $code }}">{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </label>
-                            <label>Customer phone <input name="delivery_phone" maxlength="25" inputmode="tel" autocomplete="off"></label>
-                            <label>Delivery address <input name="delivery_address" maxlength="250" autocomplete="off"></label>
-                        </fieldset>
-                    @endunless
-                    <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
-                    @if ($counter->can('pos.discount') || ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id)))
-                        <details>
-                            <summary>Discount and charges</summary>
-                            @if ($counter->can('pos.discount'))
-                                <label>Discount amount <input name="discount" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                                <label>or discount percent (%) <input name="discount_percent" inputmode="decimal" placeholder="0" maxlength="6"></label>
-                            @endif
-                            @if ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id))
+                        @if ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id))
+                            <details>
+                                <summary>Charges</summary>
                                 <label>VAT amount <input name="vat" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
                                 <label>SD amount <input name="sd" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
                                 <label>Service charge <input name="service" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                            @endif
-                        </details>
-                    @endif
-                    @if ($capture && ! $visit && ! $tableVisit)
-                        <details><summary>Customer (optional)</summary>@include('pos.customer-fields')</details>
-                    @endif
-                    <div id="cart-breakdown" class="totals"></div>
-                    <p class="pos-total">Total <output id="cart-total">0.00</output></p>
-                    @if ($payFirst)
-                        <label>Collection token (optional) <input name="collection_token" maxlength="40"></label>
-                        <a href="#pay-modal" class="pay-open" id="pay-open">Pay <output id="pay-open-total">0.00</output></a>
-                    @else
-                        @unless ($visit || $tableVisit)
-                            <label>Visit label (optional) <input name="visit_label" maxlength="80"></label>
+                            </details>
+                        @endif
+                        <div id="cart-breakdown" class="totals"></div>
+                        <p class="pos-total">Total <output id="cart-total">0.00</output></p>
+                    </div>
+                    <div data-panel="guest" hidden>
+                        @unless ($visit || $tableVisit || $guestRequest)
+                            <fieldset id="delivery-fields" hidden>
+                                <legend>Delivery</legend>
+                                <label>Delivery from
+                                    <select name="delivery_channel">
+                                        @foreach (\App\Domain\Pos\Billing::DELIVERY_CHANNELS as $code => $label)
+                                            <option value="{{ $code }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                                <label>Customer phone <input name="delivery_phone" maxlength="25" inputmode="tel" autocomplete="off"></label>
+                                <label>Delivery address <input name="delivery_address" maxlength="250" autocomplete="off"></label>
+                            </fieldset>
                         @endunless
-                        <button type="submit" class="pay-open">Send unpaid order to the kitchen</button>
-                    @endif
+                        @if ($capture && ! $visit && ! $tableVisit)
+                            @include('pos.customer-fields')
+                        @endif
+                        @if (! $payFirst && ! ($visit || $tableVisit))
+                            <label>Visit label (optional) <input name="visit_label" maxlength="80"></label>
+                        @endif
+                    </div>
+                    <div class="pos-bar">
+                        @if ($payFirst)
+                            <a href="#pay-modal" class="pay-open" id="pay-open">Pay <output id="pay-open-total">0.00</output></a>
+                        @else
+                            <button type="submit" class="pay-open">Send unpaid order to the kitchen</button>
+                        @endif
+                        <a class="back-bar" href="{{ route('staff.branches.show', $counter->branch) }}">Back</a>
+                    </div>
                 </section>
             </div>
             @if ($payFirst)

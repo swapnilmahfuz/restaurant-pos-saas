@@ -219,7 +219,7 @@ const lines = [];
 let menuPage = 1;
 let searchTimer;
 let menuRequest;
-const moneyKeys = ['discount', 'discount_percent', 'vat', 'sd', 'service'];
+const moneyKeys = ['vat', 'sd', 'service'];
 let quote = null;
 let quoteTimer;
 let quoteRun = 0;
@@ -234,6 +234,14 @@ function minor(value) {
     if (!/^[0-9]{1,9}(?:\.[0-9]{1,2})?$/.test(value)) return NaN;
     const [whole, fraction = ''] = value.split('.');
     return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+}
+
+/** One discount box and a type: the server receives either an amount or a percent. */
+function discountFields() {
+    const box = cart.elements.discount_value;
+    if (!box) return {};
+    const value = box.value.trim() || '0';
+    return cart.elements.discount_unit.value === 'percent' ? {discount_percent: value} : {discount: value};
 }
 
 function valueOf(key) {
@@ -297,6 +305,7 @@ function refreshQuote() {
                 body: JSON.stringify({
                     lines: lines.map(({product_id, quantity}) => ({product_id, quantity})),
                     ...Object.fromEntries(moneyKeys.filter(key => cart.elements[key]).map(key => [key, valueOf(key)])),
+                    ...discountFields(),
                 }),
                 cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
             });
@@ -375,23 +384,31 @@ function renderCart() {
         });
         remove.className = 'remove';
         remove.setAttribute('aria-label', 'Remove ' + line.name);
-        const noteBox = document.createElement('details');
+        const noteBox = document.createElement('div');
         noteBox.className = 'cart-note';
-        const noteSummary = document.createElement('summary');
-        noteSummary.textContent = line.note ? 'Note: ' + line.note : 'Add a note';
+        noteBox.hidden = !line.note;
         const note = document.createElement('input');
         note.maxLength = 250;
         note.value = line.note;
+        note.placeholder = 'Note for the kitchen';
         note.setAttribute('aria-label', 'Item note for ' + line.name);
-        note.addEventListener('input', () => {
-            line.note = note.value;
-            noteSummary.textContent = line.note ? 'Note: ' + line.note : 'Add a note';
+        note.addEventListener('input', () => { line.note = note.value; });
+        noteBox.append(note);
+        const edit = button('✎', () => {
+            noteBox.hidden = !noteBox.hidden;
+            if (!noteBox.hidden) note.focus();
         });
-        noteBox.append(noteSummary, note);
-        row.append(name, stepper, total, remove, noteBox);
+        edit.className = 'remove';
+        edit.setAttribute('aria-label', 'Note for ' + line.name);
+        row.append(name, stepper, total, edit, remove, noteBox);
         display.append(row);
     }
     refreshQuote();
+}
+
+function showTab(name) {
+    for (const tab of cart.querySelectorAll('.op-tabs [data-tab]')) tab.classList.toggle('on', tab.dataset.tab === name);
+    for (const panel of cart.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
 }
 
 function addProduct(product) {
@@ -508,18 +525,24 @@ if (cart) {
         openPay();
     });
     cart.elements.category.addEventListener('change', () => refreshMenu(1));
-    for (const radio of cart.querySelectorAll('[name=order_type]')) {
-        radio.addEventListener('change', () => {
-            const type = cart.querySelector('[name=order_type]:checked').value;
-            const pick = document.querySelector('#table-pick');
-            if (pick) pick.hidden = type !== 'dine_in';
-            document.querySelector('#delivery-fields').hidden = type !== 'delivery';
-        });
-    }
+    cart.elements.order_type?.addEventListener('change', () => {
+        const type = cart.elements.order_type.value;
+        const pick = document.querySelector('#table-pick');
+        if (pick) pick.hidden = type !== 'dine_in';
+        document.querySelector('#delivery-fields').hidden = type !== 'delivery';
+        if (type === 'delivery') showTab('guest');
+    });
+    for (const tab of cart.querySelectorAll('.op-tabs [data-tab]')) tab.addEventListener('click', () => showTab(tab.dataset.tab));
+    document.querySelector('#cart-clear').addEventListener('click', () => {
+        if (!lines.length || !confirm('Remove every item from this order?')) return;
+        lines.length = 0;
+        requirePaymentReview();
+        renderCart();
+    });
     document.querySelector('#products-previous').addEventListener('click', () => refreshMenu(menuPage - 1));
     document.querySelector('#products-next').addEventListener('click', () => refreshMenu(menuPage + 1));
     document.querySelector('#products-refresh').addEventListener('click', () => refreshMenu(1));
-    for (const key of moneyKeys) cart.elements[key]?.addEventListener('input', () => {
+    for (const key of [...moneyKeys, 'discount_value', 'discount_unit']) cart.elements[key]?.addEventListener('input', () => {
         requirePaymentReview();
         refreshQuote();
     });
@@ -552,6 +575,7 @@ if (cart) {
             expected_total: format(totals.total),
             ...(cart.dataset.mode === 'pay_first' ? {payments: collectPayments(cart, format(totals.total))} : {}),
             ...Object.fromEntries(['visit_label', 'collection_token', 'customer_name', 'customer_phone', ...moneyKeys].map(field => [field, data.get(field)])),
+            ...discountFields(),
             confirmed: data.has('confirmed'),
             ...(data.has('marketing_consent') ? {marketing_consent: true} : {}),
         });

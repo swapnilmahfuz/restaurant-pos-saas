@@ -165,7 +165,7 @@ final class Billing
         $order = DB::table('pos_orders')->insertGetId($counter->scope() + $amounts + $included + [
             'bill_id' => $bill->id, 'number' => (string) Str::ulid(),
             'business_date' => $businessDate, 'day_number' => $dayNumber,
-            'collection_token' => $mode === 'pay_first' ? ($input['collection_token'] ?? null) : null,
+            'collection_token' => filled($input['collection_token'] ?? null) ? trim($input['collection_token']) : (string) $dayNumber,   // blank: the order's daily number is the token
             'status' => 'accepted', 'preparation_status' => 'queued',
             'table_id' => $tableId, 'guest_request_id' => $request?->id,
             'staff_id' => $counter->staff->id, 'total_minor' => $total, 'rounding_minor' => $rounding,
