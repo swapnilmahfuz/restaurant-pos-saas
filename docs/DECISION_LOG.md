@@ -149,3 +149,5 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Transfer loss in P&L (owner answered yes).** The valued transfer loss is a cost in Profit and Loss, shown as its own "Transfer loss" column and card (and in the P&L export), subtracted from profit. **Owner confirmed:** it is charged to the receiving branch, on the day the transfer was counted in. The branch consolidated margin view does not include it yet.
 
 - **D59 answered (who).** Claude runs the restore test before every big update, on its own spare test database with the release zip. Claude does not touch the live hosting or the live database. Because Claude cannot reach the hosting, the owner (or whoever manages the hosting) still downloads a real backup from the control panel and hands it over for the test; the result is written in this log.
+
+- **Payment gateway callback answered (log only).** A verified gateway callback is only logged on the connection's event list. It never changes a bill, payment or stock. Staff check the payment and mark it by hand. This is what the system does today, so nothing was built. Revisit when the gateway is chosen.
