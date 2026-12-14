@@ -81,10 +81,16 @@ class KitchenReceiptsTest extends TestCase
         $orderId = DB::table('pos_orders')->value('id');
         $kitchen = '/staff/branches/'.$branch->id.'/kitchen';
 
-        $this->as($cashier)->get($kitchen)->assertForbidden();
+        $this->as($cashier)->get($kitchen)->assertOk();   // cashiers have full kitchen access (D65)
+        $this->as($this->staff($tenant, $branch, 'waiter'))->get($kitchen)->assertForbidden();
+        DB::table('branch_entitlements')->where('branch_id', $branch->id)->where('erp_module_id', $this->module('kitchen'))->update(['is_enabled' => false]);
+        $this->as($cashier)->get($kitchen)->assertForbidden();   // revoked branch grant still blocks the cashier
+        DB::table('branch_entitlements')->where('branch_id', $branch->id)->where('erp_module_id', $this->module('kitchen'))->update(['is_enabled' => true]);
         $this->as($otherOwner)->get($kitchen)->assertNotFound();
         $this->post('/staff/branches/'.$otherBranch->id.'/kitchen/orders/'.$orderId.'/preparing')->assertNotFound();   // own branch, foreign order id
         $this->assertSame('queued', DB::table('pos_orders')->value('preparation_status'));
+        $this->as($cashier)->post($kitchen.'/orders/'.$orderId.'/preparing')->assertRedirect();   // the cashier moves tickets too
+        $this->assertSame('preparing', DB::table('pos_orders')->value('preparation_status'));
 
         DB::table('branch_entitlements')->where('branch_id', $branch->id)->where('erp_module_id', $this->module('kitchen'))->update(['is_enabled' => false]);
         $this->as($chef)->get($kitchen)->assertForbidden();

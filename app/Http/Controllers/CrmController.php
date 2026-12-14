@@ -47,6 +47,15 @@ class CrmController
         return to_route('staff.crm.show', [$branch, $customer])->with('status', 'Customer saved.');
     }
 
+    public function consentText(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch, 'crm.manage');
+        $input = $request->validate(['consent_text' => ['nullable', 'string', 'max:300']]);
+        $counter->locked(fn (Counter $locked) => Customers::saveConsentText($locked, $input['consent_text'] ?? null));
+
+        return to_route('staff.crm.index', $branch)->with('status', 'Consent wording saved.');
+    }
+
     public function anonymize(Request $request, string $branch, string $customer): RedirectResponse
     {
         $counter = Counter::crm($request->user('staff'), $branch);

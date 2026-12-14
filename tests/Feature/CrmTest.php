@@ -131,7 +131,7 @@ class CrmTest extends TestCase
         $this->flushSession();
         $this->app['auth']->forgetGuards();
 
-        $this->get('/t/'.$token)->assertOk()->assertSee('About you (optional)')->assertSee('send me offers');
+        $this->get('/t/'.$token)->assertOk()->assertSee('About you (optional)')->assertSee('I agree to receive offers and news.');
         $item = [$product => ['quantity' => 1]];
         $this->post('/t/'.$token.'/requests', ['key' => (string) Str::uuid(), 'items' => $item])->assertRedirect();                       // no details: fine
         $this->post('/t/'.$token.'/requests', ['key' => (string) Str::uuid(), 'items' => $item, 'customer_name' => 'Tania', 'customer_phone' => '01912345678', 'marketing_consent' => 1])->assertRedirect();

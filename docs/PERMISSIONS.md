@@ -8,7 +8,7 @@ Access to a branch module needs all of: operational restaurant (active, approved
 | --- | --- |
 | pos | owner, manager, cashier, waiter (counter itself: owner, manager, cashier) |
 | tables, reservations | owner, manager, cashier, waiter |
-| kitchen | owner, manager, chef |
+| kitchen | owner, manager, cashier, chef |
 | inventory | owner, manager, chef, procurement (chef and procurement permissions are fixed defaults for now; the owner can configure manager only) |
 | receipts, crm | owner, manager, cashier |
 | reports, operations | owner, manager |
@@ -63,7 +63,7 @@ Access to a branch module needs all of: operational restaurant (active, approved
 
 The owner's choices apply to the whole restaurant and take effect on the next request (permissions are re-read inside every locked counter operation). Waiters sign in like other staff, must be active and assigned to the branch, and see only the Tables pages (not the counter, bill history or reports). A waiter orders only for open table visits assigned to them, can claim an unassigned visit, never gives discounts or charges, and cannot settle, void or cancel unless the owner switches `pos.settle` (or the other action) on for waiters. The Tables module needs the POS module granted too. Guest QR pages have no login; they are gated by the token, the guest-ordering switch and the same platform, restaurant and branch module grants.
 
-The Kitchen module is for owner, manager and chef. It has no per-action switches: anyone with that module role moves tickets, and the pages never show prices. A chef has no counter, bill, receipt or report access. Receipts and payment slips need the Receipts module (owner, manager, cashier).
+The Kitchen module is for owner, manager, cashier and chef. It has no per-action switches: anyone with that module role moves tickets, and the pages never show prices. A chef has no counter, bill, receipt or report access. Receipts and payment slips need the Receipts module (owner, manager, cashier).
 
 Editing or voiding an expense, reopening a closed cash day, and viewing all branches together are owner-only and cannot be delegated.
 

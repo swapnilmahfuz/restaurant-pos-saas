@@ -21,6 +21,11 @@
                 <label>Access days from today
                     <input type="number" name="access_days" min="1" max="366" @required($restaurant->tenant_type === 'trial')>
                 </label>
+                @if ($restaurant->tenant_type === 'trial')
+                    <label>Keep trial data for days after it ends
+                        <input type="number" name="retention_days" min="0" max="365" value="{{ $restaurant->trial_retention_days }}">
+                    </label>
+                @endif
                 @if ($restaurant->access_expires_at)
                     <p>Current expiry: {{ $restaurant->access_expires_at->toIso8601String() }}</p>
                 @endif

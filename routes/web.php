@@ -85,6 +85,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
         });
         Route::prefix('branches/{branch}/customers')->name('crm.')->group(function (): void {
             Route::get('/', [CrmController::class, 'index'])->name('index');
+            Route::post('consent-text', [CrmController::class, 'consentText'])->name('consent-text');
             Route::get('export.xlsx', [CrmController::class, 'export'])->middleware('throttle:10,1')->name('export');
             Route::get('{customer}', [CrmController::class, 'show'])->whereNumber('customer')->name('show');
             Route::post('{customer}', [CrmController::class, 'update'])->whereNumber('customer')->name('update');

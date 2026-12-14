@@ -7,7 +7,7 @@ final class ModuleCatalog
     public const MODULES = [
         'pos' => ['POS and billing', 'basic', ['owner', 'manager', 'cashier', 'waiter']],
         'tables' => ['Tables and guest QR', 'basic', ['owner', 'manager', 'cashier', 'waiter']],
-        'kitchen' => ['Kitchen display', 'basic', ['owner', 'manager', 'chef']],
+        'kitchen' => ['Kitchen display', 'basic', ['owner', 'manager', 'cashier', 'chef']],
         'receipts' => ['Digital receipts', 'advanced', ['owner', 'manager', 'cashier']],
         'reports' => ['Sales and financial reporting', 'basic', ['owner', 'manager']],
         'crm' => ['Customer management', 'advanced', ['owner', 'manager', 'cashier']],

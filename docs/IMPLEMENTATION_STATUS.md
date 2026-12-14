@@ -197,3 +197,8 @@ No cross-tenant leak, authorization bypass or double-settlement path was found i
 ## Gaps against the handover (not yet built, as expected)
 
 Everything from Phase 3 onward; kitchen module; receipts; permissions table; customer capture; reports and Excel exports; installer and release zip (next task).
+
+## Build 4 (customers, trials and kitchen access)
+
+- Cashier kitchen access (D65), per-restaurant consent wording, `ops:retention` (customer anonymisation after two years, expired trial deletion after the retention days, default 10, Super Admin editable per trial). Migration `2026_12_27_000000_add_consent_text_and_trial_retention` (`restaurants.customer_consent_text`, `trial_retention_days`, `purged_at`).
+- The hosting cron line `php artisan schedule:run` (every minute) runs the daily job; it can also be run by hand with `php artisan ops:retention`.

@@ -8,7 +8,7 @@
             <li>
                 @if ($module->code === 'pos' && in_array(auth('staff')->user()->role, \App\Domain\Pos\Counter::ROLES, true))
                     <a href="{{ route('staff.pos.counter', $branch) }}">{{ $module->name }}</a>
-                @elseif ($module->code === 'kitchen' && in_array(auth('staff')->user()->role, ['owner', 'manager', 'chef'], true))
+                @elseif ($module->code === 'kitchen' && in_array(auth('staff')->user()->role, ['owner', 'manager', 'cashier', 'chef'], true))
                     <a href="{{ route('staff.kitchen.index', $branch) }}">{{ $module->name }}</a>
                 @elseif ($module->code === 'reports' && in_array(auth('staff')->user()->role, ['owner', 'manager'], true) && $modules->contains('code', 'pos'))
                     <a href="{{ route('staff.reports.dashboard', $branch) }}">{{ $module->name }}</a>

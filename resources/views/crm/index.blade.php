@@ -3,6 +3,16 @@
 @section('content')
     @include('crm.nav')
     @php($m = \App\Domain\Pos\Money::display(...))
+    @if ($counter->staff->role === 'owner')
+        <form method="POST" action="{{ route('staff.crm.consent-text', $counter->branch) }}">
+            @csrf
+            <label>Consent wording shown to customers (one consent, written by you)
+                <textarea name="consent_text" maxlength="300" rows="2" placeholder="{{ \App\Domain\Crm\Customers::DEFAULT_CONSENT }}">{{ \App\Models\Restaurant::query()->whereKey($counter->staff->restaurant_id)->value('customer_consent_text') }}</textarea>
+            </label>
+            <p><small>Customers with no visit for two years are anonymised automatically.</small></p>
+            <button type="submit">Save wording</button>
+        </form>
+    @endif
     <form method="GET" class="filters">
         <label>Search name or phone <input name="q" value="{{ $q }}" maxlength="80"></label>
         <label class="option"><input type="checkbox" name="consent" value="1" @checked($consentOnly)> Agreed to offers only</label>

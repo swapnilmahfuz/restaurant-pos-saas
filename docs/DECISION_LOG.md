@@ -131,3 +131,10 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 
 - D46, D26, D62 and D42 are built (see the status document). D42 note: for a partly refunded order the stock cannot be returned in parts; it is returned when the last dish of that order is refunded.
 - D47 and D45 are built (see the status document). Not decided: whether a transfer loss should also appear in profit and loss as a cost (today it is only shown on the transfer and in its audit event).
+
+## Built from owner answers (build 4: customers and trials)
+
+- **D65 (cashier kitchen access).** Cashiers get the full Kitchen module on branches where the POS and Kitchen grants are on: they see the board and move tickets (no prices shown). Waiters still have none.
+- **D36 built.** `php artisan ops:retention` (scheduled daily 03:10 through `schedule:run`, so the one cron line is enough) anonymises production customers with no settled visit for two years (never-visited customers count from the day they were saved). Name and phone are removed, consent is withdrawn with a `system` consent record, bills and totals stay. Trial and demo customers are not touched.
+- **Trial retention built.** A trial's data is deleted 10 days after its access ends by default. The Super Admin changes the days per trial when creating it or on its central page (0 to 365). The restaurant row stays with `purged_at` so the central audit keeps its references; all rows carrying that `restaurant_id` are deleted and the logins stop working.
+- **Consent wording built.** Each restaurant owner writes one consent sentence (customers page); it replaces the old fixed labels at the till, on the guest QR form and on the customer page. Still one tick only, off by default, never assumed. Until the owner writes one the default is "I agree to receive offers and news."

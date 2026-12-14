@@ -64,3 +64,5 @@ Money rule tests (`tests/Feature/MoneyRulesTest.php`, plus changes in `Procureme
 Inventory build tests (in `ProcurementTest`): the forecast uses the same weekday over 8 weeks (a Friday inside the lead time makes a stockout that a flat average would miss); transfers refuse a count above what was sent and write the shortfall off as a valued transfer loss.
 
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.
+
+Build 4 tests (`RetentionTest`, plus changes in `KitchenReceiptsTest` and `CrmTest`): idle customers anonymised in production only and recent visitors kept; trial data deleted only after its own retention days, only the central admin changes them, production tenants untouched; consent wording per restaurant, owner-only, length limit; cashier moves kitchen tickets while a revoked branch grant still blocks. SQLite 112 passed, 1 skipped; MariaDB 113 tests OK; migration rollback and re-apply OK.

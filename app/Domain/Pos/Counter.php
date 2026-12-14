@@ -18,7 +18,7 @@ final class Counter
 
     /**
      * @param  bool|string  $area  'pos' (default), 'tables' (true) where waiters may also open it and the Tables module must be
-     *                             granted too, or 'kitchen' (owner, manager, chef; Kitchen module granted too, no prices shown).
+     *                             granted too, or 'kitchen' (owner, manager, cashier, chef; Kitchen module granted too, no prices shown).
      */
     public static function open(Staff $staff, string $branch, bool|string $area = 'pos'): self
     {
@@ -27,7 +27,7 @@ final class Counter
         $modules = app(ModuleAccess::class)->forBranch($staff, $branch);
         $roles = match ($area) {
             'tables' => [...self::ROLES, 'waiter'],
-            'kitchen' => ['owner', 'manager', 'chef'],
+            'kitchen' => ['owner', 'manager', 'cashier', 'chef'],
             'reports' => ['owner', 'manager'],
             'crm' => ['owner', 'manager', 'cashier'],
             'inventory' => ['owner', 'manager', 'chef', 'procurement'],

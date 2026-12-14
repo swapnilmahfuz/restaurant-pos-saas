@@ -27,7 +27,7 @@
                 <p><small>You do not have to give these to order. They are used only to recognise you on a later visit.</small></p>
                 <label>Name <input name="customer_name" maxlength="80" autocomplete="name"></label>
                 <label>Phone <input name="customer_phone" maxlength="25" inputmode="tel" autocomplete="tel"></label>
-                <label class="option"><input type="checkbox" name="marketing_consent" value="1"> You may send me offers and news (separate from your order; you can say no and still order)</label>
+                <label class="option"><input type="checkbox" name="marketing_consent" value="1"> {{ \App\Domain\Crm\Customers::consentText($table->restaurant_id) }}</label>
             </fieldset>
         @endif
         <button type="submit">Send request to staff</button>

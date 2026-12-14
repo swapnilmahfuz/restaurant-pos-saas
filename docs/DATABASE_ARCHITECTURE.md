@@ -20,3 +20,5 @@ MariaDB/MySQL-compatible, InnoDB, one shared database with explicit tenant keys.
 - **Money.** Unsigned integer minor units.
 - **Framework tables.** Sessions, cache, jobs (database drivers; no Redis needed).
 - **Migration strategy.** Additive, never edit a shipped migration, never drop data. Updates run `migrate --force`. CHECK constraints on POS status, method and mode columns are added on MariaDB/MySQL (not SQLite).
+
+`restaurants.customer_consent_text` (owner wording), `trial_retention_days` (default 10, check 0-365) and `purged_at` (trial data deleted) were added in `2026_12_27_000000`.

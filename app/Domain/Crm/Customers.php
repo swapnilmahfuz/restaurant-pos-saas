@@ -52,6 +52,22 @@ final class Customers
         return app(ModuleAccess::class)->branchHasModule($restaurant, $branch, 'crm');
     }
 
+    public const DEFAULT_CONSENT = 'I agree to receive offers and news.';
+
+    /** The one consent wording of the restaurant (owner written); a plain default until the owner writes one. */
+    public static function consentText(int $restaurant): string
+    {
+        return DB::table('restaurants')->where('id', $restaurant)->value('customer_consent_text') ?: self::DEFAULT_CONSENT;
+    }
+
+    public static function saveConsentText(Counter $counter, ?string $text): void
+    {
+        abort_unless($counter->staff->role === 'owner', 403);
+        $text = filled($text) ? trim($text) : null;
+        DB::table('restaurants')->where('id', $counter->staff->restaurant_id)->update(['customer_consent_text' => $text, 'updated_at' => now()]);
+        $counter->audit('customer.consent_text', ['custom' => $text !== null]);
+    }
+
     /** True when the input names a customer at all. A lone consent tick without a name or phone is ignored. */
     public static function given(array $input): bool
     {

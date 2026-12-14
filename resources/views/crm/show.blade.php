@@ -16,7 +16,7 @@
                 @csrf
                 <label>Name <input name="customer_name" value="{{ $customer->name }}" maxlength="80"></label>
                 <label>Phone <input name="customer_phone" value="{{ $customer->phone }}" maxlength="25"></label>
-                <label class="option"><input type="checkbox" name="marketing_consent" value="1" @checked($customer->marketing_consent)> Agreed to offers and news</label>
+                <label class="option"><input type="checkbox" name="marketing_consent" value="1" @checked($customer->marketing_consent)> {{ \App\Domain\Crm\Customers::consentText($counter->staff->restaurant_id) }}</label>
                 <button type="submit">Save</button>
             </form>
         </section>
