@@ -85,3 +85,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D49 answered.** The owner chooses the payroll policy (day divisor, absence and unpaid-leave deduction, proration) in the payroll policy form; nothing is fixed in code. This is already how Phase 9 works.
 - **D46 answered.** Purchases count as an expense when the supplier is paid, not when goods arrive. **Code change still to do:** today a purchase receipt creates its expense at receipt (accrual). It must change so each supplier payment records the expense, and the unpaid balance is shown as a payable only.
 - **D24 answered.** The week starts on Saturday (already how rosters work).
+- **D26 answered.** Cash expenses paid from the drawer reduce expected cash at closing. **Code change still to do** in `Closing::cash` (today they are not subtracted). Open detail: an expense needs a "paid in cash from the till" marker on its payments.
