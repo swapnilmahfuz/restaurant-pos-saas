@@ -95,3 +95,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Partial refunds answered.** A manager can refund part of a bill. **Not built yet** (today refunds are whole-bill). Open detail: by dish or free amount, and how tax and stock follow a partial refund.
 - **Trial retention answered.** After a trial ends its data is kept 10 days by default; Super Admin can change that per trial. **Not built yet** (needs a setting plus a cleanup run).
 - **Cashier kitchen access answered.** Cashiers get full access to the kitchen ticket screen (view and mark). **Code change still to do** (kitchen area currently owner, manager, chef).
+- **Tax order answered.** VAT is charged on price + service charge + SD (service charge and SD first, then VAT on the total).
