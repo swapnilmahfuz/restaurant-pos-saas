@@ -91,3 +91,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D43 answered (cost part).** Ingredient cost stays a standard cost typed by the owner. No code change.
 - **D47 answered.** Transfer quantity difference: the receiving branch counts what arrived and the difference is written off as a transfer loss. **Code change to check** against the current transfer receive flow.
 - **D36 answered (retention).** Customers with no visit for 2 years are anonymised. **Not built yet** (needs a scheduled job or manual run; hosting allows one cron per minute). Consent wording is still open.
+- **Split tender answered.** A bill can be paid with any mix of methods until fully paid. **Not built yet** (today one method per bill). Open detail: how change is given on the cash part, and how a refund is split across methods.
