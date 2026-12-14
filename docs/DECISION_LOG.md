@@ -77,3 +77,7 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D57. Inbound events.** Signature window is 5 minutes, body limit 16 KB, replays refused by event id. What each event type should do (for example mark attendance or confirm a payment) is undecided.
 - **D58. Consolidation.** The all-branches view is sales less refunds and expenses only. Whether to add tax, transfers between branches or a statutory ledger is undecided.
 - **D59. Backups.** How often to test a restore, who does it and how long backups are kept are undecided (see `docs/RESTORE_TEST_CHECKLIST.md`).
+
+## Owner answers (after Phase 10)
+
+- **D41 answered.** The owner chose to reduce ingredient stock when the dish is ready (`ready`). Existing branches keep their own setting (default `none`); the owner can set `ready` per branch in POS settings. Making `ready` the default for new branches is a follow-up code change, not yet done.
