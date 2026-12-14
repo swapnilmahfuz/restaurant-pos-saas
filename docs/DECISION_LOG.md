@@ -82,3 +82,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 
 - **D41 answered.** The owner chose to reduce ingredient stock when the dish is ready (`ready`). Existing branches keep their own setting (default `none`); the owner can set `ready` per branch in POS settings. Making `ready` the default for new branches is a follow-up code change, not yet done.
 - **D40 answered.** Reservation advance on cancel: the owner decides each time (refund or keep). No automatic rule.
+- **D49 answered.** The owner chooses the payroll policy (day divisor, absence and unpaid-leave deduction, proration) in the payroll policy form; nothing is fixed in code. This is already how Phase 9 works.
