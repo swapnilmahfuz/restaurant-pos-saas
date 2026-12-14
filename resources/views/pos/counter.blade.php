@@ -61,10 +61,12 @@
                         <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
                         @if ($counter->can('pos.discount'))
                             <div class="op-discount">
-                                <label>Discount <input name="discount_value" inputmode="decimal" placeholder="0" maxlength="12" autocomplete="off"></label>
-                                <label>Type
-                                    <select name="discount_unit"><option value="amount">Amount</option><option value="percent">Percent</option></select>
-                                </label>
+                                <span class="op-label">Discount</span>
+                                <input name="discount_value" inputmode="decimal" placeholder="0" maxlength="12" autocomplete="off" aria-label="Discount value">
+                                <span class="unit-toggle" role="radiogroup" aria-label="Discount type">
+                                    <label><input type="radio" name="discount_unit" value="percent" checked><span>%</span></label>
+                                    <label><input type="radio" name="discount_unit" value="amount"><span>Tk</span></label>
+                                </span>
                             </div>
                         @endif
                         @if ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id))

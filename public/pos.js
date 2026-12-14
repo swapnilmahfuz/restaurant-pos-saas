@@ -241,7 +241,7 @@ function discountFields() {
     const box = cart.elements.discount_value;
     if (!box) return {};
     const value = box.value.trim() || '0';
-    return cart.elements.discount_unit.value === 'percent' ? {discount_percent: value} : {discount: value};
+    return cart.querySelector('[name=discount_unit]:checked').value === 'percent' ? {discount_percent: value} : {discount: value};
 }
 
 function valueOf(key) {
@@ -542,7 +542,7 @@ if (cart) {
     document.querySelector('#products-previous').addEventListener('click', () => refreshMenu(menuPage - 1));
     document.querySelector('#products-next').addEventListener('click', () => refreshMenu(menuPage + 1));
     document.querySelector('#products-refresh').addEventListener('click', () => refreshMenu(1));
-    for (const key of [...moneyKeys, 'discount_value', 'discount_unit']) cart.elements[key]?.addEventListener('input', () => {
+    for (const field of [...moneyKeys.map(key => cart.elements[key]), cart.elements.discount_value, ...cart.querySelectorAll('[name=discount_unit]')]) field?.addEventListener('input', () => {
         requirePaymentReview();
         refreshQuote();
     });

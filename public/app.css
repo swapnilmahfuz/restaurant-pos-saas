@@ -529,8 +529,17 @@ button.remove:hover { background: #fdf1f0; color: var(--danger); }
 .op-row label, .op-discount label { margin: 0; font-size: .78rem; color: var(--muted); }
 .op-head { display: flex; justify-content: space-between; align-items: center; margin-top: .6rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
 button.link { background: transparent; color: var(--ink); border: 0; box-shadow: none; padding: .2rem; font-weight: 700; text-decoration: none; }
-.op-discount { display: grid; grid-template-columns: 2fr 1fr; gap: .5rem; margin-top: .6rem; }
+.op-discount { margin-top: .6rem; }
 .pos-bar { display: grid; grid-template-columns: 2fr 1fr; gap: .5rem; margin-top: .6rem; }
 .pos-bar .pay-open { width: auto; }
 a.back-bar { display: block; text-align: center; padding: .95rem; border: 2px solid var(--brand-dark); border-radius: 14px; color: var(--brand-dark); font-weight: 800; text-decoration: none; background: #fff; }
 .cart-row { grid-template-columns: 1fr auto auto auto auto; }
+.op-discount { display: flex; align-items: center; gap: .5rem; }
+.op-discount .op-label { font-size: .85rem; font-weight: 600; }
+.op-discount input[name=discount_value] { flex: 1; min-width: 0; }
+.unit-toggle { display: inline-flex; border: 1px solid #c9d8d0; border-radius: 10px; overflow: hidden; }
+.unit-toggle label { margin: 0; }
+.unit-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.unit-toggle span { display: block; min-width: 2.6rem; padding: .6rem .7rem; text-align: center; font-weight: 700; background: #fff; color: var(--ink); cursor: pointer; }
+.unit-toggle input:checked + span { background: var(--brand-dark); color: #fff; }
+.unit-toggle input:focus-visible + span { outline: 2px solid #cba258; outline-offset: -2px; }
