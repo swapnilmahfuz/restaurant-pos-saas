@@ -208,7 +208,7 @@ class CounterController
                 'bill_id' => ['nullable', 'integer', 'min:1'],
                 'table_visit_id' => ['nullable', 'integer', 'min:1'], 'guest_request_id' => ['nullable', 'integer', 'min:1'],
                 'customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean'],
-                'visit_label' => ['nullable', 'string', 'max:80'], 'collection_token' => ['nullable', 'string', 'max:40'],
+                'additional_order' => ['sometimes', 'boolean'], 'visit_label' => ['nullable', 'string', 'max:80'], 'collection_token' => ['nullable', 'string', 'max:40'],
                 'lines' => ['required', 'array', 'list', 'max:50'],
                 'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor,discount,discount_percent'],
                 'lines.*.discount' => $money, 'lines.*.discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],

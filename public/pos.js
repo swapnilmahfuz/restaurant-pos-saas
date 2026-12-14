@@ -653,6 +653,7 @@ if (cart) {
             ...Object.fromEntries(['visit_label', 'collection_token', 'customer_name', 'customer_phone', ...moneyKeys].map(field => [field, data.get(field)])),
             ...discountFields(),
             confirmed: data.has('confirmed'),
+            ...(data.has('additional_order') ? {additional_order: true} : {}),
             ...(data.has('marketing_consent') ? {marketing_consent: true} : {}),
         });
     });

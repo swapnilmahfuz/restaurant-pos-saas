@@ -99,6 +99,14 @@ class OrderTypesRoundingTest extends TestCase
         // the token came back to the team: it can go to the next customer
         $this->postJson($root.'/requests', $sale('1'))->assertOk()->assertJsonPath('tokens_in_use', ['1', '2', 'W-3']);
 
+        // more food for a customer who still holds token 2: tick "Additional order" and type that token
+        $more = fn (string $token, bool $additional) => ['additional_order' => $additional] + $sale($token);
+        $this->postJson($root.'/requests', $more('2', false))->assertUnprocessable()->assertJsonValidationErrors('token');
+        $this->postJson($root.'/requests', $more('9', true))->assertUnprocessable()->assertJsonValidationErrors('token');   // nobody holds token 9
+        $this->postJson($root.'/requests', $more('2', true))->assertOk();
+        $this->assertSame(2, DB::table('pos_orders')->where('collection_token', '2')->count());
+        $this->get('/staff/branches/'.$branch->id.'/kitchen')->assertOk()->assertSee('token-badge', false)->assertSee('ADDITIONAL ORDER');
+
         // a cancelled order frees its token too
         $cancel = ['action' => 'cancel', 'key' => (string) Str::uuid(), 'bill_id' => (int) DB::table('pos_bills')->where('id', DB::table('pos_orders')->where('collection_token', '2')->value('bill_id'))->value('id'),
             'order_id' => (int) DB::table('pos_orders')->where('collection_token', '2')->value('id'), 'reason' => 'x'];

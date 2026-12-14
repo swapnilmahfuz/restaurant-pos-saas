@@ -566,3 +566,10 @@ button.unit-flip { padding: .35rem .7rem; background: var(--brand-dark); color: 
 .receipt-token { text-align: center; font-size: 1.1rem; margin: .4rem 0; }
 .receipt-token strong { font-size: 1.8rem; }
 .token-meta { margin: .2rem 0 0; }
+.token-badge { display: inline-flex; align-items: baseline; gap: .4rem; background: var(--brand-dark); color: #fff; padding: .15rem .9rem; border-radius: 12px; font-size: 2.6rem; font-weight: 900; letter-spacing: .03em; line-height: 1.25; margin-right: .5rem; }
+.token-badge small { font-size: .8rem; font-weight: 700; letter-spacing: .12em; color: #d6e5dc; }
+@media print { .token-badge { background: #fff; color: #000; border: 3px solid #000; } .token-badge small { color: #000; } }
+.token-row { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: end; }
+.token-row label { margin: 0; }
+.token-row .option { white-space: nowrap; padding-bottom: .6rem; }
+.pos-foot { text-align: center; margin: .4rem 0 0; color: var(--muted); }

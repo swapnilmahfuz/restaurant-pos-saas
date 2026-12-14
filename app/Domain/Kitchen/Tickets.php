@@ -42,10 +42,12 @@ final class Tickets
         // earlier live orders of the same bill make a ticket an "additional order"
         $first = $counter->rows('pos_orders')->whereIn('bill_id', $bills)->where('status', '!=', 'cancelled')->groupBy('bill_id')->selectRaw('bill_id, MIN(id) as first_id')->pluck('first_id', 'bill_id');
 
-        return $orders->map(function ($order) use ($lines, $tables, $first) {
+        return $orders->map(function ($order) use ($counter, $lines, $tables, $first) {
             $order->lines = $lines->get($order->id, collect());
             $order->table = $order->table_id ? ($tables[$order->table_id] ?? null) : null;
-            $order->additional = (int) ($first[$order->bill_id] ?? $order->id) < (int) $order->id;
+            $order->additional = (int) ($first[$order->bill_id] ?? $order->id) < (int) $order->id
+                || ($order->collection_token !== null && $counter->rows('pos_orders')->where('id', '<', $order->id)->where('status', 'accepted')->whereNull('delivered_at')
+                    ->whereRaw('LOWER(collection_token) = ?', [mb_strtolower((string) $order->collection_token)])->exists());   // more food for a customer who still holds the token
 
             return $order;
         });

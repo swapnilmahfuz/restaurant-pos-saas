@@ -179,8 +179,11 @@ final class Billing
                 throw ValidationException::withMessages(['token' => 'Enter the token number you are giving to the customer.']);
             }
             $busy = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereRaw('LOWER(collection_token) = ?', [mb_strtolower($token)])->exists();
-            if ($busy) {
-                throw ValidationException::withMessages(['token' => 'Token '.$token.' is still with another order. Give a free token, or hand that order over first.']);
+            if ($busy && ! ($input['additional_order'] ?? false)) {
+                throw ValidationException::withMessages(['token' => 'Token '.$token.' is still with another order. Give a free token, or tick "Additional order" if this is more food for the same customer.']);
+            }
+            if (! $busy && ($input['additional_order'] ?? false)) {
+                throw ValidationException::withMessages(['token' => 'No active order has token '.$token.'. Untick "Additional order", or type the token of the customer\'s earlier order.']);
             }
         }
 

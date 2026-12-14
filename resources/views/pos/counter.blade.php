@@ -69,6 +69,16 @@
                         </div>
                         <div class="op-head"><span>Food items</span><button type="button" id="cart-clear" class="link">Clear all</button></div>
                         <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
+                        @if ($payFirst)
+                            <div class="token-box">
+                                <div class="token-row">
+                                    <label>Token (wooden or pager) <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true" aria-describedby="token-help"></label>
+                                    <label class="option"><input type="checkbox" name="additional_order" value="1"> Additional order</label>
+                                </div>
+                                <p id="token-help"><small>Tick Additional order only for more food for a customer who still holds a token; type that token.</small></p>
+                                <p class="token-meta"><small>Free token: <button type="button" id="token-free" class="link">{{ $freeToken }}</button> · In use: <span id="token-used">{{ $tokensInUse ? implode(', ', $tokensInUse) : 'none' }}</span></small></p>
+                            </div>
+                        @endif
                         <details class="advance-box" id="advance-box">
                             <summary>Advance <output id="advance-amount">None</output></summary>
                             <p><small id="advance-note">A reservation advance held for the table shows here. It is taken off the bill when the bill is settled. Pick a table to see it.</small></p>
@@ -97,13 +107,6 @@
                         @endif
                         <div id="cart-breakdown" class="totals"></div>
                         <p class="pos-total">Total <output id="cart-total">0.00</output></p>
-                        @if ($payFirst)
-                            <div class="token-box">
-                                <label>Token number <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true" aria-describedby="token-help"></label>
-                                <p id="token-help"><small>Type the number of the pager or token you hand to the customer. The team takes it back when the food is handed over, and it can then go to the next customer.</small></p>
-                                <p class="token-meta"><small>Free token: <button type="button" id="token-free" class="link">{{ $freeToken }}</button> · In use: <span id="token-used">{{ $tokensInUse ? implode(', ', $tokensInUse) : 'none' }}</span></small></p>
-                            </div>
-                        @endif
                         <details class="order-notes">
                             <summary>Notes</summary>
                             <textarea name="order_note" maxlength="250" rows="2" placeholder="A note for the whole order, shown to the kitchen" aria-label="Order note"></textarea>
@@ -139,6 +142,7 @@
                         @endif
                         <a class="back-bar" href="{{ route('staff.branches.show', $counter->branch) }}">Back</a>
                     </div>
+                    @if ($payFirst)<p class="pos-foot"><small>The token and the order number are different. The order number is printed by the system; the token is the wooden or pager number you hand out.</small></p>@endif
                 </section>
             </div>
             @if ($payFirst)
