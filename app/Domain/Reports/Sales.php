@@ -37,15 +37,17 @@ final class Sales
     /** @return array{gross:int, refunds:int, net:int, discount:int, orders:int, bills:int, items:int, average:int, hours:array<int,int>, top:array} */
     public function summary(string $from, string $to): array
     {
-        $out = ['gross' => 0, 'refunds' => 0, 'discount' => 0, 'orders' => 0, 'bills' => 0, 'items' => 0, 'hours' => array_fill(0, 24, 0), 'top' => []];
+        $out = ['gross' => 0, 'refunds' => 0, 'discount' => 0, 'subtotal' => 0, 'vat' => 0, 'sd' => 0, 'service' => 0, 'orders' => 0, 'bills' => 0, 'items' => 0, 'hours' => array_fill(0, 24, 0), 'top' => []];
         foreach ($this->branches as $branch) {
             $bills = $this->bills($branch, $from, $to);
             $out['gross'] += (int) (clone $bills)->sum('b.settled_total_minor');
             $out['bills'] += (clone $bills)->count();
             $orders = (clone $bills)->join('pos_orders as o', fn ($join) => $join->on('o.restaurant_id', '=', 'b.restaurant_id')->on('o.bill_id', '=', 'b.id'))
                 ->whereIn('o.status', ['accepted', 'refunded']);
-            $row = (clone $orders)->selectRaw('COALESCE(SUM(o.discount_minor), 0) as discount, COUNT(*) as orders')->first();
-            $out['discount'] += (int) $row->discount;
+            $row = (clone $orders)->selectRaw('COALESCE(SUM(o.discount_minor), 0) as discount, COALESCE(SUM(o.subtotal_minor), 0) as subtotal, COALESCE(SUM(o.vat_minor + o.vat_incl_minor), 0) as vat, COALESCE(SUM(o.sd_minor + o.sd_incl_minor), 0) as sd, COALESCE(SUM(o.service_minor + o.service_incl_minor), 0) as service, COUNT(*) as orders')->first();
+            foreach (['discount', 'subtotal', 'vat', 'sd', 'service'] as $field) {
+                $out[$field] += (int) $row->$field;
+            }
             $out['orders'] += (int) $row->orders;
             $lines = (clone $orders)->join('pos_order_lines as l', fn ($join) => $join->on('l.restaurant_id', '=', 'o.restaurant_id')->on('l.order_id', '=', 'o.id'));
             $out['items'] += (int) (clone $lines)->sum('l.quantity');
@@ -67,6 +69,23 @@ final class Sales
         $out['top'] = array_slice($out['top'], 0, 10);
         $out['net'] = $out['gross'] - $out['refunds'];
         $out['average'] = $out['orders'] > 0 ? intdiv($out['gross'], $out['orders']) : 0;
+
+        return $out;
+    }
+
+    /** @return array<string,array{orders:int,amount:int}> bills and money taken per payment method for bills settled in the period */
+    public function paymentBreakdown(string $from, string $to): array
+    {
+        $out = [];
+        foreach ($this->branches as $branch) {
+            $rows = $this->bills($branch, $from, $to)
+                ->join('pos_payments as p', fn ($join) => $join->on('p.restaurant_id', '=', 'b.restaurant_id')->on('p.bill_id', '=', 'b.id'))
+                ->where('p.kind', 'payment')->groupBy('p.method')->selectRaw('p.method as method, COUNT(DISTINCT b.id) as orders, SUM(p.amount_minor) as amount')->get();
+            foreach ($rows as $row) {
+                $out[$row->method]['orders'] = ($out[$row->method]['orders'] ?? 0) + (int) $row->orders;
+                $out[$row->method]['amount'] = ($out[$row->method]['amount'] ?? 0) + (int) $row->amount;
+            }
+        }
 
         return $out;
     }

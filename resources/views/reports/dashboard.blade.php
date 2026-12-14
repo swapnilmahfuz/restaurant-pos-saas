@@ -17,15 +17,23 @@
         @endif
     </section>
     <p>Showing <strong>{{ $label }}</strong> ({{ $from }} to {{ $to }}, Asia/Dhaka). Sales count when a bill is paid; voids are excluded; refunds count on the day they are recorded.</p>
-    <dl class="cards">
-        <div><dt>Gross total sales</dt><dd>{{ $m($summary['gross']) }}</dd></div>
-        <div><dt>Refunds</dt><dd>{{ $m($summary['refunds']) }}</dd></div>
-        <div><dt>Net sales</dt><dd>{{ $m($summary['net']) }}</dd></div>
-        <div><dt>Discount</dt><dd>{{ $m($summary['discount']) }}</dd></div>
-        <div><dt>Orders</dt><dd>{{ $summary['orders'] }}</dd></div>
+    <dl class="cards three">
+        <div><dt>Settled gross sales</dt><dd>{{ $m($summary['gross']) }}</dd></div>
+        <div><dt>Settled orders</dt><dd>{{ $summary['orders'] }}</dd></div>
         <div><dt>Average order value</dt><dd>{{ $m($summary['average']) }}</dd></div>
+        <div><dt>Net sales (after refunds)</dt><dd>{{ $m($summary['net']) }}</dd></div>
+        <div><dt>Refunds</dt><dd>{{ $m($summary['refunds']) }}</dd></div>
         <div><dt>Items sold</dt><dd>{{ $summary['items'] }}</dd></div>
     </dl>
+
+    <section>
+        <h2>Settled sales breakdown</h2>
+        <table class="breakdown">
+            <thead><tr><th>Sub total</th><th>VAT</th><th>SD</th><th>Service charge</th><th>Discount</th></tr></thead>
+            <tbody><tr><td>{{ $m($summary['subtotal']) }}</td><td>{{ $m($summary['vat']) }}</td><td>{{ $m($summary['sd']) }}</td><td>{{ $m($summary['service']) }}</td><td>{{ $m($summary['discount']) }}</td></tr></tbody>
+        </table>
+        <p><small>Sub total is before discount and taxes. VAT, SD and service include amounts that were already inside the item prices.</small></p>
+    </section>
 
     <div class="grid-2">
         <section>
@@ -49,7 +57,16 @@
         </section>
 
         <section>
-            <h2>Payment methods</h2>
+            <h2>Settled breakdown by payment method</h2>
+            <table>
+                <thead><tr><th>Method</th><th class="n">Orders</th><th class="n">Amount</th></tr></thead>
+                <tbody>
+                    @php($names = \App\Domain\Pos\Counter::METHODS)
+                    @foreach (array_unique(array_merge($counter->methods(), array_keys($methods))) as $code)
+                        <tr><td>{{ $names[$code] ?? ucfirst($code) }}</td><td class="n">{{ $methods[$code]['orders'] ?? 0 }}</td><td class="n">{{ $m($methods[$code]['amount'] ?? 0) }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
             @php($mixTotal = max(1, array_sum($mix)))
             @php($palette = ['#00704a', '#2b9a6e', '#8fc9ae', '#cba258', '#1e3932', '#b7c9bf'])
             @if ($mix)
