@@ -174,4 +174,4 @@
         </ul>
     </section>
 @endsection
-@push('scripts')<script src="{{ asset('licenses.js') }}"></script>@endpush
+@push('scripts')<script src="{{ asset('licenses.js') }}?v={{ @filemtime(public_path('licenses.js')) }}"></script>@endpush

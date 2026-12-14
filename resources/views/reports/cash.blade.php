@@ -48,5 +48,5 @@
             <button type="submit">Close the day</button>
         </form>
     @endif
-    <script src="{{ asset('cash.js') }}" defer></script>
+    <script src="{{ asset('cash.js') }}?v={{ @filemtime(public_path('cash.js')) }}" defer></script>
 @endsection

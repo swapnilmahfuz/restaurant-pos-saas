@@ -10,4 +10,4 @@
         <a id="pos-result" href="#" hidden>View confirmed bill</a>
     </div>
 </div>
-<script src="{{ asset('pos.js') }}" defer></script>
+<script src="{{ asset('pos.js') }}?v={{ @filemtime(public_path('pos.js')) }}" defer></script>

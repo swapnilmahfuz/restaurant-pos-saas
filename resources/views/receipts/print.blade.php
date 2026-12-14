@@ -8,5 +8,5 @@
         <a href="{{ route('staff.pos.receipt', [$counter->branch, $data['bill']->id, 'width' => 80]) }}">80 mm</a>
     </p>
     <div class="receipt receipt-{{ $width }}">@include('receipts.body')</div>
-    <script src="{{ asset('print.js') }}" defer></script>
+    <script src="{{ asset('print.js') }}?v={{ @filemtime(public_path('print.js')) }}" defer></script>
 @endsection

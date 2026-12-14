@@ -217,3 +217,4 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 ## Sales dashboard charts and summary Excel
 - Sales dashboard adds ranked top-selling items, a payment-method donut and a daily sales trend (inline SVG, no scripts). New `Sales::paymentMix` counts money taken per method for bills settled in the period, refunds not netted.
 - New Excel type `summary` (sheets: Summary, Daily sales, Payment methods, Items sold) for the chosen dates or a whole month (`?month=YYYY-MM`). Owner chose summary plus item-wise only; a per-order sheet is available in the existing Orders export.
+- Stylesheet and script links carry a file-modified version (`?v=`) so browsers and host caches pick up a new release at once.
