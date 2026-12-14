@@ -417,3 +417,11 @@ th { background: linear-gradient(180deg, #f1f7f3, #e7f1ea); }
     .grid-2 { grid-template-columns: minmax(0, 1fr); }
     .modal-box { padding: 1.1rem; }
 }
+
+/* ---------- counter sales are locked on phone-sized screens ---------- */
+.phone-lock { display: none; padding: 1.1rem 1.2rem; border-radius: 16px; background: #fff7e3; border: 1px solid #ecd49a; border-left: 5px solid var(--accent); margin-bottom: 1rem; }
+.phone-lock-page { max-width: 30rem; padding: 1.4rem; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow); border-top: 3px solid var(--accent); }
+@media (max-width: 700px) {
+    .phone-lock { display: block; }
+    .sale-form, #pos-connection, #pos-feedback { display: none !important; }
+}
