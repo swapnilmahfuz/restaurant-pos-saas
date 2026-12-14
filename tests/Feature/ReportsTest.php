@@ -75,7 +75,7 @@ class ReportsTest extends TestCase
         $this->assertSame(3, $summary['items']);
         $this->assertSame(1750, $summary['average']);
         $this->assertSame(3500, $summary['hours'][14]);
-        $this->assertSame([['name' => 'Flat white', 'quantity' => 3, 'amount' => 3750]], $summary['top']);
+        $this->assertSame([['name' => 'Flat white', 'quantity' => 3, 'amount' => 3750, 'deleted' => false]], $summary['top']);
         $page->assertSee('14:00–14:59')->assertSee('Top selling items')->assertSee('3 sold')->assertSee('Payment methods')->assertSee('Excel: whole month');
         $this->assertSame(['cash' => 3500], (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->paymentMix('2026-12-17', '2026-12-17'));
 

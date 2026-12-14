@@ -125,7 +125,7 @@ class InventoryController
 
         return view('inventory.recipes', [
             'counter' => $counter, 'list' => $list, 'costs' => $costs, 'bases' => Units::BASES,
-            'products' => DB::table('menu_products')->where('restaurant_id', $restaurant)->where('active', true)->whereNotIn('id', DB::table('recipes')->where('restaurant_id', $restaurant)->whereNotNull('product_id')->select('product_id'))->orderBy('name')->get(['id', 'name']),
+            'products' => DB::table('menu_products')->where('restaurant_id', $restaurant)->whereNull('deleted_at')->where('active', true)->whereNotIn('id', DB::table('recipes')->where('restaurant_id', $restaurant)->whereNotNull('product_id')->select('product_id'))->orderBy('name')->get(['id', 'name']),
         ]);
     }
 

@@ -181,7 +181,7 @@
                 <a class="modal-backdrop" href="#" aria-label="Close"></a>
                 <div class="modal-box" role="dialog" aria-label="Delete {{ $product->name }}">
                     <div class="modal-head"><h2>Delete this item?</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
-                    <p>“{{ $product->name }}” will be deleted for good and cannot be brought back. Only a short note of who deleted it and when stays in the audit log. An item that has already been sold cannot be deleted; switch it off instead.</p>
+                    <p>“{{ $product->name }}” will be deleted and cannot be brought back. It leaves the menu at once. Old bills and reports that already used it keep its name, marked as a deleted item. A short note of who deleted it and when stays in the audit log.</p>
                     <form method="POST" action="{{ route('staff.pos.products.delete', [$counter->branch, $product->id]) }}">
                         @csrf
                         <div class="modal-actions"><a class="button" href="#">Cancel</a><button type="submit" class="danger">Delete for good</button></div>

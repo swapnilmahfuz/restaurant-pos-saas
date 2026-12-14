@@ -49,7 +49,7 @@ class CounterPosTest extends TestCase
         $this->actingAs($foreignOwner, 'staff')->get($receipt)->assertNotFound();
     }
 
-    public function test_owner_deletes_an_unsold_menu_item_for_good_and_a_sold_one_is_refused(): void
+    public function test_owner_deletes_a_menu_item_it_leaves_the_menu_and_old_bills_keep_its_name(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();
         $manager = $this->staff($tenant, $branch, 'manager');
@@ -62,15 +62,20 @@ class CounterPosTest extends TestCase
         $category = DB::table('menu_categories')->where('restaurant_id', $tenant->id)->value('id');
         $this->post($root.'/manage/products', ['category_id' => $category, 'name' => 'Cold brew', 'price' => '9.00', 'active' => true])->assertRedirect();
         $unsold = (int) DB::table('menu_products')->where('restaurant_id', $tenant->id)->where('name', 'Cold brew')->value('id');
-        $this->postJson($root.'/requests', $this->order($sold))->assertOk();
+        $receipt = $this->postJson($root.'/requests', $this->order($sold))->assertOk()->json('bill_url');
 
         $this->get($root.'/manage')->assertOk()->assertSee('Delete this item?')->assertSee('edit-p'.$unsold, false);
-        $this->post($root.'/manage/products/'.$sold.'/delete')->assertRedirect()->assertSessionHasErrors('product');
-        $this->assertSame(1, DB::table('menu_products')->where('id', $sold)->count());
         $this->post($root.'/manage/products/'.$unsold.'/delete')->assertRedirect()->assertSessionHas('status');
-        $this->assertSame(0, DB::table('menu_products')->where('id', $unsold)->count());
-        $this->assertSame(0, DB::table('branch_products')->where('product_id', $unsold)->count());
+        $this->assertSame(0, DB::table('menu_products')->where('id', $unsold)->count());      // never sold: removed completely
+        $this->post($root.'/manage/products/'.$sold.'/delete')->assertRedirect()->assertSessionHas('status');
+        $this->assertNotNull(DB::table('menu_products')->where('id', $sold)->value('deleted_at'));   // sold: hidden row stays
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'menu.product_deleted']);
+
+        $this->getJson($root.'/menu')->assertOk()->assertJsonCount(0, 'products');
+        $this->get($root.'/manage')->assertOk()->assertDontSee('Flat white');
+        $this->get($receipt)->assertOk()->assertSee('Flat white')->assertSee('12.50');
+        $this->post($root.'/manage/availability', ['product_id' => $sold, 'available' => true])->assertNotFound();
+        $this->postJson($root.'/requests', array_replace($this->order($sold), ['key' => $this->key()]))->assertStatus(409);
 
         $this->post($root.'/manage/products/'.$foreignProduct.'/delete')->assertNotFound();
         $this->actingAs($manager, 'staff')->post($root.'/manage/products/'.$sold.'/delete')->assertForbidden();

@@ -47,7 +47,7 @@ final class Export
             ],
             'items' => [
                 ['Item', 'Quantity', 'Amount'],
-                array_map(fn ($item) => [$item['name'], $item['quantity'], self::money($item['amount'])], $sales->summary($from, $to)['top']),
+                array_map(fn ($item) => [$item['name'].($item['deleted'] ? ' (deleted item)' : ''), $item['quantity'], self::money($item['amount'])], $sales->summary($from, $to)['top']),
             ],
             'payments' => [
                 ['Branch', 'Time (Dhaka)', 'Kind', 'Method', 'Amount', 'Reference', 'Bill'],
@@ -134,6 +134,6 @@ final class Export
         $sheet('Daily sales', ['Business date', 'Gross sales', 'Refunds', 'Net sales'],
             collect($sales->daily($from, $to))->map(fn ($day, $date) => [$date, self::money($day['gross']), self::money($day['refunds']), self::money($day['gross'] - $day['refunds'])])->values()->all());
         $sheet('Payment methods', ['Method', 'Amount'], collect($sales->paymentMix($from, $to))->map(fn ($amount, $method) => [$method, self::money($amount)])->values()->all());
-        $sheet('Items sold', ['Item', 'Quantity', 'Amount'], array_map(fn ($item) => [$item['name'], $item['quantity'], self::money($item['amount'])], $summary['top']));
+        $sheet('Items sold', ['Item', 'Quantity', 'Amount'], array_map(fn ($item) => [$item['name'].($item['deleted'] ? ' (deleted item)' : ''), $item['quantity'], self::money($item['amount'])], $summary['top']));
     }
 }
