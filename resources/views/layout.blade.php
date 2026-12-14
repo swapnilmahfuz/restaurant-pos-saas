@@ -9,7 +9,7 @@
 </head>
 <body>
     <header>
-        <a href="{{ auth('central')->check() ? route('central.home') : route('staff.home', ['workspace' => 1]) }}">Restaurant POS</a>
+        <a class="brand" href="{{ auth('central')->check() ? route('central.home') : route('staff.home', ['workspace' => 1]) }}">Restaurant POS</a>
         <nav aria-label="Main navigation">
             @if (auth('staff')->check() || auth('central')->check())
                 <form method="POST" action="{{ route('logout') }}">
