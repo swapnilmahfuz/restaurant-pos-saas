@@ -229,3 +229,4 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 - Landing page call-now number editable by Super Admin in Settings.
 - Mobile: sidebar is a slide-in drawer (CSS only, menu button top left); branch switcher sits only beside Sign out; shaded background, banner page titles and a dark green sidebar for a richer look.
 - Order confirmation (kitchen token and payment) is locked on phones for every role except waiter; waiters collect orders on phones; desktop-site mode is allowed.
+- Branch switcher always shows beside Sign out (even with one branch); the "All my branches" tick was removed from report filters (combined view is chosen from the switcher).

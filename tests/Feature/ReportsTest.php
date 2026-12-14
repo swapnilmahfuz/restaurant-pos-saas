@@ -244,6 +244,8 @@ class ReportsTest extends TestCase
         $this->as($owner)->get('/staff')->assertRedirect($this->reports($branch));
         $this->get('/staff?workspace=1')->assertOk();
         $this->get($this->reports($branch).'/cash')->assertOk();
+        // the branch switcher sits beside Sign out even with one branch; there is no "all my branches" tick
+        $this->get($this->reports($branch).'?range=today')->assertOk()->assertSee('branch-menu', false)->assertSee('Switch branch')->assertDontSee('All my branches')->assertDontSee('Combined view');
 
         DB::table('branch_entitlements')->where('branch_id', $branch->id)->where('erp_module_id', $this->module('reports'))->update(['is_enabled' => false]);
         $this->as($owner)->get($this->reports($branch))->assertForbidden();

@@ -158,7 +158,7 @@ final class Sidebar
             'combined' => $role === 'owner' && $active->count() > 1 && $branch
                 ? ['url' => route('staff.reports.dashboard', [$branch, 'all' => 1, 'range' => 'today']), 'active' => $request->routeIs('staff.reports.*') && $request->boolean('all')]
                 : null,
-            'current' => $request->routeIs('staff.reports.*') && $request->boolean('all') ? 'All branches' : $branch?->name,
+            'current' => $request->routeIs('staff.reports.*') && $request->boolean('all') ? 'All branches' : ($branch?->name ?? 'Select branch'),
             'user' => $staff->name ?? $staff->email,
             'role' => ucfirst($role).' account',
         ];
@@ -166,17 +166,17 @@ final class Sidebar
 
     private static function branches(Request $request, $active, $branch): array
     {
-        if (! $branch || $active->count() < 2) {
+        if ($active->isEmpty()) {
             return [];
         }
         $route = $request->route();
         $name = $route?->getName();
-        $onlyBranch = $route && array_keys($route->parameters()) === ['branch'] && $request->isMethod('GET');
+        $onlyBranch = $branch && $route && array_keys($route->parameters()) === ['branch'] && $request->isMethod('GET');
 
         return $active->map(function ($other) use ($onlyBranch, $name, $branch, $request) {
             $url = $onlyBranch && $name ? route($name, array_merge($request->query(), ['branch' => $other->id])) : route('staff.branches.show', $other);
 
-            return ['name' => $other->name, 'url' => $url, 'current' => $other->id === $branch->id && ! ($request->routeIs('staff.reports.*') && $request->boolean('all'))];
+            return ['name' => $other->name, 'url' => $url, 'current' => $other->id === $branch?->id && ! ($request->routeIs('staff.reports.*') && $request->boolean('all'))];
         })->all();
     }
 

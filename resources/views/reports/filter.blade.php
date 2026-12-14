@@ -1,7 +1,5 @@
 <form method="GET" class="filters">
-    @if ($counter->staff->role === 'owner')
-        <label class="option"><input type="checkbox" name="all" value="1" @checked($all ?? false)> All my branches</label>
-    @endif
+    @if ($all ?? false)<input type="hidden" name="all" value="1">@endif
     <label>Period
         <select name="range">
             @foreach (\App\Domain\Reports\Period::RANGES as $code => $name)
