@@ -81,7 +81,7 @@
         <section>
             <h2>Order #{{ $order->day_number }} <small>{{ $order->business_date }} · {{ $order->number }}</small></h2>
             <p>{{ ucfirst($order->status) }} · Preparation {{ $order->preparation_status }}
-                @if ($order->collection_token !== null && (string) $order->collection_token !== (string) $order->day_number) · Token {{ $order->collection_token }} @endif</p>
+                @if ($order->collection_token !== null) · Token {{ $order->collection_token }} @endif</p>
             @if ($order->note)<p>Note: {{ $order->note }}</p>@endif
             @if ($order->waiter_id)<p>Waiter: {{ $waiters[$order->waiter_id] ?? '—' }}</p>@endif
             <ul>

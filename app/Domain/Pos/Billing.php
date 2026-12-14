@@ -170,11 +170,25 @@ final class Billing
             Customers::linkBill($counter, $bill->id, $customer);
         }
 
+        // Pay First: the physical token (pager or wooden token) given to the customer, for tracking the order until handover.
+        // It must be typed, and a token still with another order cannot be given out again.
+        $token = null;
+        if ($mode === 'pay_first') {
+            $token = trim((string) ($input['collection_token'] ?? ''));
+            if ($token === '') {
+                throw ValidationException::withMessages(['token' => 'Enter the token number you are giving to the customer.']);
+            }
+            $busy = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereRaw('LOWER(collection_token) = ?', [mb_strtolower($token)])->exists();
+            if ($busy) {
+                throw ValidationException::withMessages(['token' => 'Token '.$token.' is still with another order. Give a free token, or hand that order over first.']);
+            }
+        }
+
         [$businessDate, $dayNumber] = $counter->nextOrderNumber();
         $order = DB::table('pos_orders')->insertGetId($counter->scope() + $amounts + $included + [
             'bill_id' => $bill->id, 'number' => (string) Str::ulid(),
             'business_date' => $businessDate, 'day_number' => $dayNumber,
-            'collection_token' => filled($input['collection_token'] ?? null) ? trim($input['collection_token']) : (string) $dayNumber,   // blank: the order's daily number is the token
+            'collection_token' => $token,
             'status' => 'accepted', 'preparation_status' => 'queued',
             'table_id' => $tableId, 'guest_request_id' => $request?->id,
             'staff_id' => $counter->staff->id, 'total_minor' => $total, 'rounding_minor' => $rounding,

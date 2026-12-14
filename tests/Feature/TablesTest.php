@@ -190,7 +190,7 @@ class TablesTest extends TestCase
         $this->get($this->pos($branch).'?guest_request='.$request->id)->assertOk()->assertSee('data-prefill', false);
         $this->assertSame(0, DB::table('pos_orders')->count());
 
-        $body = ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'guest_request_id' => $request->id, 'expected_total' => '12.50',
+        $body = ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'collection_token' => 'T'.Str::random(8), 'guest_request_id' => $request->id, 'expected_total' => '12.50',
             'confirmed' => true, 'method' => 'cash', 'paid_amount' => '12.50', 'lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 1250]]];
         // items that differ from the request are refused
         $this->postJson($this->pos($branch).'/requests', array_replace($body, ['lines' => [['product_id' => $product, 'quantity' => 2, 'unit_price_minor' => 1250]], 'expected_total' => '25.00', 'paid_amount' => '25.00']))->assertStatus(409);

@@ -143,7 +143,7 @@ class CounterPosTest extends TestCase
         $product = $this->product($branch);
         $root = $this->root($branch);
         $this->get($root)->assertOk()->assertSee('Confirm payment and order')->assertHeader('Cache-Control', 'no-store, private');
-        $order = $this->order($product) + ['collection_token' => 'T-7'];
+        $order = array_replace($this->order($product), ['collection_token' => 'T-7']);
         $this->postJson($root.'/requests', array_replace($order, ['confirmed' => false]))->assertUnprocessable();
         $this->postJson($root.'/requests', array_replace($order, ['method' => 'card']))->assertUnprocessable();
         $this->postJson($root.'/requests', array_replace($order, ['paid_amount' => '12.49']))->assertConflict();
@@ -154,10 +154,11 @@ class CounterPosTest extends TestCase
         $this->postJson($root.'/requests', $order)->assertOk()->assertExactJson($response);
         $this->getJson($root.'/requests/'.$order['key'])->assertOk()->assertExactJson($response);
         $this->postJson($root.'/requests', array_replace($order, ['collection_token' => 'T-8']))->assertConflict();
-        $this->postJson($root.'/requests', array_replace($order, ['key' => $this->key()]))->assertOk();
+        $this->postJson($root.'/requests', array_replace($order, ['key' => $this->key()]))->assertUnprocessable()->assertJsonValidationErrors('token');   // T-7 is still with the first order
+        $this->postJson($root.'/requests', array_replace($order, ['key' => $this->key(), 'collection_token' => 'T-9']))->assertOk();
         $this->assertDatabaseCount('pos_bills', 2);
         $this->assertDatabaseCount('pos_payments', 2);
-        $this->assertSame(2, DB::table('pos_orders')->where('collection_token', 'T-7')->where('preparation_status', 'queued')->distinct()->count('number'));
+        $this->assertSame(2, DB::table('pos_orders')->whereIn('collection_token', ['T-7', 'T-9'])->where('preparation_status', 'queued')->distinct()->count('number'));
         $this->assertDatabaseHas('pos_bills', ['status' => 'settled', 'simulated' => false, 'settled_total_minor' => 1250]);
     }
 
@@ -336,7 +337,7 @@ class CounterPosTest extends TestCase
     private function order(int $product): array
     {
         return array_replace($this->unpaidOrder($product), [
-            'mode' => 'pay_first', 'confirmed' => true, 'method' => 'cash', 'paid_amount' => '12.50',
+            'mode' => 'pay_first', 'collection_token' => 'T'.Str::random(8), 'confirmed' => true, 'method' => 'cash', 'paid_amount' => '12.50',
         ]);
     }
 }

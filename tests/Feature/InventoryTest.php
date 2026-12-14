@@ -155,7 +155,7 @@ class InventoryTest extends TestCase
             $total = number_format(12.5 * $quantity, 2, '.', '');
 
             return ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => $mode, 'expected_total' => $total, 'lines' => [['product_id' => $cake, 'quantity' => $quantity, 'unit_price_minor' => 1250]]]
-                + ($mode === 'pay_first' ? ['confirmed' => true, 'method' => 'cash', 'paid_amount' => $total] : []);
+                + ($mode === 'pay_first' ? ['confirmed' => true, 'method' => 'cash', 'paid_amount' => $total, 'collection_token' => 'T'.Str::random(8)] : []);
         };
 
         // trigger "none": nothing is posted

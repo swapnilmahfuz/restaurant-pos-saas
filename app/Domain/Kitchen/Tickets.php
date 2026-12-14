@@ -84,6 +84,32 @@ final class Tickets
     }
 
     /**
+     * Tokens (physical pagers or wooden tokens) that are with customers: orders not yet handed over. A token comes back to the
+     * team when the food is handed over, or when the order is cancelled or refunded, and can then go to the next customer.
+     *
+     * @return array<int,string> in numeric order where they are numbers
+     */
+    public static function tokensInUse(Counter $counter): array
+    {
+        $tokens = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereNotNull('collection_token')->pluck('collection_token')->map(fn ($token) => (string) $token)->unique()->all();
+        usort($tokens, fn ($a, $b) => (ctype_digit($a) && ctype_digit($b)) ? (int) $a <=> (int) $b : strcmp($a, $b));
+
+        return $tokens;
+    }
+
+    /** The lowest token number (1, 2, 3 ...) that is not in use. */
+    public static function freeToken(array $inUse): int
+    {
+        $taken = array_flip(array_map('mb_strtolower', $inUse));
+        $number = 1;
+        while (isset($taken[(string) $number])) {
+            $number++;
+        }
+
+        return $number;
+    }
+
+    /**
      * Today's orders with this token, in any state, so staff can tell a customer where their order is and hand it over.
      * Waiters only see their own tables' orders.
      */

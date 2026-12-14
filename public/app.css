@@ -565,3 +565,4 @@ button.unit-flip { padding: .35rem .7rem; background: var(--brand-dark); color: 
 .token-search label { flex: 1; margin: 0; }
 .receipt-token { text-align: center; font-size: 1.1rem; margin: .4rem 0; }
 .receipt-token strong { font-size: 1.8rem; }
+.token-meta { margin: .2rem 0 0; }

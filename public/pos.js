@@ -47,6 +47,10 @@ function accepted(response) {
     result.href = url.href;
     result.hidden = false;
     closePay();
+    if (response.tokens_in_use && document.querySelector('#token-used')) {
+        document.querySelector('#token-used').textContent = response.tokens_in_use.join(', ') || 'none';
+        document.querySelector('#token-free').textContent = response.free_token;
+    }
     const big = document.querySelector('#token-big');
     if (big && cart && cart.dataset.mode === 'pay_first' && response.token) {
         big.querySelector('strong').textContent = response.token;
@@ -578,6 +582,10 @@ if (cart) {
     };
     showAdvance(cart.dataset.contextTable);
     cart.elements.table_id?.addEventListener('change', () => showAdvance(cart.elements.table_id.value));
+    document.querySelector('#token-free')?.addEventListener('click', () => {
+        cart.elements.collection_token.value = document.querySelector('#token-free').textContent.trim();
+        requirePaymentReview();
+    });
     cart.elements.order_type?.addEventListener('change', () => {
         const type = cart.elements.order_type.value;
         const pick = document.querySelector('#table-pick');
@@ -622,6 +630,12 @@ if (cart) {
             return;
         }
         const data = new FormData(cart);
+        if (cart.dataset.mode === 'pay_first' && !String(data.get('collection_token') ?? '').trim()) {
+            closePay();
+            notice('Enter the token number you are giving to the customer.');
+            cart.elements.collection_token.focus();
+            return;
+        }
         const type = data.get('order_type');
         submit({
             action: 'order', mode: cart.dataset.mode,

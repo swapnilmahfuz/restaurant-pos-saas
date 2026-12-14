@@ -99,8 +99,9 @@
                         <p class="pos-total">Total <output id="cart-total">0.00</output></p>
                         @if ($payFirst)
                             <div class="token-box">
-                                <label>Token number <input name="collection_token" maxlength="40" placeholder="Next: {{ $nextToken }}" autocomplete="off" aria-describedby="token-help"></label>
-                                <p id="token-help"><small>Give this number to the customer. Leave blank to use <strong>{{ $nextToken }}</strong>. The same number is on the receipt and the kitchen and ready screens, and is used to hand over the food.</small></p>
+                                <label>Token number <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true" aria-describedby="token-help"></label>
+                                <p id="token-help"><small>Type the number of the pager or token you hand to the customer. The team takes it back when the food is handed over, and it can then go to the next customer.</small></p>
+                                <p class="token-meta"><small>Free token: <button type="button" id="token-free" class="link">{{ $freeToken }}</button> · In use: <span id="token-used">{{ $tokensInUse ? implode(', ', $tokensInUse) : 'none' }}</span></small></p>
                             </div>
                         @endif
                         <details class="order-notes">

@@ -83,10 +83,10 @@ class CounterController
             ->selectRaw('v.table_id, v.id as visit_id, a.amount_minor - a.applied_minor - a.refunded_minor - a.forfeited_minor as held')->get()->filter(fn ($row) => (int) $row->held > 0);
         $contextTable = $table?->id ?? ($visit?->table_visit_id ? $counter->rows('table_visits')->where('id', $visit->table_visit_id)->value('table_id') : null);
 
-        $nextToken = 1 + (int) $counter->rows('pos_order_counters')->where('business_date', $counter->businessDate())->value('last_number');
+        $inUse = Tickets::tokensInUse($counter);
 
         return view('pos.counter', [
-            'nextToken' => $nextToken, 'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
+            'tokensInUse' => $inUse, 'freeToken' => Tickets::freeToken($inUse), 'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
             'tables' => $tables, 'busyTables' => $busy, 'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
             'capture' => Customers::canCapture($counter), 'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
         ]);
@@ -290,6 +290,8 @@ class CounterController
         // the token of the latest order on the bill: the number the customer is given
         $token = $counter->rows('pos_orders')->where('bill_id', $bill)->orderByDesc('id')->value('collection_token');
 
-        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill]), 'token' => $token]);
+        $inUse = Tickets::tokensInUse($counter);
+
+        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill]), 'token' => $token, 'tokens_in_use' => $inUse, 'free_token' => Tickets::freeToken($inUse)]);
     }
 }
