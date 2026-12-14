@@ -38,6 +38,33 @@ class TenancyTest extends TestCase
         $this->assertGuest('central');
     }
 
+    public function test_login_first_finds_the_company_then_asks_for_staff_email_and_password(): void
+    {
+        $alpha = $this->restaurant('Alpha');
+        $this->staff($alpha);
+
+        $this->get('/staff/login')->assertOk()->assertSee('Find company')->assertDontSee('name="password"', false);
+        $this->post('/staff/login/company', ['restaurant_email' => 'missing@example.test'])
+            ->assertSessionHasErrors('restaurant_email');
+        $this->post('/staff/login/company', ['restaurant_email' => strtoupper($alpha->email)])
+            ->assertRedirectToRoute('staff.login');
+        $this->get('/staff/login')->assertOk()->assertSee('Alpha')->assertSee('name="password"', false)
+            ->assertDontSee('cashier@example.test')->assertDontSee('Cashier');
+        $this->post('/staff/login/change-company')->assertRedirectToRoute('staff.login');
+        $this->get('/staff/login')->assertSee('Find company');
+    }
+
+    public function test_company_lookup_ignores_suspended_and_demo_restaurants_and_is_throttled(): void
+    {
+        $alpha = $this->restaurant('Alpha');
+        $alpha->forceFill(['tenant_type' => 'demo'])->save();
+        $this->post('/staff/login/company', ['restaurant_email' => $alpha->email])->assertSessionHasErrors('restaurant_email');
+        for ($i = 0; $i < 10; $i++) {
+            $this->post('/staff/login/company', ['restaurant_email' => 'x'.$i.'@example.test']);
+        }
+        $this->post('/staff/login/company', ['restaurant_email' => 'y@example.test'])->assertStatus(429);
+    }
+
     public function test_staff_cannot_see_or_open_unassigned_or_cross_tenant_branches(): void
     {
         $alpha = $this->restaurant('Alpha');

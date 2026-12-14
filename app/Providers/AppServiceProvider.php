@@ -28,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(40)->by('guest-order:ip:'.$request->ip()),
         ]);
 
+        RateLimiter::for('company-lookup', fn (Request $request) => [
+            Limit::perMinute(10)->by('company:ip:'.$request->ip()),
+            Limit::perHour(200)->by('company:global'),
+        ]);
+
         foreach (['staff', 'central'] as $guard) {
             RateLimiter::for($guard.'-login', function (Request $request) use ($guard): array {
                 $identity = [$request->input('email'), $guard === 'staff' ? $request->input('restaurant_email') : null];

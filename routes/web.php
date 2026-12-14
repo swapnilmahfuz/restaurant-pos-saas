@@ -49,7 +49,9 @@ Route::post('logout', [SessionController::class, 'logout'])->name('logout');
 Route::post('hooks/{publicId}', [IntegrationsController::class, 'receive'])->where('publicId', '[a-z0-9]{32}')->middleware('throttle:120,1')->name('hooks.receive');
 
 Route::prefix('staff')->name('staff.')->group(function (): void {
-    Route::view('login', 'auth.login', ['central' => false])->name('login');
+    Route::get('login', [SessionController::class, 'staffForm'])->name('login');
+    Route::post('login/company', [SessionController::class, 'company'])->middleware('throttle:company-lookup')->name('login.company');
+    Route::post('login/change-company', [SessionController::class, 'forgetCompany'])->name('login.change');
     Route::post('login', [SessionController::class, 'staff'])->middleware('throttle:staff-login');
 
     Route::middleware(['auth:staff', AuthenticateSession::class, 'active:staff'])->group(function (): void {
@@ -226,7 +228,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
 });
 
 Route::prefix('central')->name('central.')->group(function (): void {
-    Route::view('login', 'auth.login', ['central' => true])->name('login');
+    Route::view('login', 'auth.login', ['central' => true, 'company' => null])->name('login');
     Route::post('login', [SessionController::class, 'central'])->middleware('throttle:central-login');
 
     Route::middleware(['auth:central', 'active:central'])->scopeBindings()->group(function (): void {

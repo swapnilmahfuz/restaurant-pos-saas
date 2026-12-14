@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Restaurant;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +13,38 @@ use Illuminate\Validation\ValidationException;
 
 class SessionController
 {
+    public function staffForm(Request $request): View
+    {
+        $company = $request->session()->get('login_company');
+        $company = is_array($company) && is_string($company['email'] ?? null) && is_string($company['name'] ?? null) ? $company : null;
+
+        return view('auth.login', ['central' => false, 'company' => $company]);
+    }
+
+    public function company(Request $request): RedirectResponse
+    {
+        $input = $request->validate(['restaurant_email' => ['required', 'email', 'max:254']]);
+        $email = Str::lower($input['restaurant_email']);
+
+        $restaurant = Restaurant::query()->where('email', $email)
+            ->where('tenant_type', '!=', 'demo')->operational()->first();
+
+        if (! $restaurant) {
+            throw ValidationException::withMessages(['restaurant_email' => 'We could not find a company with that email.']);
+        }
+
+        $request->session()->put('login_company', ['email' => $email, 'name' => $restaurant->name]);
+
+        return to_route('staff.login');
+    }
+
+    public function forgetCompany(Request $request): RedirectResponse
+    {
+        $request->session()->forget('login_company');
+
+        return to_route('staff.login');
+    }
+
     public function staff(Request $request): RedirectResponse
     {
         $input = $request->validate([
@@ -21,7 +55,7 @@ class SessionController
 
         $restaurantEmail = Str::lower($input['restaurant_email']);
 
-        return $this->authenticate($request, 'staff', [
+        $response = $this->authenticate($request, 'staff', [
             'email' => Str::lower($input['email']),
             'password' => $input['password'],
             'is_active' => true,
@@ -29,6 +63,9 @@ class SessionController
                 ->where('email', $restaurantEmail)
                 ->where('tenant_type', '!=', 'demo')->operational()),
         ]);
+        $request->session()->forget('login_company');
+
+        return $response;
     }
 
     public function central(Request $request): RedirectResponse
