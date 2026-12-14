@@ -213,3 +213,7 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 ## Workspace look (sidebar)
 - Layout now has a fixed left sidebar (brand, Workspace group, Setup & control group, signed-in member) built by `App\Support\Sidebar`; only links the member can already open are shown and every target still enforces its own gates. Palette moved to Starbucks-style green with light green. Mobile collapses the sidebar to the top. No status badge is shown because the system has no sync state.
 - Open: the same look for customer QR pages and the POS grid redesign are pending the owner's decision.
+
+## Sales dashboard charts and summary Excel
+- Sales dashboard adds ranked top-selling items, a payment-method donut and a daily sales trend (inline SVG, no scripts). New `Sales::paymentMix` counts money taken per method for bills settled in the period, refunds not netted.
+- New Excel type `summary` (sheets: Summary, Daily sales, Payment methods, Items sold) for the chosen dates or a whole month (`?month=YYYY-MM`). Owner chose summary plus item-wise only; a per-order sheet is available in the existing Orders export.

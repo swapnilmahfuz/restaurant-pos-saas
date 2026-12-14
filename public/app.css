@@ -268,3 +268,29 @@ body.has-sidebar:has(.wide-workspace) header { padding-inline: 1.5rem; }
     body.has-sidebar main { padding-inline: 1rem; }
 }
 @media print { .sidebar { display: none !important; } body.has-sidebar { display: block; } }
+
+/* ---------- reports dashboard ---------- */
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
+.toolbar .filters { margin: 0; }
+.export-box { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; }
+a.button { display: inline-block; padding: .6rem 1.1rem; border-radius: 10px; border: 1px solid var(--brand); background: #fff; color: var(--brand); font-weight: 700; text-decoration: none; }
+a.button:hover { background: var(--brand-soft); color: var(--brand-dark); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }
+.grid-2 section { margin: 1rem 0; }
+.rank { list-style: none; margin: 0; padding: 0; }
+.rank li { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.rank-no { display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 10px; background: var(--brand-soft); color: var(--brand); font-weight: 800; }
+.rank li:first-child .rank-no { background: var(--brand); color: #fff; }
+.rank-body { flex: 1; min-width: 0; }
+.rank-bar { display: block; width: 100%; height: .4rem; margin-top: .35rem; }
+.rank-val { text-align: right; }
+.rank-val small { display: block; color: var(--muted); }
+.donut-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem; }
+.donut { width: 9rem; height: 9rem; flex: none; }
+.legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 12rem; }
+.legend li { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; }
+.legend li span { flex: 1; }
+.legend small { color: var(--muted); }
+.dot { width: .7rem; height: .7rem; border-radius: 3px; background: #00704a; }
+.dot[data-c="1"] { background: #2b9a6e; } .dot[data-c="2"] { background: #8fc9ae; } .dot[data-c="3"] { background: #cba258; }
+.dot[data-c="4"] { background: #1e3932; } .dot[data-c="5"] { background: #b7c9bf; }
