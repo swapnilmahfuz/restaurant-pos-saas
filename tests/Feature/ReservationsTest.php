@@ -173,6 +173,8 @@ class ReservationsTest extends TestCase
             'lines' => [['product_id' => $product, 'quantity' => 3, 'unit_price_minor' => 1250]],
         ])->assertOk();
         $bill = (int) DB::table('pos_bills')->value('id');
+        // the order window shows the advance held for the seated table (information only), and the table is the visit's table
+        $this->get($this->pos($branch))->assertOk()->assertSee('data-advances="{&quot;'.$table.'&quot;:2000}"', false);
         $this->get($this->pos($branch).'/bills/'.$bill)->assertOk()->assertSee('Reservation advance applied')->assertSee('data-amount="17.50"', false);
 
         $settle = ['action' => 'settle', 'bill_id' => $bill, 'confirmed' => true, 'method' => 'cash'];

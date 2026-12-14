@@ -8,12 +8,9 @@
             <h2>Branch billing settings</h2>
             <form method="POST" action="{{ route('staff.pos.settings', $counter->branch) }}">
                 @csrf
-                <label>Billing mode
-                    <select name="mode">
-                        <option value="pay_first" @selected($counter->branch->pos_billing_mode === 'pay_first')>Pay First</option>
-                        <option value="pay_later" @selected($counter->branch->pos_billing_mode === 'pay_later')>Pay Later</option>
-                    </select>
-                </label>
+                <input type="hidden" name="mode" value="pay_later">
+                <label class="option"><input type="checkbox" name="mode" value="pay_first" @checked($counter->branch->pos_billing_mode === 'pay_first')> <strong>Pay first</strong> — the customer pays at the counter before the food is made and gets a token number</label>
+                <p><small>Ticked: Pay First. The token is given to the customer with the receipt, shown on the kitchen and ready screens, and used to hand over the food. Unticked: Pay Later (table service); the customer pays at the end of the visit and the token field is not shown in the order window.</small></p>
                 <label>Business day starts at (Asia/Dhaka)
                     <input type="time" name="cutoff" value="{{ $counter->branch->business_day_cutoff }}" required>
                 </label>

@@ -270,7 +270,7 @@ class ReportsTest extends TestCase
         unset($extra['quantity']);
 
         return $extra + [
-            'action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'expected_total' => '12.50', 'confirmed' => true, 'method' => 'cash', 'paid_amount' => '12.50',
+            'action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'collection_token' => 'T'.Str::random(8), 'expected_total' => '12.50', 'confirmed' => true, 'method' => 'cash', 'paid_amount' => '12.50',
             'lines' => [['product_id' => $product, 'quantity' => $quantity, 'unit_price_minor' => 1250]],
         ];
     }

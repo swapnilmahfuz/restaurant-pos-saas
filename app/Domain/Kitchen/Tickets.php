@@ -19,7 +19,7 @@ final class Tickets
     {
         $orders = $counter->rows('pos_orders')->where('status', 'accepted')->whereIn('preparation_status', ['queued', 'preparing', 'ready'])
             ->whereNull('delivered_at')
-            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')
             ->orderBy('id')->limit(100)->get();
 
         return self::withDetails($counter, $orders);
@@ -28,7 +28,7 @@ final class Tickets
     public static function ticket(Counter $counter, int|string $id): object
     {
         $order = $counter->rows('pos_orders')->where('id', $id)->where('status', 'accepted')
-            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')->firstOrFail();
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')->firstOrFail();
 
         return self::withDetails($counter, collect([$order]))->first();
     }
@@ -42,10 +42,12 @@ final class Tickets
         // earlier live orders of the same bill make a ticket an "additional order"
         $first = $counter->rows('pos_orders')->whereIn('bill_id', $bills)->where('status', '!=', 'cancelled')->groupBy('bill_id')->selectRaw('bill_id, MIN(id) as first_id')->pluck('first_id', 'bill_id');
 
-        return $orders->map(function ($order) use ($lines, $tables, $first) {
+        return $orders->map(function ($order) use ($counter, $lines, $tables, $first) {
             $order->lines = $lines->get($order->id, collect());
             $order->table = $order->table_id ? ($tables[$order->table_id] ?? null) : null;
-            $order->additional = (int) ($first[$order->bill_id] ?? $order->id) < (int) $order->id;
+            $order->additional = (int) ($first[$order->bill_id] ?? $order->id) < (int) $order->id
+                || ($order->collection_token !== null && $counter->rows('pos_orders')->where('id', '<', $order->id)->where('status', 'accepted')->whereNull('delivered_at')
+                    ->whereRaw('LOWER(collection_token) = ?', [mb_strtolower((string) $order->collection_token)])->exists());   // more food for a customer who still holds the token
 
             return $order;
         });
@@ -74,7 +76,49 @@ final class Tickets
     public static function toServe(Counter $counter): Collection
     {
         $orders = $counter->rows('pos_orders')->where('status', 'accepted')->where('preparation_status', 'ready')->whereNull('delivered_at')
-            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'table_id', 'preparation_status', 'created_at', 'ready_at')->orderBy('id')->limit(100)->get();
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'ready_at')->orderBy('id')->limit(100)->get();
+        if ($counter->staff->role === 'waiter') {
+            $mine = $counter->rows('table_visits')->where('status', 'open')->where('waiter_id', $counter->staff->id)->pluck('table_id');
+            $orders = $orders->filter(fn ($order) => $mine->contains($order->table_id))->values();
+        }
+
+        return self::withDetails($counter, $orders);
+    }
+
+    /**
+     * Tokens (physical pagers or wooden tokens) that are with customers: orders not yet handed over. A token comes back to the
+     * team when the food is handed over, or when the order is cancelled or refunded, and can then go to the next customer.
+     *
+     * @return array<int,string> in numeric order where they are numbers
+     */
+    public static function tokensInUse(Counter $counter): array
+    {
+        $tokens = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereNotNull('collection_token')->pluck('collection_token')->map(fn ($token) => (string) $token)->unique()->all();
+        usort($tokens, fn ($a, $b) => (ctype_digit($a) && ctype_digit($b)) ? (int) $a <=> (int) $b : strcmp($a, $b));
+
+        return $tokens;
+    }
+
+    /** The lowest token number (1, 2, 3 ...) that is not in use. */
+    public static function freeToken(array $inUse): int
+    {
+        $taken = array_flip(array_map('mb_strtolower', $inUse));
+        $number = 1;
+        while (isset($taken[(string) $number])) {
+            $number++;
+        }
+
+        return $number;
+    }
+
+    /**
+     * Today's orders with this token, in any state, so staff can tell a customer where their order is and hand it over.
+     * Waiters only see their own tables' orders.
+     */
+    public static function byToken(Counter $counter, string $token): Collection
+    {
+        $orders = $counter->rows('pos_orders')->where('business_date', $counter->businessDate())->whereRaw('LOWER(collection_token) = ?', [mb_strtolower(trim($token))])
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'status', 'preparation_status', 'delivered_at', 'created_at', 'ready_at')->orderBy('id')->limit(20)->get();
         if ($counter->staff->role === 'waiter') {
             $mine = $counter->rows('table_visits')->where('status', 'open')->where('waiter_id', $counter->staff->id)->pluck('table_id');
             $orders = $orders->filter(fn ($order) => $mine->contains($order->table_id))->values();

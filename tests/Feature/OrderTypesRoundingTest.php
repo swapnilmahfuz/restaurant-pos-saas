@@ -42,6 +42,85 @@ class OrderTypesRoundingTest extends TestCase
         $this->get('/staff/branches/'.$branch->id.'/reports')->assertOk()->assertSee('Settled sales by order type')->assertSee('Foodpanda');
     }
 
+    public function test_waiter_and_order_note_are_stored_and_the_note_reaches_the_kitchen(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture(tables: true);
+        $product = $this->product($branch, 'Latte', '100.00');
+        $root = $this->root($branch);
+        $waiter = $this->staff($tenant, $branch, 'waiter');
+        $stranger = $this->staff($tenant, $tenant->branches()->create(['name' => 'Other']), 'waiter', 'waiter2');
+        $this->as($owner);
+        $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'methods' => ['cash']])->assertRedirect();
+        $this->post('/staff/branches/'.$branch->id.'/tables', ['code' => 'T1', 'type' => 'four_seater', 'capacity' => 4, 'section' => 'Hall'])->assertRedirect();
+        $table = (int) DB::table('dining_tables')->value('id');
+
+        $this->get($root)->assertOk()->assertSee('name="waiter_id"', false)->assertSee('name="order_note"', false);
+        $order = ['action' => 'order', 'mode' => 'pay_later', 'expected_total' => '100.00', 'table_id' => $table, 'order_note' => 'No ice, allergy to nuts',
+            'lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 10000]]];
+        $this->postJson($root.'/requests', ['key' => (string) Str::uuid(), 'waiter_id' => $stranger->id] + $order)->assertStatus(422);   // not a waiter of this branch
+        $this->postJson($root.'/requests', ['key' => (string) Str::uuid(), 'waiter_id' => $owner->id] + $order)->assertStatus(422);        // not a waiter at all
+        $this->postJson($root.'/requests', ['key' => (string) Str::uuid(), 'waiter_id' => $waiter->id] + $order)->assertOk();
+        $row = DB::table('pos_orders')->sole();
+        $this->assertSame([$waiter->id, 'No ice, allergy to nuts'], [(int) $row->waiter_id, $row->note]);
+        $this->assertSame($waiter->id, (int) DB::table('table_visits')->value('waiter_id'));   // the table visit follows the first waiter
+        $this->get($root.'/bills/'.$row->bill_id)->assertOk()->assertSee('Waiter: Waiter')->assertSee('Note: No ice');
+        $this->get('/staff/branches/'.$branch->id.'/kitchen')->assertOk()->assertSee('Order note:')->assertSee('No ice, allergy to nuts');
+    }
+
+    public function test_pay_first_token_is_a_physical_token_that_must_be_free_and_comes_back_at_handover(): void
+    {
+        [, $branch] = $this->fixture();
+        $product = $this->product($branch, 'Latte', '100.00');
+        $root = $this->root($branch);
+        $sale = fn (string $token = '') => ['collection_token' => $token] + $this->order($product, '100.00');
+
+        // the owner's settings: a Pay first tick
+        $this->get($root.'/manage')->assertOk()->assertSee('name="mode" value="pay_first" checked', false);
+        $this->get($root)->assertOk()->assertSee('name="collection_token"', false)->assertSee('e.g. 1')->assertSee('In use: <span id="token-used">none</span>', false);
+
+        // Pay First needs a token number typed by the cashier
+        $this->postJson($root.'/requests', $sale(''))->assertUnprocessable()->assertJsonValidationErrors('token');
+        $this->postJson($root.'/requests', $sale('1'))->assertOk()->assertJsonPath('token', '1')->assertJsonPath('tokens_in_use', ['1'])->assertJsonPath('free_token', 2);
+        $this->postJson($root.'/requests', $sale('2'))->assertOk()->assertJsonPath('tokens_in_use', ['1', '2'])->assertJsonPath('free_token', 3);
+        $this->postJson($root.'/requests', $sale('1'))->assertUnprocessable()->assertJsonValidationErrors('token');   // token 1 is still with a customer
+        $this->postJson($root.'/requests', $sale('W-3'))->assertOk();
+        $this->get($root)->assertOk()->assertSee('1, 2, W-3')->assertSee('e.g. 3');
+
+        // finding the order by the token, and handing it over
+        $this->get($root.'/ready?token=w-3')->assertOk()->assertSee('Queued')->assertSee('not ready yet');
+        $order = (int) DB::table('pos_orders')->where('collection_token', '1')->value('id');
+        DB::table('pos_orders')->where('id', $order)->update(['preparation_status' => 'ready']);
+        $this->get($root.'/ready?token=1')->assertOk()->assertSee('waiting to be handed over')->assertSee('Hand over the whole order');
+        $this->get($root.'/ready')->assertOk()->assertSee('Token 1');
+        $this->post($root.'/orders/'.$order.'/serve')->assertRedirect();
+        $this->get($root.'/ready?token=1')->assertOk()->assertSee('Handed over');
+        $this->get($root.'/ready?token=nope')->assertOk()->assertSee('No order with this token today.');
+
+        // the token came back to the team: it can go to the next customer
+        $this->postJson($root.'/requests', $sale('1'))->assertOk()->assertJsonPath('tokens_in_use', ['1', '2', 'W-3']);
+
+        // more food for a customer who still holds token 2: tick "Additional order" and type that token
+        $more = fn (string $token, bool $additional) => ['additional_order' => $additional] + $sale($token);
+        $this->postJson($root.'/requests', $more('2', false))->assertUnprocessable()->assertJsonValidationErrors('token');
+        $this->postJson($root.'/requests', $more('9', true))->assertUnprocessable()->assertJsonValidationErrors('token');   // nobody holds token 9
+        $this->postJson($root.'/requests', $more('2', true))->assertOk();
+        $this->assertSame(2, DB::table('pos_orders')->where('collection_token', '2')->count());
+        $this->get('/staff/branches/'.$branch->id.'/kitchen')->assertOk()->assertSee('token-badge', false)->assertSee('ADDITIONAL ORDER');
+
+        // a cancelled order frees its token too
+        $cancel = ['action' => 'cancel', 'key' => (string) Str::uuid(), 'bill_id' => (int) DB::table('pos_bills')->where('id', DB::table('pos_orders')->where('collection_token', '2')->value('bill_id'))->value('id'),
+            'order_id' => (int) DB::table('pos_orders')->where('collection_token', '2')->value('id'), 'reason' => 'x'];
+        $this->postJson($root.'/requests', $cancel)->assertStatus(409);   // a settled Pay First bill is refunded, not cancelled
+
+        // Pay Later: unticked, no token box and no token is stored
+        $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'methods' => ['cash']])->assertRedirect();
+        $this->get($root.'/manage')->assertOk()->assertDontSee('name="mode" value="pay_first" checked', false);
+        $this->get($root)->assertOk()->assertDontSee('name="collection_token"', false);
+        $later = ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_later', 'expected_total' => '100.00', 'lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 10000]]];
+        $this->postJson($root.'/requests', $later)->assertOk();
+        $this->assertNull(DB::table('pos_orders')->orderByDesc('id')->value('collection_token'));
+    }
+
     public function test_percent_discount_is_worked_out_by_the_server(): void
     {
         [, $branch] = $this->fixture();
@@ -59,6 +138,27 @@ class OrderTypesRoundingTest extends TestCase
         $order = $this->order($product, '180.00', 2) + ['discount_percent' => '10'];
         $this->postJson($root.'/requests', $order)->assertOk();
         $this->assertSame(2000, (int) DB::table('pos_orders')->value('discount_minor'));
+    }
+
+    public function test_item_wise_discounts_apply_to_single_lines_and_never_mix_with_a_whole_order_discount(): void
+    {
+        [, $branch] = $this->fixture();
+        $a = $this->product($branch, 'Latte', '100.00');
+        $b = $this->product($branch, 'Cake', '60.00');
+        $root = $this->root($branch);
+        $lines = [['product_id' => $a, 'quantity' => 2, 'discount_percent' => '10'], ['product_id' => $b, 'quantity' => 1, 'discount' => '5.00']];
+
+        $this->postJson($root.'/quote', ['lines' => $lines])->assertOk()->assertJsonPath('subtotal_minor', 26000)->assertJsonPath('discount_minor', 2500)->assertJsonPath('total_minor', 23500);
+        $this->postJson($root.'/quote', ['lines' => $lines, 'discount' => '1.00'])->assertUnprocessable();
+        $this->postJson($root.'/quote', ['lines' => [['product_id' => $b, 'quantity' => 1, 'discount' => '60.01']]])->assertUnprocessable();
+        $this->postJson($root.'/quote', ['lines' => [['product_id' => $b, 'quantity' => 1, 'discount' => '5', 'discount_percent' => '10']]])->assertUnprocessable();
+
+        $order = ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'collection_token' => 'T1', 'expected_total' => '235.00', 'confirmed' => true, 'method' => 'cash', 'paid_amount' => '235.00',
+            'lines' => [['unit_price_minor' => 10000] + $lines[0], ['unit_price_minor' => 6000] + $lines[1]]];
+        $this->postJson($root.'/requests', $order)->assertOk();
+        $this->assertSame([2000, 500], DB::table('pos_order_lines')->orderBy('id')->pluck('discount_minor')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(2500, (int) DB::table('pos_orders')->value('discount_minor'));
+        $this->assertTrue(DB::table('pos_audit_events')->where('event', 'discount.applied')->get()->contains(fn ($e) => str_contains($e->details, 'item_wise')));
     }
 
     public function test_totals_round_to_the_nearest_taka_and_a_full_refund_returns_exactly_what_was_paid(): void
@@ -180,7 +280,7 @@ class OrderTypesRoundingTest extends TestCase
     {
         $price = (int) DB::table('menu_products')->where('id', $product)->value('price_minor');
 
-        return ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'expected_total' => $total, 'confirmed' => true, 'method' => 'cash', 'paid_amount' => $total,
+        return ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'collection_token' => 'T'.Str::random(8), 'expected_total' => $total, 'confirmed' => true, 'method' => 'cash', 'paid_amount' => $total,
             'lines' => [['product_id' => $product, 'quantity' => $quantity, 'unit_price_minor' => $price]]];
     }
 
@@ -213,7 +313,7 @@ class OrderTypesRoundingTest extends TestCase
         $tenant = Restaurant::create(['name' => $name, 'email' => strtolower($name).'@example.test']);
         $branch = $tenant->branches()->create(['name' => 'Main']);
         $branch->forceFill(['round_to_taka' => true])->save();
-        $codes = array_filter(['pos', $tables ? 'tables' : null, $receipts ? 'receipts' : null, 'reports']);
+        $codes = array_filter(['pos', $tables ? 'tables' : null, $receipts ? 'receipts' : null, 'reports', 'kitchen']);
         foreach ($codes as $code) {
             $module = DB::table('erp_modules')->where('code', $code)->value('id');
             DB::table('restaurant_entitlements')->insert(['restaurant_id' => $tenant->id, 'erp_module_id' => $module, 'is_enabled' => true]);
@@ -225,9 +325,9 @@ class OrderTypesRoundingTest extends TestCase
         return [$tenant, $branch, $owner];
     }
 
-    private function staff(Restaurant $tenant, Branch $branch, string $role): Staff
+    private function staff(Restaurant $tenant, Branch $branch, string $role, ?string $local = null): Staff
     {
-        $staff = $tenant->staff()->make(['name' => ucfirst($role), 'email' => $role.'@'.strtolower($tenant->name).'.test', 'password' => Hash::make('unused-secret')]);
+        $staff = $tenant->staff()->make(['name' => ucfirst($role), 'email' => ($local ?? $role).'@'.strtolower($tenant->name).'.test', 'password' => Hash::make('unused-secret')]);
         $staff->forceFill(['role' => $role])->save();
         $staff->branches()->attach($branch, ['restaurant_id' => $tenant->id]);
 

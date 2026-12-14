@@ -11,6 +11,7 @@ use App\Domain\Pos\Money;
 use App\Domain\Pos\Tax;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
+use App\Models\Staff;
 use App\Support\Device;
 use App\Support\Images;
 use Illuminate\Http\JsonResponse;
@@ -73,7 +74,19 @@ class CounterController
             ? $counter->rows('dining_tables')->where('is_active', true)->orderBy('code')->get(['id', 'code', 'capacity'])->all() : [];
         $busy = $tables ? ($counter->branch->pos_billing_mode === 'pay_later' ? $counter->rows('table_visits')->where('status', 'open')->pluck('table_id')->all() : []) : [];
 
+        // Waiters of this branch for the order window; and the reservation advance held for a table (information only: it is applied when the bill is settled).
+        $waiters = $counter->staff->role === 'waiter' ? [] : Staff::query()->where('restaurant_id', $counter->staff->restaurant_id)->where('role', 'waiter')->where('is_active', true)
+            ->whereHas('branches', fn ($branches) => $branches->whereKey($counter->branch->id)->where('branches.is_active', true)->where('branches.approval_status', 'approved'))
+            ->orderBy('name')->get(['id', 'name'])->all();
+        $advances = DB::table('table_visits as v')->join('reservations as r', fn ($join) => $join->on('r.restaurant_id', '=', 'v.restaurant_id')->on('r.table_visit_id', '=', 'v.id'))
+            ->join('reservation_advances as a', 'a.reservation_id', '=', 'r.id')->where('v.restaurant_id', $counter->staff->restaurant_id)->where('v.branch_id', $counter->branch->id)->where('v.status', 'open')
+            ->selectRaw('v.table_id, v.id as visit_id, a.amount_minor - a.applied_minor - a.refunded_minor - a.forfeited_minor as held')->get()->filter(fn ($row) => (int) $row->held > 0);
+        $contextTable = $table?->id ?? ($visit?->table_visit_id ? $counter->rows('table_visits')->where('id', $visit->table_visit_id)->value('table_id') : null);
+
+        $inUse = Tickets::tokensInUse($counter);
+
         return view('pos.counter', [
+            'tokensInUse' => $inUse, 'freeToken' => Tickets::freeToken($inUse), 'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
             'tables' => $tables, 'busyTables' => $busy, 'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
             'capture' => Customers::canCapture($counter), 'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
         ]);
@@ -112,7 +125,9 @@ class CounterController
         $counter = Counter::open($request->user('staff'), $branch, $request->user('staff')->role === 'waiter');
         abort_unless($counter->can('orders.deliver'), 403);
 
-        return view('pos.ready', ['counter' => $counter, 'tickets' => Tickets::toServe($counter)]);
+        $token = trim((string) $request->query('token', ''));
+
+        return view('pos.ready', ['counter' => $counter, 'tickets' => Tickets::toServe($counter), 'token' => $token, 'found' => $token !== '' ? Tickets::byToken($counter, mb_substr($token, 0, 40)) : null]);
     }
 
     public function serve(Request $request, string $branch, string $order): RedirectResponse
@@ -163,6 +178,7 @@ class CounterController
             'payments' => $counter->rows('pos_payments')->where('bill_id', $record->id)->orderBy('id')->get(),
             'totals' => $totals, 'methods' => Counter::METHODS,
             'paidWith' => $counter->rows('pos_payments')->where('bill_id', $record->id)->where('kind', 'payment')->orderBy('id')->pluck('method')->unique()->values(),
+            'waiters' => DB::table('staff')->where('restaurant_id', $counter->staff->restaurant_id)->whereIn('id', $orders->pluck('waiter_id')->filter())->pluck('name', 'id')->all(),
             'customer' => $record->customer_id ? DB::table('customers')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $record->customer_id)->first() : null,
             'capture' => Customers::canCapture($counter),
         ]);
@@ -173,7 +189,7 @@ class CounterController
         $counter = $this->counter($request, $branch);
         $record = $counter->rows('pos_requests')->where('request_key', strtolower($key))->where('staff_id', $counter->staff->id)->firstOrFail();
 
-        return $this->result($branch, $record->bill_id);
+        return $this->result($branch, $record->bill_id, $counter);
     }
 
     public function submit(Request $request, string $branch, Billing $billing): JsonResponse
@@ -192,9 +208,10 @@ class CounterController
                 'bill_id' => ['nullable', 'integer', 'min:1'],
                 'table_visit_id' => ['nullable', 'integer', 'min:1'], 'guest_request_id' => ['nullable', 'integer', 'min:1'],
                 'customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean'],
-                'visit_label' => ['nullable', 'string', 'max:80'], 'collection_token' => ['nullable', 'string', 'max:40'],
+                'additional_order' => ['sometimes', 'boolean'], 'visit_label' => ['nullable', 'string', 'max:80'], 'collection_token' => ['nullable', 'string', 'max:40'],
                 'lines' => ['required', 'array', 'list', 'max:50'],
-                'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor'],
+                'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor,discount,discount_percent'],
+                'lines.*.discount' => $money, 'lines.*.discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],
                 'lines.*.product_id' => ['required', 'integer', 'min:1'],
                 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
                 'lines.*.unit_price_minor' => ['required', 'integer', 'min:0', 'max:'.Money::MAX_MINOR],
@@ -203,6 +220,7 @@ class CounterController
                 'vat' => $money, 'sd' => $money, 'service' => $money,
                 'order_type' => ['nullable', Rule::in(array_keys(Billing::ORDER_TYPES))], 'table_id' => ['nullable', 'integer', 'min:1'],
                 'delivery_channel' => ['nullable', Rule::in(array_keys(Billing::DELIVERY_CHANNELS))],
+                'waiter_id' => ['nullable', 'integer', 'min:1'], 'order_note' => ['nullable', 'string', 'max:250'],
                 'delivery_phone' => ['nullable', 'string', 'max:25'], 'delivery_address' => ['nullable', 'string', 'max:250'],
                 'expected_total' => ['required', 'string', Money::INPUT],
             ];
@@ -241,13 +259,13 @@ class CounterController
         }
 
         $validated = $request->validate($rules);
-        foreach (['table_visit_id', 'guest_request_id', 'bill_id', 'table_id', 'order_type', 'delivery_channel', 'delivery_phone', 'delivery_address', 'discount_percent'] as $optional) {
+        foreach (['table_visit_id', 'guest_request_id', 'bill_id', 'table_id', 'waiter_id', 'order_note', 'order_type', 'delivery_channel', 'delivery_phone', 'delivery_address', 'discount_percent'] as $optional) {
             if (array_key_exists($optional, $validated) && $validated[$optional] === null) {
                 unset($validated[$optional]);   // absent and null mean the same thing; keep the idempotency fingerprint stable
             }
         }
 
-        return $this->result($branch, $billing->execute($counter, $validated));
+        return $this->result($branch, $billing->execute($counter, $validated), $counter);
     }
 
     /** Live price check for the cart: the server works out discount, taxes and total so the counter never guesses. */
@@ -256,7 +274,8 @@ class CounterController
         $counter = $this->counter($request, $branch);
         $money = ['nullable', 'string', Money::INPUT];
         $input = $request->validate([
-            'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity'],
+            'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity,discount,discount_percent'],
+            'lines.*.discount' => $money, 'lines.*.discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],
             'lines.*.product_id' => ['required', 'integer', 'min:1'], 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'discount' => $money, 'discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'], 'vat' => $money, 'sd' => $money, 'service' => $money,
         ]);
@@ -266,8 +285,13 @@ class CounterController
         return response()->json($amounts + $included + ['rounding_minor' => $rounding, 'total_minor' => $total, 'automatic' => Tax::configured($counter->staff->restaurant_id)]);
     }
 
-    private function result(string $branch, int $bill): JsonResponse
+    private function result(string $branch, int $bill, Counter $counter): JsonResponse
     {
-        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill])]);
+        // the token of the latest order on the bill: the number the customer is given
+        $token = $counter->rows('pos_orders')->where('bill_id', $bill)->orderByDesc('id')->value('collection_token');
+
+        $inUse = Tickets::tokensInUse($counter);
+
+        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill]), 'token' => $token, 'tokens_in_use' => $inUse, 'free_token' => Tickets::freeToken($inUse)]);
     }
 }

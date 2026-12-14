@@ -9,10 +9,11 @@
     @forelse ($tickets as $ticket)
         @php($minutes = (int) \Illuminate\Support\Carbon::parse($ticket->created_at)->diffInMinutes(now()))
         <article class="ticket @if ($minutes >= 20 && $ticket->preparation_status !== 'ready') late @endif">
-            <h2>#{{ $ticket->day_number }}
+            <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) #{{ $ticket->day_number }}
                 @if ($ticket->table) · Table {{ $ticket->table }} @endif
-                @if ($ticket->collection_token) · Token {{ $ticket->collection_token }} @endif</h2>
+</h2>
             @if ($ticket->additional)<p><span class="additional">ADDITIONAL ORDER</span></p>@endif
+            @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
             <p>{{ ucfirst($ticket->preparation_status) }} · waiting {{ $minutes }} min</p>
             <ul>
                 @foreach ($ticket->lines as $line)

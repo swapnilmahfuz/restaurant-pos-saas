@@ -229,7 +229,7 @@ class TaxSplitRefundTest extends TestCase
             $lines[] = ['product_id' => $product, 'quantity' => $quantity, 'unit_price_minor' => (int) DB::table('menu_products')->where('id', $product)->value('price_minor')];
         }
 
-        return ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'expected_total' => $total, 'lines' => $lines, 'confirmed' => true, 'method' => 'cash', 'paid_amount' => $total];
+        return ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'collection_token' => 'T'.Str::random(8), 'expected_total' => $total, 'lines' => $lines, 'confirmed' => true, 'method' => 'cash', 'paid_amount' => $total];
     }
 
     private function fixture(string $name = 'Bistro'): array
