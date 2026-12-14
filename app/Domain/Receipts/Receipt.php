@@ -3,9 +3,11 @@
 namespace App\Domain\Receipts;
 
 use App\Domain\Commercial\ModuleAccess;
+use App\Domain\Pos\Billing;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Tables\Floor;
+use App\Support\Images;
 use FPDF;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +26,7 @@ final class Receipt
         $outlet = DB::table('branches')->where('restaurant_id', $restaurant)->where('id', $branch)->first();
         $orders = DB::table('pos_orders')->where($scope)->where('bill_id', $bill->id)->whereIn('status', ['accepted', 'refunded'])->orderBy('id')->get();
         $lines = DB::table('pos_order_lines')->where($scope)->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id');
-        $columns = ['subtotal', 'discount', 'vat', 'sd', 'service', 'total', 'vat_incl', 'sd_incl', 'service_incl'];
+        $columns = ['subtotal', 'discount', 'vat', 'sd', 'service', 'rounding', 'total', 'vat_incl', 'sd_incl', 'service_incl'];
         $totals = array_map('intval', (array) DB::table('pos_orders')->where($scope)->where('bill_id', $bill->id)->whereIn('status', ['accepted', 'refunded'])
             ->selectRaw(implode(', ', array_map(fn ($column) => "COALESCE(SUM({$column}_minor), 0) as {$column}_minor", $columns)))->first());
         $payments = DB::table('pos_payments')->where($scope)->where('bill_id', $bill->id)->orderBy('id')->get();
@@ -34,7 +36,9 @@ final class Receipt
             'kind' => $bill->status === 'open' ? 'slip' : 'receipt',
             'refunded' => $bill->status === 'refunded',
             'restaurant' => DB::table('restaurants')->where('id', $restaurant)->value('name'),
-            'branch' => $outlet->name, 'footer' => $outlet->receipt_footer, 'width' => (int) $outlet->receipt_width, 'mode' => $outlet->receipt_mode,
+            'branch' => $outlet->name, 'header' => $outlet->receipt_header, 'footer' => $outlet->receipt_footer,
+            'logo' => $outlet->receipt_show_logo ? DB::table('restaurants')->where('id', $restaurant)->value('logo_path') : null,
+            'order_type' => $bill->order_type, 'delivery_channel' => $bill->delivery_channel, 'width' => (int) $outlet->receipt_width, 'mode' => $outlet->receipt_mode,
             'sandbox' => (bool) $bill->simulated, 'bill' => $bill, 'orders' => $orders, 'lines' => $lines, 'totals' => $totals,
             'payments' => $payments, 'table' => $table ? DB::table('dining_tables')->where($scope)->where('id', $table)->value('code') : null,
             'token' => $bill->receipt_token,
@@ -94,7 +98,7 @@ final class Receipt
     public static function pdf(array $data): string
     {
         $width = $data['width'];
-        $rows = 27 + count($data['payments']) * 2;
+        $rows = 27 + count($data['payments']) * 2 + ($data['logo'] ? 5 : 0);
         foreach ($data['orders'] as $order) {
             $rows += 3 + count($data['lines']->get($order->id, []));
         }
@@ -114,12 +118,21 @@ final class Receipt
             $pdf->Cell(22, 4.5, $text($right), 0, 1, 'R');
         };
 
+        if ($logo = Images::file($data['logo'])) {
+            $size = min(18, $inner);
+            $pdf->Image($logo, ($width - $size) / 2, $pdf->GetY(), $size, 0, 'JPG');
+            $pdf->Ln($size + 2);
+        }
         $centre($data['restaurant'], 11, 'B');
         $centre($data['branch'], 9);
+        if ($data['header']) {
+            $centre($data['header'], 8);
+        }
         $centre($data['kind'] === 'slip' ? 'PAYMENT SLIP - NOT A RECEIPT (UNPAID)' : ($data['refunded'] ? 'RECEIPT - REFUNDED' : 'PAID RECEIPT'), 9, 'B');
         if ($data['sandbox']) {
             $centre('SANDBOX - not a real sale', 8);
         }
+        $centre(Billing::ORDER_TYPES[$data['order_type']].($data['delivery_channel'] ? ' - '.Billing::DELIVERY_CHANNELS[$data['delivery_channel']] : ''), 8);
         $centre('Bill #'.$data['bill']->id.($data['table'] ? ' - Table '.$data['table'] : '').' - '.$data['bill']->created_at, 8);
         foreach ($data['orders'] as $order) {
             $centre('Order #'.$order->day_number.($order->collection_token ? ' - Token '.$order->collection_token : ''), 8, 'B');
@@ -132,6 +145,9 @@ final class Receipt
             if ($key === 'subtotal' || $data['totals'][$key.'_minor'] > 0) {
                 $pair($label, ($key === 'discount' ? '-' : '').Money::display($data['totals'][$key.'_minor']));
             }
+        }
+        if ($data['totals']['rounding_minor'] !== 0) {
+            $pair('Rounding', ($data['totals']['rounding_minor'] < 0 ? '-' : '').Money::display(abs($data['totals']['rounding_minor'])));
         }
         $pair('TOTAL', Money::display($data['totals']['total_minor']), 'B');
         foreach (['vat_incl' => 'VAT', 'sd_incl' => 'SD', 'service_incl' => 'Service charge'] as $key => $label) {

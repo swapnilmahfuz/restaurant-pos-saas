@@ -5,7 +5,7 @@
     <form method="GET" class="filters">
         <label>From <input type="date" name="from" value="{{ $from }}" required></label>
         <label>To <input type="date" name="to" value="{{ $to }}" required></label>
-        @if ($counter->staff->role === 'owner')<label class="option"><input type="checkbox" name="all" value="1" @checked($all)> All my branches</label>@endif
+        @if ($all)<input type="hidden" name="all" value="1">@endif
         <button type="submit">Set period</button>
     </form>
     <ul>

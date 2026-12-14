@@ -152,6 +152,7 @@ class SandboxController
 
         if ($type !== 'production') {
             $branch = $restaurant->branches()->create(['name' => 'Sample Branch']);
+            $branch->forceFill(['round_to_taka' => true])->save();
             $staff->branches()->attach($branch, ['restaurant_id' => $restaurant->id]);
             if ($actor) {
                 CommercialAudit::record('branch.approved', $actor, $restaurant, $branch, ['source' => 'trial']);

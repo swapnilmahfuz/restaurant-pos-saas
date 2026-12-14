@@ -65,11 +65,12 @@ class ReportsTest extends TestCase
         $this->postJson($this->pos($branch).'/requests', ['action' => 'void', 'key' => (string) Str::uuid(), 'bill_id' => $unpaid[1], 'reason' => 'x'])->assertOk();
 
         $page = $this->get($this->reports($branch))->assertOk();
-        $page->assertSee('Gross total sales')->assertSee('35.00')->assertSee('Net sales')->assertSee('10.00');   // gross 35.00, refunds 25.00, net 10.00
+        $page->assertSee('Settled gross sales')->assertSee('35.00')->assertSee('Net sales (after refunds)')->assertSee('10.00');   // gross 35.00, refunds 25.00, net 10.00
         $summary = (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->summary('2026-12-17', '2026-12-17');
         $this->assertSame(3500, $summary['gross']);
         $this->assertSame(2500, $summary['refunds']);
         $this->assertSame(1000, $summary['net']);
+        $this->assertSame(3750, $summary['subtotal']);   // before the 2.50 discount, with no taxes configured
         $this->assertSame(250, $summary['discount']);
         $this->assertSame(2, $summary['orders']);
         $this->assertSame(3, $summary['items']);
@@ -244,6 +245,8 @@ class ReportsTest extends TestCase
         $this->as($owner)->get('/staff')->assertRedirect($this->reports($branch));
         $this->get('/staff?workspace=1')->assertOk();
         $this->get($this->reports($branch).'/cash')->assertOk();
+        // the branch switcher sits beside Sign out even with one branch; there is no "all my branches" tick
+        $this->get($this->reports($branch).'?range=today')->assertOk()->assertSee('branch-menu', false)->assertSee('Switch branch')->assertDontSee('All my branches')->assertDontSee('Combined view');
 
         DB::table('branch_entitlements')->where('branch_id', $branch->id)->where('erp_module_id', $this->module('reports'))->update(['is_enabled' => false]);
         $this->as($owner)->get($this->reports($branch))->assertForbidden();

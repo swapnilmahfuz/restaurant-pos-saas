@@ -12,8 +12,21 @@ let pending = null;
 let busy = false;
 let billChanged = false;
 
+const payModal = document.querySelector('#pay-modal');
+const payFeedback = document.querySelector('#pay-feedback');
+
 function notice(text) {
     feedback.textContent = text;
+    if (payFeedback) payFeedback.textContent = text;
+}
+
+function openPay() {
+    payModal?.classList.add('open');
+    payModal?.querySelector('.tile.on, .pay-confirm')?.focus();
+}
+
+function closePay() {
+    payModal?.classList.remove('open');
 }
 
 function controls() {
@@ -33,6 +46,7 @@ function accepted(response) {
     billChanged = !cart;
     result.href = url.href;
     result.hidden = false;
+    closePay();
     notice(cart ? 'Order confirmed by the server.' : 'Change confirmed by the server. Open the updated bill to continue.');
     if (cart) {
         lines.length = 0;
@@ -131,15 +145,51 @@ function showChange(root, total) {
     const output = root.querySelector('.pay-change');
     if (!output) return;
     output.textContent = '';
+    let change = 0;
     for (const row of root.querySelectorAll('.pay-row')) {
         const method = row.querySelector('[data-field=method]').value;
         const tendered = minor(row.querySelector('[data-field=tendered]').value.trim());
         const amount = minor(row.querySelector('[data-field=amount]').value.trim() || total || '');
-        if (method === 'cash' && tendered > amount) output.textContent = 'Change to give back: ' + format(tendered - amount);
+        if (method === 'cash' && tendered > amount) {
+            change = tendered - amount;
+            output.textContent = 'Change to give back: ' + format(change);
+        }
     }
+    const big = root.querySelector('.pay-change-big');
+    if (big) big.textContent = format(change);
+    const shown = root.querySelector('.pay-total-out');
+    if (shown && total) shown.textContent = total;
 }
 
+document.addEventListener('click', event => {
+    const tile = event.target.closest('.pay-tiles .tile');
+    const note = event.target.closest('.pay-notes [data-note]');
+    if (!tile && !note) return;
+    const root = (tile ?? note).closest('form');
+    const first = root.querySelector('.pay-row');
+    const method = first.querySelector('[data-field=method]');
+    if (note) {
+        method.value = 'cash';
+        first.querySelector('[data-field=tendered]').value = note.dataset.note;
+    } else {
+        method.value = tile.dataset.method;
+    }
+    root.querySelectorAll('.pay-tiles .tile').forEach(item => item.classList.toggle('on', item.dataset.method === method.value));
+    method.dispatchEvent(new Event('input', {bubbles: true}));
+});
+
+document.addEventListener('click', event => {
+    if (event.target.closest('#pay-modal .modal-close, #pay-modal .modal-backdrop')) {
+        event.preventDefault();
+        closePay();
+    }
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closePay();
+});
+
 for (const form of operations) {
+    showChange(form, form.dataset.amount);
     form.addEventListener('input', () => showChange(form, form.dataset.amount));
     form.addEventListener('submit', event => {
         event.preventDefault();
@@ -169,13 +219,15 @@ const lines = [];
 let menuPage = 1;
 let searchTimer;
 let menuRequest;
-const moneyKeys = ['discount', 'vat', 'sd', 'service'];
+const moneyKeys = ['discount', 'discount_percent', 'vat', 'sd', 'service'];
 let quote = null;
 let quoteTimer;
 let quoteRun = 0;
 
 function format(minor) {
-    return Math.floor(minor / 100) + '.' + String(minor % 100).padStart(2, '0');
+    const sign = minor < 0 ? '-' : '';
+    const value = Math.abs(minor);
+    return sign + Math.floor(value / 100) + '.' + String(value % 100).padStart(2, '0');
 }
 
 function minor(value) {
@@ -201,19 +253,32 @@ function requirePaymentReview() {
 
 function renderTotals() {
     const totals = calculate();
-    document.querySelector('#cart-total').value = totals.valid ? format(totals.total) : (lines.length ? '…' : '0.00');
+    const text = totals.valid ? format(totals.total) : (lines.length ? '…' : '0.00');
+    document.querySelector('#cart-total').value = text;
+    const payOpen = document.querySelector('#pay-open-total');
+    if (payOpen) payOpen.value = text;
     const breakdown = document.querySelector('#cart-breakdown');
+    breakdown.replaceChildren();
     if (!totals.valid) {
-        breakdown.textContent = lines.length ? 'The server is working out taxes and the total…' : '';
+        if (lines.length) breakdown.textContent = 'The server is working out taxes and the total…';
         return;
     }
     const q = totals.quote;
-    const parts = ['Subtotal ' + format(q.subtotal_minor), 'Discount ' + format(q.discount_minor)];
+    const rows = [['Subtotal', q.subtotal_minor], ['Discount', q.discount_minor]];
+    if (q.rounding_minor) rows.push(['Rounding', q.rounding_minor]);
     for (const [label, key] of [['VAT', 'vat'], ['SD', 'sd'], ['Service charge', 'service']]) {
-        if (q[key + '_minor']) parts.push(label + ' ' + format(q[key + '_minor']));
-        if (q[key + '_incl_minor']) parts.push(label + ' ' + format(q[key + '_incl_minor']) + ' (already in price)');
+        if (q[key + '_minor']) rows.push([label, q[key + '_minor']]);
+        if (q[key + '_incl_minor']) rows.push([label + ' (already in price)', q[key + '_incl_minor']]);
     }
-    breakdown.textContent = parts.join(' · ');
+    for (const [label, amount] of rows) {
+        const row = document.createElement('div');
+        const name = document.createElement('span');
+        const value = document.createElement('span');
+        name.textContent = label;
+        value.textContent = format(amount);
+        row.append(name, value);
+        breakdown.append(row);
+    }
     showChange(cart, format(totals.total));
 }
 
@@ -262,43 +327,68 @@ function renderCart() {
     display.replaceChildren();
     if (!lines.length) {
         const empty = document.createElement('p');
-        empty.textContent = 'Your cart is empty.';
+        empty.className = 'empty';
+        empty.textContent = 'Tap a food item to add it.';
         display.append(empty);
     }
     for (const line of lines) {
         const row = document.createElement('div');
         row.className = 'cart-row';
         const title = document.createElement('strong');
-        title.textContent = line.name + ' · ' + format(line.unit_price_minor);
-        const remove = button('Remove', () => {
+        title.textContent = line.name;
+        const unit = document.createElement('small');
+        unit.textContent = format(line.unit_price_minor) + ' each';
+        const name = document.createElement('span');
+        name.className = 'cart-name';
+        name.append(title, unit);
+        const stepper = document.createElement('span');
+        stepper.className = 'stepper';
+        const count = document.createElement('output');
+        count.textContent = line.quantity;
+        const change = delta => {
+            const next = line.quantity + delta;
+            if (next < 1) {
+                lines.splice(lines.indexOf(line), 1);
+                requirePaymentReview();
+                renderCart();
+                return;
+            }
+            if (next > 99) return;
+            line.quantity = next;
+            count.textContent = next;
+            total.textContent = format(line.unit_price_minor * next);
+            requirePaymentReview();
+            refreshQuote();
+        };
+        const minus = button('−', () => change(-1));
+        minus.setAttribute('aria-label', 'One less ' + line.name);
+        const plus = button('+', () => change(1));
+        plus.setAttribute('aria-label', 'One more ' + line.name);
+        stepper.append(minus, count, plus);
+        const total = document.createElement('span');
+        total.className = 'cart-total';
+        total.textContent = format(line.unit_price_minor * line.quantity);
+        const remove = button('✕', () => {
             lines.splice(lines.indexOf(line), 1);
             requirePaymentReview();
             renderCart();
         });
+        remove.className = 'remove';
         remove.setAttribute('aria-label', 'Remove ' + line.name);
-        const quantityLabel = document.createElement('label');
-        quantityLabel.textContent = 'Quantity';
-        const quantity = document.createElement('input');
-        quantity.type = 'number';
-        quantity.min = '1';
-        quantity.max = '99';
-        quantity.required = true;
-        quantity.value = line.quantity;
-        quantity.addEventListener('input', () => {
-            line.quantity = quantity.valueAsNumber;
-            requirePaymentReview();
-            refreshQuote();
-        });
-        quantityLabel.append(quantity);
-        const noteLabel = document.createElement('label');
-        noteLabel.className = 'cart-note';
-        noteLabel.textContent = 'Item note';
+        const noteBox = document.createElement('details');
+        noteBox.className = 'cart-note';
+        const noteSummary = document.createElement('summary');
+        noteSummary.textContent = line.note ? 'Note: ' + line.note : 'Add a note';
         const note = document.createElement('input');
         note.maxLength = 250;
         note.value = line.note;
-        note.addEventListener('input', () => { line.note = note.value; });
-        noteLabel.append(note);
-        row.append(title, remove, quantityLabel, noteLabel);
+        note.setAttribute('aria-label', 'Item note for ' + line.name);
+        note.addEventListener('input', () => {
+            line.note = note.value;
+            noteSummary.textContent = line.note ? 'Note: ' + line.note : 'Add a note';
+        });
+        noteBox.append(noteSummary, note);
+        row.append(name, stepper, total, remove, noteBox);
         display.append(row);
     }
     refreshQuote();
@@ -339,12 +429,41 @@ async function refreshMenu(page = menuPage) {
         const selection = category.value;
         category.replaceChildren(new Option('All categories', ''), ...categories.map(item => new Option(item.name, String(item.id))));
         category.value = categories.some(item => String(item.id) === selection) ? selection : '';
+        const strip = document.querySelector('#pos-categories');
+        strip.replaceChildren(...[{id: '', name: 'All menu'}, ...categories].map(item => {
+            const chip = button(item.name, () => {
+                category.value = String(item.id);
+                refreshMenu(1);
+            });
+            chip.classList.toggle('on', String(item.id) === category.value);
+            return chip;
+        }));
         const grid = document.querySelector('#pos-products');
         if (products.length) {
             grid.replaceChildren(...products.map(product => {
-                const select = button(product.name + ' · ' + format(Number(product.price_minor)), () => addProduct(product));
-                if (product.description) select.title = product.description;
-                return select;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'product-card';
+                const art = document.createElement('span');
+                art.className = 'pc-art tint-' + (Number(product.category_id) % 6);
+                if (product.photo) {
+                    const picture = document.createElement('img');
+                    picture.src = product.photo;
+                    picture.alt = '';
+                    picture.loading = 'lazy';
+                    art.append(picture);
+                } else {
+                    art.textContent = String(product.name).trim().charAt(0).toUpperCase();
+                }
+                const name = document.createElement('span');
+                name.className = 'pc-name';
+                name.textContent = product.name;
+                const price = document.createElement('small');
+                price.textContent = 'BDT ' + format(Number(product.price_minor));
+                card.append(art, name, price);
+                if (product.description) card.title = product.description;
+                card.addEventListener('click', () => addProduct(product));
+                return card;
             }));
         } else {
             const none = document.createElement('p');
@@ -376,7 +495,27 @@ if (cart) {
             cart.elements.search.focus();
         }
     });
+    document.querySelector('#pay-open')?.addEventListener('click', event => {
+        event.preventDefault();
+        if (!lines.length) {
+            notice('Add a food item before taking payment.');
+            return;
+        }
+        if (!calculate().valid) {
+            notice('The server is still working out the total. Wait a moment, then press Pay again.');
+            return;
+        }
+        openPay();
+    });
     cart.elements.category.addEventListener('change', () => refreshMenu(1));
+    for (const radio of cart.querySelectorAll('[name=order_type]')) {
+        radio.addEventListener('change', () => {
+            const type = cart.querySelector('[name=order_type]:checked').value;
+            const pick = document.querySelector('#table-pick');
+            if (pick) pick.hidden = type !== 'dine_in';
+            document.querySelector('#delivery-fields').hidden = type !== 'delivery';
+        });
+    }
     document.querySelector('#products-previous').addEventListener('click', () => refreshMenu(menuPage - 1));
     document.querySelector('#products-next').addEventListener('click', () => refreshMenu(menuPage + 1));
     document.querySelector('#products-refresh').addEventListener('click', () => refreshMenu(1));
@@ -400,8 +539,12 @@ if (cart) {
             return;
         }
         const data = new FormData(cart);
+        const type = data.get('order_type');
         submit({
             action: 'order', mode: cart.dataset.mode,
+            ...(type ? {order_type: type} : {}),
+            ...(type === 'dine_in' && data.get('table_id') ? {table_id: Number(data.get('table_id'))} : {}),
+            ...(type === 'delivery' ? {delivery_channel: data.get('delivery_channel'), delivery_phone: data.get('delivery_phone'), delivery_address: data.get('delivery_address')} : {}),
             bill_id: cart.dataset.visit ? Number(cart.dataset.visit) : null,
             ...(cart.dataset.tableVisit ? {table_visit_id: Number(cart.dataset.tableVisit)} : {}),
             ...(cart.dataset.guestRequest ? {guest_request_id: Number(cart.dataset.guestRequest)} : {}),

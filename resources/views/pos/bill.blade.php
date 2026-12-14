@@ -54,6 +54,9 @@
                     <dt>{{ $label }} already in the prices</dt><dd>{{ $format($totals[$key.'_minor']) }}</dd>
                 @endif
             @endforeach
+            @if ($totals['rounding_minor'] !== 0)
+                <dt>Rounding</dt><dd>{{ $totals['rounding_minor'] < 0 ? '-' : '' }}{{ $format(abs($totals['rounding_minor'])) }}</dd>
+            @endif
             <dt>Total</dt><dd>{{ $format($bill->settled_total_minor ?? $totals['total_minor']) }}</dd>
             @if ($advanceApplied > 0)
                 <dt>Reservation advance applied</dt><dd>{{ $format($advanceApplied) }}</dd>

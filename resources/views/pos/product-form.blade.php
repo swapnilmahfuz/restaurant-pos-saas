@@ -1,10 +1,9 @@
-<form method="POST" action="{{ route('staff.pos.products', $counter->branch) }}">
+<form method="POST" action="{{ route('staff.pos.products', $counter->branch) }}" class="item-form" enctype="multipart/form-data">
     @csrf
     @if ($product)
         <input type="hidden" name="id" value="{{ $product->id }}">
     @endif
-    <label>Product name <input name="name" value="{{ $product?->name }}" required maxlength="120"></label>
-    <label>Description <textarea name="description" maxlength="500">{{ $product?->description }}</textarea></label>
+    <label>Food item name <input name="name" value="{{ $product?->name }}" required maxlength="120"></label>
     <label>Category
         <select name="category_id" required>
             @foreach ($categories as $category)
@@ -12,22 +11,35 @@
             @endforeach
         </select>
     </label>
-    <label>Base selling price <input name="price" inputmode="decimal" value="{{ $product ? $format($product->price_minor) : '' }}" required maxlength="12"></label>
-    @if ($counter->staff->role === 'owner' && ($rates ?? collect())->isNotEmpty())
-        <fieldset>
-            <legend>Taxes on this item</legend>
-            @php($picked = collect($productTaxes[$product?->id] ?? [])->keyBy('tax_rate_id'))
-            @foreach ($rates->where('is_active', true) as $rate)
-                <label>{{ $rate->name }} ({{ \App\Domain\Pos\Tax::KINDS[$rate->kind] }} {{ rtrim(rtrim(number_format($rate->rate_bp / 100, 2), '0'), '.') }}%)
-                    <select name="taxes[{{ $rate->id }}]">
-                        <option value="">Not charged</option>
-                        <option value="excl" @selected($picked->has($rate->id) && ! $picked[$rate->id]->inclusive)>Added on top of the price</option>
-                        <option value="incl" @selected($picked->has($rate->id) && $picked[$rate->id]->inclusive)>Already inside the price</option>
-                    </select>
-                </label>
+    <label>Selling price <input name="price" inputmode="decimal" value="{{ $product ? $format($product->price_minor) : '' }}" placeholder="0.00" required maxlength="12"></label>
+    <label>Description (optional) <textarea name="description" maxlength="500">{{ $product?->description }}</textarea></label>
+    <label>Photo (optional, JPG, PNG or WebP up to 3 MB) <input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
+    @if ($product?->photo_path)
+        <p><img class="item-photo" src="{{ route('staff.pos.photo', [$counter->branch, $product->id]) }}" alt="{{ $product->name }}" width="64" height="64"></p>
+        <label class="option"><input type="checkbox" name="remove_photo" value="1"> Remove the photo</label>
+    @endif
+    @if ($counter->staff->role === 'owner')
+        @php($profile = $taxProfiles[$product?->id] ?? [])
+        <fieldset class="charges">
+            <legend>Taxes and charges</legend>
+            <p><small>Type the percentage and choose how it is charged. “Added on top” adds it to the price. “Already in the price” means the price you typed already includes it. Leave 0% for none.</small></p>
+            @foreach (['vat' => 'VAT', 'sd' => 'SD', 'service' => 'Service / other'] as $kind => $label)
+                @php($set = $profile[$kind] ?? null)
+                <div class="charge-row">
+                    <label>{{ $label }} %
+                        <input name="{{ $kind }}_rate" inputmode="decimal" maxlength="5" value="{{ $set ? rtrim(rtrim(number_format($set['bp'] / 100, 2, '.', ''), '0'), '.') : '0' }}">
+                    </label>
+                    <label>How
+                        <select name="{{ $kind }}_mode">
+                            <option value="excl" @selected(! $set || ! $set['incl'])>Added on top of the price</option>
+                            <option value="incl" @selected($set && $set['incl'])>Already in the price</option>
+                            <option value="none">Not applicable</option>
+                        </select>
+                    </label>
+                </div>
             @endforeach
         </fieldset>
     @endif
-    <label class="option"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($product?->active ?? true)> Active product</label>
-    <button>{{ $product ? 'Save product' : 'Add product' }}</button>
+    <label class="option"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($product?->active ?? true)> Active (shown on the menu)</label>
+    <button>{{ $product ? 'Save food item' : 'Add food item' }}</button>
 </form>

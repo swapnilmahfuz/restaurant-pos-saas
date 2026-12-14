@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Domain\Pos\Counter;
 use App\Domain\Receipts\Receipt;
 use App\Domain\Tables\Qr;
+use App\Support\Images;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ReceiptController
@@ -28,6 +30,13 @@ class ReceiptController
         $width = $request->validate(['width' => ['sometimes', 'in:58,80']])['width'] ?? $counter->branch->receipt_width;
 
         return view('receipts.print', ['data' => Receipt::build($counter->staff->restaurant_id, $counter->branch->id, $bill), 'width' => (int) $width, 'counter' => $counter]);
+    }
+
+    public function logo(Request $request, string $branch)
+    {
+        $counter = $this->counter($request, $branch);
+
+        return Images::response(DB::table('restaurants')->where('id', $counter->staff->restaurant_id)->value('logo_path'));
     }
 
     public function link(Request $request, string $branch, string $bill): RedirectResponse
@@ -65,6 +74,14 @@ class ReceiptController
         }
 
         return view('receipts.show', ['data' => $data, 'token' => $token]);
+    }
+
+    public function publicLogo(string $token)
+    {
+        $data = Receipt::resolve($token);
+        abort_unless($data && $data['logo'], 404);
+
+        return Images::response($data['logo']);
     }
 
     public function download(string $token): Response

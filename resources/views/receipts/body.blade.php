@@ -1,6 +1,8 @@
 @php($money = \App\Domain\Pos\Money::display(...))
+@if ($data['logo'] && isset($logoUrl))<p class="receipt-logo"><img src="{{ $logoUrl }}" alt="{{ $data['restaurant'] }} logo"></p>@endif
 <h2>{{ $data['restaurant'] }}</h2>
 <h3>{{ $data['branch'] }}</h3>
+@if ($data['header'])<p>{{ $data['header'] }}</p>@endif
 <h3>
     @if ($data['kind'] === 'slip') PAYMENT SLIP — NOT A RECEIPT (UNPAID)
     @elseif ($data['refunded']) RECEIPT — REFUNDED
@@ -9,6 +11,7 @@
 @if ($data['sandbox'])<p>SANDBOX — not a real sale</p>@endif
 <p>Bill #{{ $data['bill']->id }} @if ($data['table']) · Table {{ $data['table'] }} @endif</p>
 <p>{{ \Illuminate\Support\Carbon::parse($data['bill']->created_at)->timezone('Asia/Dhaka')->format('d M Y H:i') }}</p>
+<p>{{ \App\Domain\Pos\Billing::ORDER_TYPES[$data['order_type']] }}@if ($data['delivery_channel']) · {{ \App\Domain\Pos\Billing::DELIVERY_CHANNELS[$data['delivery_channel']] }}@endif</p>
 <hr>
 @foreach ($data['orders'] as $order)
     <p><strong>Order #{{ $order->day_number }}@if ($order->collection_token) · Token {{ $order->collection_token }}@endif</strong></p>
@@ -23,6 +26,9 @@
         <div class="row"><span>{{ $label }}</span><span>{{ $key === 'discount' ? '-' : '' }}{{ $money($data['totals'][$key.'_minor']) }}</span></div>
     @endif
 @endforeach
+@if ($data['totals']['rounding_minor'] !== 0)
+    <div class="row"><span>Rounding</span><span>{{ $data['totals']['rounding_minor'] < 0 ? '-' : '' }}{{ $money(abs($data['totals']['rounding_minor'])) }}</span></div>
+@endif
 <div class="row"><strong>TOTAL</strong><strong>{{ $money($data['totals']['total_minor']) }}</strong></div>
 @foreach (['vat_incl' => 'VAT', 'sd_incl' => 'SD', 'service_incl' => 'Service charge'] as $key => $label)
     @if ($data['totals'][$key.'_minor'] > 0)

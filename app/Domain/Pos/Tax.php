@@ -154,4 +154,24 @@ final class Tax
             DB::table('product_taxes')->insert(['restaurant_id' => $restaurant, 'product_id' => $product, 'tax_rate_id' => $rate, 'inclusive' => $inclusive]);
         }
     }
+
+    /**
+     * The rate row for "this kind at this percentage", created on first use so an owner only types a percentage on the food item.
+     * Reuses an active rate of the same kind and size; otherwise adds one named like "VAT 5%".
+     */
+    public static function rateFor(int $restaurant, string $kind, int $bp): int
+    {
+        $found = DB::table('tax_rates')->where('restaurant_id', $restaurant)->where('kind', $kind)->where('rate_bp', $bp)->where('is_active', true)->orderBy('id')->value('id');
+        if ($found) {
+            return (int) $found;
+        }
+        $pct = rtrim(rtrim(number_format($bp / 100, 2, '.', ''), '0'), '.');
+        $name = self::KINDS[$kind].' '.$pct.'%';
+        $n = 1;
+        while (DB::table('tax_rates')->where('restaurant_id', $restaurant)->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->exists()) {
+            $name = self::KINDS[$kind].' '.$pct.'% ('.++$n.')';
+        }
+
+        return (int) DB::table('tax_rates')->insertGetId(['restaurant_id' => $restaurant, 'name' => $name, 'kind' => $kind, 'rate_bp' => $bp, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    }
 }

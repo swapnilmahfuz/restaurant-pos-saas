@@ -12,6 +12,7 @@ use App\Domain\Pos\Tax;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use App\Support\Device;
+use App\Support\Images;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,8 +69,12 @@ class CounterController
             $prefill = array_map(fn ($line) => ['product_id' => $line['product_id'], 'name' => $names[$line['product_id']], 'unit_price_minor' => $line['unit_price_minor'], 'quantity' => $line['quantity'], 'note' => $line['note'] ?? ''], Floor::currentLines($counter, $guest->id));
         }
 
+        $tables = ! $visit && ! $tableVisit && ! isset($guest) && $counter->staff->role !== 'waiter' && Floor::hasModule($counter)
+            ? $counter->rows('dining_tables')->where('is_active', true)->orderBy('code')->get(['id', 'code', 'capacity'])->all() : [];
+        $busy = $tables ? ($counter->branch->pos_billing_mode === 'pay_later' ? $counter->rows('table_visits')->where('status', 'open')->pluck('table_id')->all() : []) : [];
+
         return view('pos.counter', [
-            'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
+            'tables' => $tables, 'busyTables' => $busy, 'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
             'capture' => Customers::canCapture($counter), 'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
         ]);
     }
@@ -87,7 +92,18 @@ class CounterController
         $menu->when($input['category'] ?? null, fn ($query, $category) => $query->where('p.category_id', $category));
         $products = $menu->orderBy('p.name')->orderBy('p.id')->simplePaginate(60);
 
-        return response()->json(['categories' => $categories, 'products' => $products->items(), 'more' => $products->hasMorePages()]);
+        $pictures = DB::table('menu_products')->where('restaurant_id', $counter->staff->restaurant_id)->whereNotNull('photo_path')
+            ->whereIn('id', array_map(fn ($product) => $product->id, $products->items()))->pluck('id')->flip();
+        $items = array_map(fn ($product) => (array) $product + ['photo' => isset($pictures[$product->id]) ? route('staff.pos.photo', [$branch, $product->id]) : null], $products->items());
+
+        return response()->json(['categories' => $categories, 'products' => $items, 'more' => $products->hasMorePages()]);
+    }
+
+    public function photo(Request $request, string $branch, string $product)
+    {
+        $counter = $this->counter($request, $branch);
+
+        return Images::response(DB::table('menu_products')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $product)->value('photo_path'));
     }
 
     /** Orders the kitchen marked ready and nobody has served yet (waiters see only their own tables). */
@@ -183,7 +199,11 @@ class CounterController
                 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
                 'lines.*.unit_price_minor' => ['required', 'integer', 'min:0', 'max:'.Money::MAX_MINOR],
                 'lines.*.note' => ['nullable', 'string', 'max:250'],
-                'discount' => $money, 'vat' => $money, 'sd' => $money, 'service' => $money,
+                'discount' => $money, 'discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],
+                'vat' => $money, 'sd' => $money, 'service' => $money,
+                'order_type' => ['nullable', Rule::in(array_keys(Billing::ORDER_TYPES))], 'table_id' => ['nullable', 'integer', 'min:1'],
+                'delivery_channel' => ['nullable', Rule::in(array_keys(Billing::DELIVERY_CHANNELS))],
+                'delivery_phone' => ['nullable', 'string', 'max:25'], 'delivery_address' => ['nullable', 'string', 'max:250'],
                 'expected_total' => ['required', 'string', Money::INPUT],
             ];
         } else {
@@ -221,7 +241,7 @@ class CounterController
         }
 
         $validated = $request->validate($rules);
-        foreach (['table_visit_id', 'guest_request_id', 'bill_id'] as $optional) {
+        foreach (['table_visit_id', 'guest_request_id', 'bill_id', 'table_id', 'order_type', 'delivery_channel', 'delivery_phone', 'delivery_address', 'discount_percent'] as $optional) {
             if (array_key_exists($optional, $validated) && $validated[$optional] === null) {
                 unset($validated[$optional]);   // absent and null mean the same thing; keep the idempotency fingerprint stable
             }
@@ -238,11 +258,12 @@ class CounterController
         $input = $request->validate([
             'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity'],
             'lines.*.product_id' => ['required', 'integer', 'min:1'], 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
-            'discount' => $money, 'vat' => $money, 'sd' => $money, 'service' => $money,
+            'discount' => $money, 'discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'], 'vat' => $money, 'sd' => $money, 'service' => $money,
         ]);
         [, $amounts, $included] = $billing->pricing($counter, $input['lines'], $input, false);
+        [$total, $rounding] = $billing->rounded($counter, array_sum($amounts) - 2 * $amounts['discount_minor']);
 
-        return response()->json($amounts + $included + ['total_minor' => array_sum($amounts) - 2 * $amounts['discount_minor'], 'automatic' => Tax::configured($counter->staff->restaurant_id)]);
+        return response()->json($amounts + $included + ['rounding_minor' => $rounding, 'total_minor' => $total, 'automatic' => Tax::configured($counter->staff->restaurant_id)]);
     }
 
     private function result(string $branch, int $bill): JsonResponse
