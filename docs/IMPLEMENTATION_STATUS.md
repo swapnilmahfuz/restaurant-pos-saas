@@ -217,3 +217,13 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 ## Sales dashboard charts and summary Excel
 - Sales dashboard adds ranked top-selling items, a payment-method donut and a daily sales trend (inline SVG, no scripts). New `Sales::paymentMix` counts money taken per method for bills settled in the period, refunds not netted.
 - New Excel type `summary` (sheets: Summary, Daily sales, Payment methods, Items sold) for the chosen dates or a whole month (`?month=YYYY-MM`). Owner chose summary plus item-wise only; a per-order sheet is available in the existing Orders export.
+- Stylesheet and script links carry a file-modified version (`?v=`) so browsers and host caches pick up a new release at once.
+
+## Workspace navigation (locked demo)
+- Sidebar order: Workspace (Dashboard, New sale, Active orders, Order history, Expenses, Cash checking, Reports), Setup & control (Menu management, Printing and settings, Users and access, My password), Modules (collapsible "All modules" holding the rest). Each tab uses a line icon; no letter chips. Tabs show only when the member's role, permission and module licences allow the page.
+- The top bar has a branch switcher beside Sign out: active branches of the member only, plus a Combined view for owners with more than one branch (reports `?all=1`, existing owner-only rule). Pages with extra route parameters fall back to the branch overview when switching.
+- Next (not built yet): edit pop-ups and delete-for-good for expenses and menu items, then the page-by-page restyle (cards, stat chips, POS grid).
+- Expenses and Menu management now open Edit in a pop-up (CSS `:target`, no scripts) and have Delete with a confirm pop-up under the delete rules in DECISION_LOG (a sold menu item is hidden, not erased, so old bills and reports keep its name as a deleted item). Menu products are a table with an Available/Unavailable pill.
+- Staff sign-in is two steps: find the company by restaurant email, then staff email and password.
+- Public landing page at `/`, demo call-back form, central "Demo requests" list, and a Super Admin switch for the public client list.
+- Landing page call-now number editable by Super Admin in Settings.

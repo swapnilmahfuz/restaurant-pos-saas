@@ -18,7 +18,7 @@ final class Menu
         return DB::table('menu_products as p')
             ->join('menu_categories as c', fn ($join) => $join->on('c.restaurant_id', '=', 'p.restaurant_id')->on('c.id', '=', 'p.category_id'))
             ->join('branch_products as b', fn ($join) => $join->on('b.restaurant_id', '=', 'p.restaurant_id')->on('b.product_id', '=', 'p.id'))
-            ->where('p.restaurant_id', $restaurant)
+            ->where('p.restaurant_id', $restaurant)->whereNull('p.deleted_at')
             ->where('b.branch_id', $branch)
             ->where('b.available', true)->where('p.active', true)->where('c.active', true)
             ->select('p.id', 'p.name', 'p.description', 'p.category_id', 'c.name as category')

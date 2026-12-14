@@ -66,7 +66,7 @@ final class Recipes
             throw ValidationException::withMessages(['name' => 'A recipe with this name already exists.']);
         }
         if ($input['kind'] === 'dish') {
-            $product = DB::table('menu_products')->where('restaurant_id', $restaurant)->where('id', $input['product_id'] ?? 0)->first();
+            $product = DB::table('menu_products')->where('restaurant_id', $restaurant)->whereNull('deleted_at')->where('id', $input['product_id'] ?? 0)->first();
             if (! $product) {
                 throw ValidationException::withMessages(['product_id' => 'Choose a menu item.']);
             }

@@ -8,6 +8,7 @@ use App\Http\Controllers\GuestController;
 use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PayrollController;
@@ -29,7 +30,10 @@ foreach (['restaurant', 'branch', 'staff', 'member'] as $parameter) {
     Route::pattern($parameter, '[1-9][0-9]{0,17}');
 }
 
-Route::redirect('/', '/staff');
+Route::get('/', [LandingController::class, 'welcome'])->name('landing');
+Route::view('demo-request', 'auth.demo-request')->name('demo.request');
+Route::post('demo-request', [LandingController::class, 'requestDemo'])->middleware('throttle:demo-request');
+Route::view('demo-request/received', 'auth.demo-received')->name('demo.received');
 Route::view('register', 'auth.register')->name('registration.form');
 Route::view('register/received', 'auth.registration-received')->name('registration.received');
 Route::post('register', [OnboardingController::class, 'register'])->middleware('throttle:registration');
@@ -49,7 +53,9 @@ Route::post('logout', [SessionController::class, 'logout'])->name('logout');
 Route::post('hooks/{publicId}', [IntegrationsController::class, 'receive'])->where('publicId', '[a-z0-9]{32}')->middleware('throttle:120,1')->name('hooks.receive');
 
 Route::prefix('staff')->name('staff.')->group(function (): void {
-    Route::view('login', 'auth.login', ['central' => false])->name('login');
+    Route::get('login', [SessionController::class, 'staffForm'])->name('login');
+    Route::post('login/company', [SessionController::class, 'company'])->middleware('throttle:company-lookup')->name('login.company');
+    Route::post('login/change-company', [SessionController::class, 'forgetCompany'])->name('login.change');
     Route::post('login', [SessionController::class, 'staff'])->middleware('throttle:staff-login');
 
     Route::middleware(['auth:staff', AuthenticateSession::class, 'active:staff'])->group(function (): void {
@@ -79,6 +85,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
             Route::post('manage/categories', [PosManagementController::class, 'category'])->name('categories');
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
+            Route::post('manage/products/{product}/delete', [PosManagementController::class, 'deleteProduct'])->whereNumber('product')->name('products.delete');
             Route::post('manage/taxes', [PosManagementController::class, 'taxRate'])->name('taxes');
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
@@ -187,6 +194,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('expenses', [ReportsController::class, 'storeExpense'])->name('expenses.store');
             Route::post('expenses/{expense}/update', [ReportsController::class, 'updateExpense'])->whereNumber('expense')->name('expenses.update');
             Route::post('expenses/{expense}/void', [ReportsController::class, 'voidExpense'])->whereNumber('expense')->name('expenses.void');
+            Route::post('expenses/{expense}/delete', [ReportsController::class, 'deleteExpense'])->whereNumber('expense')->name('expenses.delete');
             Route::get('cash', [ReportsController::class, 'cash'])->name('cash');
             Route::post('cash', [ReportsController::class, 'saveCash'])->middleware('throttle:60,1')->name('cash.save');
             Route::post('cash/close', [ReportsController::class, 'closeCash'])->name('cash.close');
@@ -224,14 +232,17 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
 });
 
 Route::prefix('central')->name('central.')->group(function (): void {
-    Route::view('login', 'auth.login', ['central' => true])->name('login');
+    Route::view('login', 'auth.login', ['central' => true, 'company' => null])->name('login');
     Route::post('login', [SessionController::class, 'central'])->middleware('throttle:central-login');
 
     Route::middleware(['auth:central', 'active:central'])->scopeBindings()->group(function (): void {
         Route::get('/', [CentralWorkspaceController::class, 'index'])->name('home');
+        Route::get('demo-requests', [LandingController::class, 'index'])->name('demo-requests');
+        Route::patch('demo-requests/{demoRequest}', [LandingController::class, 'contacted'])->whereNumber('demoRequest')->name('demo-requests.contacted');
         Route::get('modules', [LicensingController::class, 'index'])->name('modules.index');
         Route::patch('modules/{module}', [LicensingController::class, 'platform'])->name('modules.update');
         Route::get('settings', [PlatformSettingsController::class, 'index'])->name('settings');
+        Route::put('settings-contact', [PlatformSettingsController::class, 'contact'])->name('settings.contact');
         Route::put('settings/{slot}', [PlatformSettingsController::class, 'update'])->name('settings.update');
         Route::get('trials/new', fn () => view('central.trial', ['modules' => ModuleCatalog::MODULES]))->name('trials.new');
         Route::post('trials', [SandboxController::class, 'trial'])->name('trials.store');
@@ -249,6 +260,7 @@ Route::prefix('central')->name('central.')->group(function (): void {
             Route::patch('branches/{branch}/licenses/{module}', [LicensingController::class, 'branch'])->name('branches.licenses');
             Route::patch('staff/{staff}/role', [CentralWorkspaceController::class, 'updateRole'])->name('staff.role');
             Route::patch('status', [CentralWorkspaceController::class, 'updateRestaurantStatus'])->name('status');
+            Route::patch('landing', [LandingController::class, 'showOnLanding'])->name('landing');
             Route::patch('connection-cap', [CentralWorkspaceController::class, 'updateConnectionCap'])->name('connection-cap');
             Route::post('branches', [CentralWorkspaceController::class, 'createBranch'])->name('branches.store');
             Route::patch('branches/{branch}/status', [CentralWorkspaceController::class, 'updateBranchStatus'])->name('branches.status');

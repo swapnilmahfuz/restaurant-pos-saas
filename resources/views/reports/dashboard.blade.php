@@ -36,7 +36,7 @@
                     <li>
                         <span class="rank-no">{{ $loop->iteration }}</span>
                         <span class="rank-body">
-                            <b>{{ $item['name'] }}</b>
+                            <b>{{ $item['name'] }}@if ($item['deleted']) <small>(deleted item)</small>@endif</b>
                             <svg viewBox="0 0 100 4" preserveAspectRatio="none" class="rank-bar" aria-hidden="true"><rect width="100" height="4" rx="2" fill="#edf2ee"/><rect width="{{ round(100 * $item['quantity'] / $topMax, 1) }}" height="4" rx="2" fill="#00704a"/></svg>
                         </span>
                         <span class="rank-val"><b>{{ $item['quantity'] }} sold</b><small>{{ $m($item['amount']) }}</small></span>

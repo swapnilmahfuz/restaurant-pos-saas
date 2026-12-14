@@ -29,40 +29,63 @@
         </section>
     @endif
     <table>
-        <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Paid</th><th>Unpaid</th><th>Status</th></tr></thead>
+        <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Paid</th><th>Unpaid</th><th>Status</th>@if ($counter->staff->role === 'owner')<th></th>@endif</tr></thead>
         <tbody>
             @forelse ($list as $expense)
+                @php($day = substr($expense->expense_date, 0, 10))
                 <tr>
-                    <td>{{ substr($expense->expense_date, 0, 10) }}</td><td>{{ $expense->category }}</td><td>{{ $expense->description }}@if ($expense->reference) ({{ $expense->reference }})@endif</td>
+                    <td>{{ $day }}</td><td>{{ $expense->category }}</td><td>{{ $expense->description }}@if ($expense->reference) ({{ $expense->reference }})@endif</td>
                     <td>{{ $m($expense->amount_minor) }}</td><td>{{ $m($expense->paid_minor) }}</td><td>{{ $m($expense->amount_minor - $expense->paid_minor) }}</td>
                     <td>{{ ucfirst($expense->status) }}@if ($expense->void_reason) — {{ $expense->void_reason }}@endif</td>
+                    @if ($counter->staff->role === 'owner')
+                        <td class="row-actions">
+                            @if ($expense->status === 'active')<a class="button small" href="#edit-{{ $expense->id }}">Edit</a>@endif
+                            @unless (in_array($day, $closedDays, true))<a class="button small danger" href="#delete-{{ $expense->id }}">Delete</a>@else<small>Day closed</small>@endunless
+                        </td>
+                    @endif
                 </tr>
-                @if ($counter->staff->role === 'owner' && $expense->status === 'active')
-                    <tr><td colspan="7">
-                        <details><summary>Edit or void (owner)</summary>
-                            <form method="POST" action="{{ route('staff.reports.expenses.update', [$counter->branch, $expense->id]) }}">
-                                @csrf
-                                <label>Date <input type="date" name="expense_date" value="{{ substr($expense->expense_date, 0, 10) }}" max="{{ $today }}" required></label>
-                                <label>Category <select name="category">@foreach ($categories as $category)<option @selected($category === $expense->category)>{{ $category }}</option>@endforeach</select></label>
-                                <label>Description <input name="description" value="{{ $expense->description }}" maxlength="200" required></label>
-                                <label>Amount <input name="amount" value="{{ $m($expense->amount_minor) }}" required></label>
-                                <label>Paid <input name="paid" value="{{ $m($expense->paid_minor) }}"></label>
-                                <label>Reference <input name="reference" value="{{ $expense->reference }}" maxlength="120"></label>
-                                <label>Reason for the change <input name="reason" maxlength="250" required></label>
-                                <button type="submit">Save change</button>
-                            </form>
-                            <form method="POST" action="{{ route('staff.reports.expenses.void', [$counter->branch, $expense->id]) }}">
-                                @csrf
-                                <label>Reason for voiding <input name="reason" maxlength="250" required></label>
-                                <button type="submit">Void expense</button>
-                            </form>
-                        </details>
-                    </td></tr>
-                @endif
             @empty
-                <tr><td colspan="7">No expenses in this period.</td></tr>
+                <tr><td colspan="8">No expenses in this period.</td></tr>
             @endforelse
         </tbody>
     </table>
+    @if ($counter->staff->role === 'owner')
+        @foreach ($list as $expense)
+            @php($day = substr($expense->expense_date, 0, 10))
+            @if ($expense->status === 'active')
+                <div class="modal" id="edit-{{ $expense->id }}">
+                    <a class="modal-backdrop" href="#" aria-label="Close"></a>
+                    <div class="modal-box" role="dialog" aria-label="Edit expense">
+                        <div class="modal-head"><h2>Edit expense</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
+                        <form method="POST" action="{{ route('staff.reports.expenses.update', [$counter->branch, $expense->id]) }}">
+                            @csrf
+                            <label>Date <input type="date" name="expense_date" value="{{ $day }}" max="{{ $today }}" required></label>
+                            <label>Category <select name="category">@foreach ($categories as $category)<option @selected($category === $expense->category)>{{ $category }}</option>@endforeach</select></label>
+                            <label>Description <input name="description" value="{{ $expense->description }}" maxlength="200" required></label>
+                            <label>Amount <input name="amount" value="{{ $m($expense->amount_minor) }}" inputmode="decimal" required></label>
+                            <label>Paid <input name="paid" value="{{ $m($expense->paid_minor) }}" inputmode="decimal"></label>
+                            <label>Reference <input name="reference" value="{{ $expense->reference }}" maxlength="120"></label>
+                            <label>Reason for the change <input name="reason" maxlength="250" required></label>
+                            @if (in_array($day, $closedDays, true))<p class="sandbox">This day is closed. The change is allowed, with a reason, and is kept in the audit trail.</p>@endif
+                            <div class="modal-actions"><a class="button" href="#">Cancel</a><button type="submit">Save changes</button></div>
+                        </form>
+                    </div>
+                </div>
+            @endif
+            @unless (in_array($day, $closedDays, true))
+                <div class="modal" id="delete-{{ $expense->id }}">
+                    <a class="modal-backdrop" href="#" aria-label="Close"></a>
+                    <div class="modal-box" role="dialog" aria-label="Delete expense">
+                        <div class="modal-head"><h2>Delete this expense?</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
+                        <p>“{{ $expense->description }}” ({{ $m($expense->amount_minor) }}) will be deleted for good. It cannot be brought back. Only a short note of who deleted it and when stays in the audit log.</p>
+                        <form method="POST" action="{{ route('staff.reports.expenses.delete', [$counter->branch, $expense->id]) }}">
+                            @csrf
+                            <div class="modal-actions"><a class="button" href="#">Cancel</a><button type="submit" class="danger">Delete for good</button></div>
+                        </form>
+                    </div>
+                </div>
+            @endunless
+        @endforeach
+    @endif
     @include('pos.pages', ['pages' => $list])
 @endsection

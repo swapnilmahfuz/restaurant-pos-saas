@@ -12,5 +12,5 @@
             @endforeach
         </ul>
     </article>
-    <script src="{{ asset('print.js') }}" defer></script>
+    <script src="{{ asset('print.js') }}?v={{ @filemtime(public_path('print.js')) }}" defer></script>
 @endsection

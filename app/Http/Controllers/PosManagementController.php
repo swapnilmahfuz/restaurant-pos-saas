@@ -107,6 +107,38 @@ class PosManagementController
         return to_route('staff.pos.manage', $branch);
     }
 
+    /**
+     * Deletes a menu item (owner decision). It leaves the menu and the management list at once. An item that was never sold is removed
+     * completely; a sold item keeps a hidden row so old bills and reports still show its name as a deleted item.
+     */
+    public function deleteProduct(Request $request, string $branch, string $product): RedirectResponse
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+        $restaurant = $counter->staff->restaurant_id;
+        $found = MenuProduct::query()->where('restaurant_id', $restaurant)->findOrFail($product);
+
+        $error = $counter->locked(function (Counter $counter) use ($restaurant, $found): ?string {
+            $used = fn (string $table) => DB::table($table)->where('restaurant_id', $restaurant)->where('product_id', $found->id)->exists();
+            if ($used('recipes')) {
+                return '“'.$found->name.'” has a recipe. Remove the recipe first.';
+            }
+            $sold = $used('pos_order_lines') || $used('guest_request_lines');
+            DB::table('product_taxes')->where('restaurant_id', $restaurant)->where('product_id', $found->id)->delete();
+            if ($sold) {
+                $found->delete();
+            } else {
+                DB::table('branch_products')->where('restaurant_id', $restaurant)->where('product_id', $found->id)->delete();
+                $found->forceDelete();
+            }
+            $counter->audit('menu.product_deleted', ['product_id' => $found->id, 'name' => $found->name, 'price_minor' => (int) $found->price_minor, 'had_sales' => $sold]);
+
+            return null;
+        });
+
+        return $error ? to_route('staff.pos.manage', $branch)->withErrors(['product' => $error]) : to_route('staff.pos.manage', $branch)->with('status', 'Menu item deleted.');
+    }
+
     public function taxRate(Request $request, string $branch): RedirectResponse
     {
         $counter = $this->manager($request, $branch);
