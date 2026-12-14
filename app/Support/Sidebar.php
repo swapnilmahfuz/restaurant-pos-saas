@@ -48,6 +48,7 @@ final class Sidebar
                     ['heading' => 'Platform', 'items' => [
                         self::item($request, 'Restaurants', route('central.home'), 'building', ['central.home', 'central.restaurants.*']),
                         self::item($request, 'Platform modules', route('central.modules.index'), 'modules', ['central.modules.*']),
+                        self::item($request, 'Demo requests', route('central.demo-requests'), 'crm', ['central.demo-requests*']),
                         self::item($request, 'New trial', route('central.trials.new'), 'orders', ['central.trials.*']),
                     ]],
                     ['heading' => 'Setup & control', 'items' => [

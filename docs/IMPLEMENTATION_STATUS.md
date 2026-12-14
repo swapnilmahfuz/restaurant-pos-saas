@@ -225,3 +225,4 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 - Next (not built yet): edit pop-ups and delete-for-good for expenses and menu items, then the page-by-page restyle (cards, stat chips, POS grid).
 - Expenses and Menu management now open Edit in a pop-up (CSS `:target`, no scripts) and have Delete with a confirm pop-up under the delete rules in DECISION_LOG (a sold menu item is hidden, not erased, so old bills and reports keep its name as a deleted item). Menu products are a table with an Available/Unavailable pill.
 - Staff sign-in is two steps: find the company by restaurant email, then staff email and password.
+- Public landing page at `/`, demo call-back form, central "Demo requests" list, and a Super Admin switch for the public client list.

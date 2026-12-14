@@ -8,6 +8,7 @@ use App\Http\Controllers\GuestController;
 use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PayrollController;
@@ -29,7 +30,10 @@ foreach (['restaurant', 'branch', 'staff', 'member'] as $parameter) {
     Route::pattern($parameter, '[1-9][0-9]{0,17}');
 }
 
-Route::redirect('/', '/staff');
+Route::get('/', [LandingController::class, 'welcome'])->name('landing');
+Route::view('demo-request', 'auth.demo-request')->name('demo.request');
+Route::post('demo-request', [LandingController::class, 'requestDemo'])->middleware('throttle:demo-request');
+Route::view('demo-request/received', 'auth.demo-received')->name('demo.received');
 Route::view('register', 'auth.register')->name('registration.form');
 Route::view('register/received', 'auth.registration-received')->name('registration.received');
 Route::post('register', [OnboardingController::class, 'register'])->middleware('throttle:registration');
@@ -233,6 +237,8 @@ Route::prefix('central')->name('central.')->group(function (): void {
 
     Route::middleware(['auth:central', 'active:central'])->scopeBindings()->group(function (): void {
         Route::get('/', [CentralWorkspaceController::class, 'index'])->name('home');
+        Route::get('demo-requests', [LandingController::class, 'index'])->name('demo-requests');
+        Route::patch('demo-requests/{demoRequest}', [LandingController::class, 'contacted'])->whereNumber('demoRequest')->name('demo-requests.contacted');
         Route::get('modules', [LicensingController::class, 'index'])->name('modules.index');
         Route::patch('modules/{module}', [LicensingController::class, 'platform'])->name('modules.update');
         Route::get('settings', [PlatformSettingsController::class, 'index'])->name('settings');
@@ -253,6 +259,7 @@ Route::prefix('central')->name('central.')->group(function (): void {
             Route::patch('branches/{branch}/licenses/{module}', [LicensingController::class, 'branch'])->name('branches.licenses');
             Route::patch('staff/{staff}/role', [CentralWorkspaceController::class, 'updateRole'])->name('staff.role');
             Route::patch('status', [CentralWorkspaceController::class, 'updateRestaurantStatus'])->name('status');
+            Route::patch('landing', [LandingController::class, 'showOnLanding'])->name('landing');
             Route::patch('connection-cap', [CentralWorkspaceController::class, 'updateConnectionCap'])->name('connection-cap');
             Route::post('branches', [CentralWorkspaceController::class, 'createBranch'])->name('branches.store');
             Route::patch('branches/{branch}/status', [CentralWorkspaceController::class, 'updateBranchStatus'])->name('branches.status');

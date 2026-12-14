@@ -160,3 +160,9 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - Step 1: the person enters the restaurant email; an active, non-demo restaurant shows a company card (initial badge + name). Step 2: staff email + password posted to the existing `POST /staff/login` with the restaurant email carried as a hidden field. Authentication rules are unchanged.
 - Owner rejected a staff avatar list and PIN login: no staff names/roles are shown before authentication, and no PIN or device registration exists.
 - Trade-off: the company lookup reveals whether a restaurant email is registered. Mitigation: 10 lookups per minute per IP, 200 per hour globally; suspended, expired and demo restaurants are reported as not found. Logo upload is not built; the badge uses the restaurant's initial.
+
+## Public landing page, demo requests and client list
+- `/` is a public landing page (Starbucks-style green, sales focused, no negative messaging; a video message box is reserved for later). The central login has no link anywhere; it stays reachable only by typing `/central/login`.
+- "Get free demo" opens a call-back form (name, phone, optional restaurant name), not the sample demo. Requests are stored in `demo_requests`, throttled (5 per hour per IP, 100 per hour globally) with a hidden honeypot field, and listed for Super Admins under "Demo requests" with a "Mark contacted" action. Phone numbers are personal data: only central admins can read them. Retention period for requests is not decided yet (open requirement).
+- The client list shows only production restaurants a Super Admin switched on ("Show in client list" on the restaurant page, audited as `restaurant.landing_listing`). Do this only with the restaurant's permission. No restaurant is shown by default.
+- "Enroll" goes to the existing registration form (still reviewed and approved by a Super Admin).

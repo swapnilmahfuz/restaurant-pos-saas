@@ -344,3 +344,4 @@ a.button.danger:hover { background: #fdf1f0; color: var(--danger); }
 .company-badge{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--brand);color:#fff;font-size:24px;font-weight:700}
 .company-card small{color:#555}
 button.link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;cursor:pointer;box-shadow:none}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}

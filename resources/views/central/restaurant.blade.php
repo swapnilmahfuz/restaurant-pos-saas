@@ -15,6 +15,13 @@
             'label' => 'restaurant',
         ])
         @unless ($restaurant->tenant_type === 'demo')
+            <form method="POST" action="{{ route('central.restaurants.landing', $restaurant) }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="show" value="{{ $restaurant->show_on_landing ? 0 : 1 }}">
+                <p>Public client list: <strong>{{ $restaurant->show_on_landing ? 'Shown' : 'Not shown' }}</strong> <small>(only with the restaurant's permission)</small></p>
+                <button type="submit">{{ $restaurant->show_on_landing ? 'Remove from client list' : 'Show in client list' }}</button>
+            </form>
             <form method="POST" action="{{ route('central.restaurants.connection-cap', $restaurant) }}">
                 @csrf
                 @method('PATCH')
