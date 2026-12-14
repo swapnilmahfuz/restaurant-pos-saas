@@ -297,6 +297,27 @@ class ReportsTest extends TestCase
         }
     }
 
+    public function test_sidebar_shows_the_daily_tabs_and_a_branch_switcher_with_a_combined_view_for_owners_only(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $second = $tenant->branches()->create(['name' => 'Second']);
+        $this->grant($tenant, $second);
+        $owner->branches()->attach($second, ['restaurant_id' => $tenant->id]);
+        [$foreign] = $this->fixture('Other');
+        $foreignBranch = $foreign->branches()->first();
+
+        $page = $this->as($owner)->get($this->reports($branch).'?range=today')->assertOk();
+        foreach (['Dashboard', 'New sale', 'Active orders', 'Order history', 'Expenses', 'Cash checking', 'Reports', 'Menu management', 'Printing and settings', 'Users and access', 'Switch branch', 'Combined view'] as $text) {
+            $page->assertSee($text);
+        }
+        $page->assertSee('Second')->assertDontSee('/staff/branches/'.$foreignBranch->id.'/');
+        $this->get($this->reports($branch).'?all=1&range=today')->assertOk()->assertSee('All branches');
+
+        $manager = $this->staff($tenant, $branch, 'manager');
+        $manager->branches()->attach($second, ['restaurant_id' => $tenant->id]);
+        $this->as($manager)->get($this->reports($branch).'?range=today')->assertOk()->assertSee('Switch branch')->assertDontSee('Combined view')->assertDontSee('Users and access');
+    }
+
     private function fixture(string $name = 'Bistro'): array
     {
         $tenant = Restaurant::create(['name' => $name, 'email' => strtolower($name).'@example.test']);

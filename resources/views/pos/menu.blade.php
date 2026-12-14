@@ -4,7 +4,7 @@
     @include('pos.navigation')
     @php($format = \App\Domain\Pos\Money::display(...))
     @if ($counter->staff->role === 'owner')
-        <section>
+        <section id="settings">
             <h2>Branch billing settings</h2>
             <form method="POST" action="{{ route('staff.pos.settings', $counter->branch) }}">
                 @csrf
@@ -58,7 +58,7 @@
         </section>
     @endif
     @if ($counter->staff->role === 'owner')
-        <section>
+        <section id="access">
             <h2>Who may do what</h2>
             <p><small>Owners can always do everything. Applies to the whole restaurant.</small></p>
             <form method="POST" action="{{ route('staff.pos.permissions', $counter->branch) }}">
@@ -123,7 +123,7 @@
             @include('pos.product-form', ['product' => null])
         @endif
     </section>
-    <section>
+    <section id="products">
         <h2>Products</h2>
         @forelse ($products as $product)
             @php($option = $options->get($product->id))

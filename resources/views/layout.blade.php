@@ -20,10 +20,21 @@
                 <p class="side-heading">{{ $group['heading'] }}</p>
                 <ul class="side-links">
                     @foreach ($group['items'] as $item)
-                        <li><a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif><span class="chip" aria-hidden="true">{{ $item['initial'] }}</span>{{ $item['label'] }}</a></li>
+                        <li><a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}</a></li>
                     @endforeach
                 </ul>
             @endforeach
+            @if (! empty($nav['modules']))
+                <p class="side-heading">Modules</p>
+                <details class="side-modules" @if ($nav['modules']['open']) open @endif>
+                    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $nav['modules']['icon'] }}"/></svg>{{ $nav['modules']['label'] }}<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <ul class="side-links side-sub">
+                        @foreach ($nav['modules']['items'] as $item)
+                            <li><a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}</a></li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
         </nav>
         <div class="side-user"><span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($nav['user'], 0, 2)) }}</span><span><strong>{{ $nav['user'] }}</strong><small>{{ $nav['role'] }}</small></span></div>
     </aside>
@@ -31,7 +42,21 @@
     <div class="shell">
     <header>
         <a class="brand" href="{{ auth('central')->check() ? route('central.home') : route('staff.home', ['workspace' => 1]) }}">Restaurant POS</a>
-        <nav aria-label="Main navigation">
+        <nav aria-label="Account">
+            @if (! empty($nav['branches']))
+                <details class="branch-menu">
+                    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg>{{ $nav['current'] }}<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <div class="branch-list">
+                        <p class="side-heading">Switch branch</p>
+                        @foreach ($nav['branches'] as $other)
+                            <a href="{{ $other['url'] }}" @if ($other['current']) aria-current="true" @endif>{{ $other['name'] }}</a>
+                        @endforeach
+                        @if (! empty($nav['combined']))
+                            <a href="{{ $nav['combined']['url'] }}" @if ($nav['combined']['active']) aria-current="true" @endif>All branches <small>Combined view</small></a>
+                        @endif
+                    </div>
+                </details>
+            @endif
             @if (auth('staff')->check() || auth('central')->check())
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
