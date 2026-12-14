@@ -16,7 +16,7 @@ class LandingController
         $clients = Restaurant::query()->where('show_on_landing', true)
             ->where('tenant_type', 'production')->operational()->orderBy('name')->limit(24)->pluck('name');
 
-        return view('welcome', ['clients' => $clients]);
+        return view('welcome', ['clients' => $clients, 'phone' => DB::table('site_settings')->where('name', 'call_phone')->value('value')]);
     }
 
     public function requestDemo(Request $request): RedirectResponse

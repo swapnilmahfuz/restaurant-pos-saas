@@ -62,4 +62,18 @@ class LandingTest extends TestCase
         $this->patch('/central/restaurants/'.$hidden->id.'/landing', ['show' => 0]);
         $this->get('/')->assertDontSee('Secret Diner');
     }
+
+    public function test_central_sets_the_call_number_shown_on_the_landing_page(): void
+    {
+        $this->get('/')->assertDontSee('Call now');
+        $admin = CentralAdmin::create(['email' => 'admin@example.test', 'password' => Hash::make('local-test-password-123')])->forceFill(['is_active' => true]);
+        $admin->save();
+        $this->put('/central/settings-contact', ['phone' => '01711000000'])->assertRedirect();
+        $this->actingAs($admin, 'central')->put('/central/settings-contact', ['phone' => 'nope'])->assertSessionHasErrors('phone');
+        $this->put('/central/settings-contact', ['phone' => '+880 1711-000000'])->assertRedirectToRoute('central.settings');
+        $this->get('/central/settings')->assertSee('+880 1711-000000');
+        $this->get('/')->assertSee('Call now: +880 1711-000000')->assertSee('tel:+8801711000000', false);
+        $this->put('/central/settings-contact', ['phone' => ''])->assertRedirect();
+        $this->get('/')->assertDontSee('Call now');
+    }
 }

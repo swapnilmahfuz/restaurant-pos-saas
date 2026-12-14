@@ -4,13 +4,14 @@
 <link rel="stylesheet" href="{{ asset('landing.css') }}?v={{ @filemtime(public_path('landing.css')) }}">
 </head><body>
 <header><div class="wrap"><a class="logo" href="#"><i>S</i>StoneBox</a>
-<nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#clients">Clients</a><a class="btn" href="{{ route('registration.form') }}">Enroll now</a></nav></div></header>
+<nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#clients">Clients</a>@if ($phone)<a class="call" href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}">📞 {{ $phone }}</a>@endif<a class="btn" href="{{ route('registration.form') }}">Enroll now</a></nav></div></header>
 
 <div class="hero"><div class="wrap">
 <div><span class="eyebrow">Restaurant POS + ERP</span>
 <h1>Sell faster. Waste less. <em>Know your profit</em> every day.</h1>
 <p>One easy system for your counter, kitchen, stock, staff and reports — for one branch or many. Works in any browser, no installation.</p>
 <div class="cta"><a href="{{ route('registration.form') }}" class="btn w lg">Enroll your restaurant</a><a href="{{ route('demo.request') }}" class="btn ow lg">Get free demo</a></div>
+@if ($phone)<p class="callline">Prefer to talk? <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}"><b>Call now: {{ $phone }}</b></a> for a free demo or installation.</p>@endif
 <div class="ticks"><span>Free demo</span><span>Set up for you</span><span>Bangla &amp; English support</span></div></div>
 <div class="mock"><div class="bar"><b></b><b></b><b></b></div><div class="gr">
 <div class="items"><div class="it"><i></i>Latte</div><div class="it"><i></i>Burger</div><div class="it"><i></i>Cappuccino</div><div class="it"><i></i>Pasta</div><div class="it"><i></i>Cake</div><div class="it"><i></i>Cold coffee</div></div>
@@ -48,7 +49,7 @@
 <details><summary>Who can see my data?</summary><p>Only your own staff, each with the access of their role.</p></details></div></div></section>
 
 <div class="final" id="enroll"><div class="wrap"><h2>Ready to grow your restaurant?</h2><p>Enroll today or see the free demo first. We will guide you.</p>
-<div class="cta"><a href="{{ route('registration.form') }}" class="btn w lg">Enroll now</a><a href="{{ route('demo.request') }}" class="btn ow lg">Get free demo</a></div></div></div>
+<div class="cta"><a href="{{ route('registration.form') }}" class="btn w lg">Enroll now</a><a href="{{ route('demo.request') }}" class="btn ow lg">Get free demo</a>@if ($phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="btn ow lg">📞 Call now: {{ $phone }}</a>@endif</div></div></div>
 <footer>© StoneBox Lab · <a href="{{ route('staff.login') }}">Restaurant staff sign in</a></footer>
 <a href="{{ route('registration.form') }}" class="btn float">Enroll now</a>
 </body></html>

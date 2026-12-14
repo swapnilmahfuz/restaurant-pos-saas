@@ -242,6 +242,7 @@ Route::prefix('central')->name('central.')->group(function (): void {
         Route::get('modules', [LicensingController::class, 'index'])->name('modules.index');
         Route::patch('modules/{module}', [LicensingController::class, 'platform'])->name('modules.update');
         Route::get('settings', [PlatformSettingsController::class, 'index'])->name('settings');
+        Route::put('settings-contact', [PlatformSettingsController::class, 'contact'])->name('settings.contact');
         Route::put('settings/{slot}', [PlatformSettingsController::class, 'update'])->name('settings.update');
         Route::get('trials/new', fn () => view('central.trial', ['modules' => ModuleCatalog::MODULES]))->name('trials.new');
         Route::post('trials', [SandboxController::class, 'trial'])->name('trials.store');

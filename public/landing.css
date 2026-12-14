@@ -74,3 +74,7 @@ footer{background:#142a24;color:#9fb5ad;text-align:center;padding:26px 0;font-si
 .float{position:fixed;right:20px;bottom:20px;z-index:6;box-shadow:0 8px 22px rgba(0,0,0,.28)}
 @media(max-width:860px){.hero .wrap,.pain,.feat,.steps,.stats .wrap{grid-template-columns:1fr}h1{font-size:38px}h2{font-size:30px}nav a:not(.btn){display:none}.mock{transform:none}}
 .tl{text-align:left}
+.call{color:var(--g);font-weight:700;white-space:nowrap}
+.callline{margin:22px 0 0;color:#d4e9e2;font-size:16px}
+.callline a{color:var(--gold)}
+@media(max-width:860px){nav a.call{display:inline}}
