@@ -177,7 +177,7 @@ final class Billing
         ));
 
         if ($amounts['discount_minor'] > 0) {
-            $counter->audit('discount.applied', ['bill_id' => $bill->id, 'order_id' => $order, 'discount_minor' => $amounts['discount_minor'], 'subtotal_minor' => $subtotal] + (filled($input['discount_percent'] ?? null) ? ['discount_percent' => $input['discount_percent']] : []));
+            $counter->audit('discount.applied', ['bill_id' => $bill->id, 'order_id' => $order, 'discount_minor' => $amounts['discount_minor'], 'subtotal_minor' => $subtotal] + (filled($input['discount_percent'] ?? null) ? ['discount_percent' => $input['discount_percent']] : []) + (array_sum(array_column($input['lines'], 'discount')) + array_sum(array_column($input['lines'], 'discount_percent')) > 0 ? ['item_wise' => true] : []));
         }
         if ($request) {
             $counter->rows('guest_requests')->where('id', $request->id)->update([
@@ -217,7 +217,19 @@ final class Billing
         abort_if($subtotal > Money::MAX_MINOR, 422, 'This order exceeds the maximum bill amount.');
 
         $amounts = ['subtotal_minor' => $subtotal, 'discount_minor' => Money::minor($input['discount'] ?? '0')];
-        if (filled($input['discount_percent'] ?? null)) {
+        // Item wise: each cart line may carry its own discount (an amount for the whole line, or a percent of it).
+        $own = [];
+        foreach ($lines as $i => $line) {
+            $own[$i] = self::lineDiscount($line, (int) $snapshots[$i]['unit_price_minor'] * (int) $snapshots[$i]['quantity']);
+        }
+        $itemWise = array_sum($own) > 0;
+        if ($itemWise) {
+            if ($amounts['discount_minor'] > 0 || (float) ($input['discount_percent'] ?? 0) > 0) {
+                throw ValidationException::withMessages(['discount' => 'Use a discount on the whole order or on single items, not both.']);
+            }
+            $amounts['discount_minor'] = array_sum($own);
+        }
+        if (! $itemWise && filled($input['discount_percent'] ?? null)) {
             [$whole, $fraction] = array_pad(explode('.', $input['discount_percent'], 2), 2, '');
             $basisPoints = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
             if ($basisPoints > 10000 || ($amounts['discount_minor'] > 0 && $basisPoints > 0)) {
@@ -252,13 +264,33 @@ final class Billing
         if ($amounts['discount_minor'] > $subtotal) {
             throw ValidationException::withMessages(['discount' => 'The discount cannot exceed the subtotal.']);
         }
-        $discounts = Tax::split($amounts['discount_minor'], $weights);
+        $discounts = $itemWise ? array_values($own) : Tax::split($amounts['discount_minor'], $weights);
         foreach ($snapshots as $i => &$snapshot) {
             $snapshot += ['discount_minor' => $discounts[$i], 'tax_excl_minor' => $excl[$i], 'tax_incl_minor' => $incl[$i]];
         }
         unset($snapshot);
 
         return [$snapshots, $amounts, $included, $subtotal];
+    }
+
+    /** The discount typed on one cart line: an amount for the line or a percent of it; never more than the line. */
+    private static function lineDiscount(array $line, int $lineTotal): int
+    {
+        $percent = $line['discount_percent'] ?? null;
+        $amount = Money::minor($line['discount'] ?? '0');
+        if (filled($percent) && (float) $percent > 0) {
+            if ($amount > 0) {
+                throw ValidationException::withMessages(['discount' => 'Give an item discount as an amount or as a percent, not both.']);
+            }
+            [$whole, $fraction] = array_pad(explode('.', $percent, 2), 2, '');
+            $basisPoints = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+            $amount = intdiv($lineTotal * $basisPoints * 2 + 10000, 20000);
+        }
+        if ($amount > $lineTotal) {
+            throw ValidationException::withMessages(['discount' => 'An item discount cannot be more than the item total.']);
+        }
+
+        return $amount;
     }
 
     /**

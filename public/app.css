@@ -543,3 +543,9 @@ a.back-bar { display: block; text-align: center; padding: .95rem; border: 2px so
 .unit-toggle span { display: block; min-width: 2.6rem; padding: .6rem .7rem; text-align: center; font-weight: 700; background: #fff; color: var(--ink); cursor: pointer; }
 .unit-toggle input:checked + span { background: var(--brand-dark); color: #fff; }
 .unit-toggle input:focus-visible + span { outline: 2px solid #cba258; outline-offset: -2px; }
+.op-discount { flex-wrap: wrap; }
+.op-discount .scope { margin: 0; font-size: .8rem; }
+.line-disc { grid-column: 1 / -1; display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--muted); }
+.line-disc input { max-width: 6rem; padding: .35rem .5rem; }
+button.unit-flip { padding: .35rem .7rem; background: var(--brand-dark); color: #fff; border: 0; border-radius: 8px; font-weight: 700; }
+.line-disc[hidden], .op-discount [hidden] { display: none; }

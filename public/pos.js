@@ -237,9 +237,19 @@ function minor(value) {
 }
 
 /** One discount box and a type: the server receives either an amount or a percent. */
+function itemWise() {
+    return cart.querySelector('[name=discount_scope]:checked')?.value === 'item';
+}
+
+/** The discount typed on one cart line (item wise only). */
+function lineDiscount(line) {
+    if (!itemWise() || !line.disc) return {};
+    return line.unit === 'percent' ? {discount_percent: line.disc} : {discount: line.disc};
+}
+
 function discountFields() {
     const box = cart.elements.discount_value;
-    if (!box) return {};
+    if (!box || itemWise()) return {};
     const value = box.value.trim() || '0';
     return cart.querySelector('[name=discount_unit]:checked').value === 'percent' ? {discount_percent: value} : {discount: value};
 }
@@ -303,7 +313,7 @@ function refreshQuote() {
                 method: 'POST',
                 headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': connection.dataset.csrf},
                 body: JSON.stringify({
-                    lines: lines.map(({product_id, quantity}) => ({product_id, quantity})),
+                    lines: lines.map(line => ({product_id: line.product_id, quantity: line.quantity, ...lineDiscount(line)})),
                     ...Object.fromEntries(moneyKeys.filter(key => cart.elements[key]).map(key => [key, valueOf(key)])),
                     ...discountFields(),
                 }),
@@ -400,7 +410,32 @@ function renderCart() {
         });
         edit.className = 'remove';
         edit.setAttribute('aria-label', 'Note for ' + line.name);
-        row.append(name, stepper, total, edit, remove, noteBox);
+        const off = document.createElement('div');
+        off.className = 'line-disc';
+        off.hidden = !itemWise();
+        const offLabel = document.createElement('span');
+        offLabel.textContent = 'Discount';
+        const offBox = document.createElement('input');
+        offBox.inputMode = 'decimal';
+        offBox.maxLength = 12;
+        offBox.placeholder = '0';
+        offBox.value = line.disc;
+        offBox.setAttribute('aria-label', 'Discount for ' + line.name);
+        const offUnit = button(line.unit === 'percent' ? '%' : 'Tk', () => {
+            line.unit = line.unit === 'percent' ? 'amount' : 'percent';
+            offUnit.textContent = line.unit === 'percent' ? '%' : 'Tk';
+            requirePaymentReview();
+            refreshQuote();
+        });
+        offUnit.className = 'unit-flip';
+        offUnit.setAttribute('aria-label', 'Switch between percent and taka');
+        offBox.addEventListener('input', () => {
+            line.disc = offBox.value.trim();
+            requirePaymentReview();
+            refreshQuote();
+        });
+        off.append(offLabel, offBox, offUnit);
+        row.append(name, stepper, total, edit, remove, off, noteBox);
         display.append(row);
     }
     refreshQuote();
@@ -422,7 +457,7 @@ function addProduct(product) {
             notice('This order has reached its line limit.');
             return;
         }
-        lines.push({product_id: Number(product.id), name: product.name, unit_price_minor: Number(product.price_minor), quantity: 1, note: ''});
+        lines.push({product_id: Number(product.id), name: product.name, unit_price_minor: Number(product.price_minor), quantity: 1, note: '', disc: '', unit: 'percent'});
     }
     renderCart();
 }
@@ -532,6 +567,13 @@ if (cart) {
         document.querySelector('#delivery-fields').hidden = type !== 'delivery';
         if (type === 'delivery') showTab('guest');
     });
+    for (const scope of cart.querySelectorAll('[name=discount_scope]')) scope.addEventListener('change', () => {
+        const each = itemWise();
+        cart.elements.discount_value.hidden = each;
+        document.querySelector('#full-unit').hidden = each;
+        requirePaymentReview();
+        renderCart();
+    });
     for (const tab of cart.querySelectorAll('.op-tabs [data-tab]')) tab.addEventListener('click', () => showTab(tab.dataset.tab));
     document.querySelector('#cart-clear').addEventListener('click', () => {
         if (!lines.length || !confirm('Remove every item from this order?')) return;
@@ -571,7 +613,7 @@ if (cart) {
             bill_id: cart.dataset.visit ? Number(cart.dataset.visit) : null,
             ...(cart.dataset.tableVisit ? {table_visit_id: Number(cart.dataset.tableVisit)} : {}),
             ...(cart.dataset.guestRequest ? {guest_request_id: Number(cart.dataset.guestRequest)} : {}),
-            lines: lines.map(({name, ...line}) => line),
+            lines: lines.map(({name, disc, unit, ...line}) => ({...line, ...lineDiscount({disc, unit})})),
             expected_total: format(totals.total),
             ...(cart.dataset.mode === 'pay_first' ? {payments: collectPayments(cart, format(totals.total))} : {}),
             ...Object.fromEntries(['visit_label', 'collection_token', 'customer_name', 'customer_phone', ...moneyKeys].map(field => [field, data.get(field)])),

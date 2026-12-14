@@ -62,8 +62,10 @@
                         @if ($counter->can('pos.discount'))
                             <div class="op-discount">
                                 <span class="op-label">Discount</span>
+                                <label class="option scope"><input type="radio" name="discount_scope" value="full" checked> Full</label>
+                                <label class="option scope"><input type="radio" name="discount_scope" value="item"> Item wise</label>
                                 <input name="discount_value" inputmode="decimal" placeholder="0" maxlength="12" autocomplete="off" aria-label="Discount value">
-                                <span class="unit-toggle" role="radiogroup" aria-label="Discount type">
+                                <span class="unit-toggle" id="full-unit" role="radiogroup" aria-label="Discount type">
                                     <label><input type="radio" name="discount_unit" value="percent" checked><span>%</span></label>
                                     <label><input type="radio" name="discount_unit" value="amount"><span>Tk</span></label>
                                 </span>

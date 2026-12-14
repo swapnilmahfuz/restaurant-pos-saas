@@ -194,7 +194,8 @@ class CounterController
                 'customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean'],
                 'visit_label' => ['nullable', 'string', 'max:80'], 'collection_token' => ['nullable', 'string', 'max:40'],
                 'lines' => ['required', 'array', 'list', 'max:50'],
-                'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor'],
+                'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor,discount,discount_percent'],
+                'lines.*.discount' => $money, 'lines.*.discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],
                 'lines.*.product_id' => ['required', 'integer', 'min:1'],
                 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
                 'lines.*.unit_price_minor' => ['required', 'integer', 'min:0', 'max:'.Money::MAX_MINOR],
@@ -256,7 +257,8 @@ class CounterController
         $counter = $this->counter($request, $branch);
         $money = ['nullable', 'string', Money::INPUT];
         $input = $request->validate([
-            'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity'],
+            'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity,discount,discount_percent'],
+            'lines.*.discount' => $money, 'lines.*.discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],
             'lines.*.product_id' => ['required', 'integer', 'min:1'], 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'discount' => $money, 'discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'], 'vat' => $money, 'sd' => $money, 'service' => $money,
         ]);

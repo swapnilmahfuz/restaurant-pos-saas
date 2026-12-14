@@ -75,6 +75,27 @@ class OrderTypesRoundingTest extends TestCase
         $this->assertSame(2000, (int) DB::table('pos_orders')->value('discount_minor'));
     }
 
+    public function test_item_wise_discounts_apply_to_single_lines_and_never_mix_with_a_whole_order_discount(): void
+    {
+        [, $branch] = $this->fixture();
+        $a = $this->product($branch, 'Latte', '100.00');
+        $b = $this->product($branch, 'Cake', '60.00');
+        $root = $this->root($branch);
+        $lines = [['product_id' => $a, 'quantity' => 2, 'discount_percent' => '10'], ['product_id' => $b, 'quantity' => 1, 'discount' => '5.00']];
+
+        $this->postJson($root.'/quote', ['lines' => $lines])->assertOk()->assertJsonPath('subtotal_minor', 26000)->assertJsonPath('discount_minor', 2500)->assertJsonPath('total_minor', 23500);
+        $this->postJson($root.'/quote', ['lines' => $lines, 'discount' => '1.00'])->assertUnprocessable();
+        $this->postJson($root.'/quote', ['lines' => [['product_id' => $b, 'quantity' => 1, 'discount' => '60.01']]])->assertUnprocessable();
+        $this->postJson($root.'/quote', ['lines' => [['product_id' => $b, 'quantity' => 1, 'discount' => '5', 'discount_percent' => '10']]])->assertUnprocessable();
+
+        $order = ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'expected_total' => '235.00', 'confirmed' => true, 'method' => 'cash', 'paid_amount' => '235.00',
+            'lines' => [['unit_price_minor' => 10000] + $lines[0], ['unit_price_minor' => 6000] + $lines[1]]];
+        $this->postJson($root.'/requests', $order)->assertOk();
+        $this->assertSame([2000, 500], DB::table('pos_order_lines')->orderBy('id')->pluck('discount_minor')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(2500, (int) DB::table('pos_orders')->value('discount_minor'));
+        $this->assertTrue(DB::table('pos_audit_events')->where('event', 'discount.applied')->get()->contains(fn ($e) => str_contains($e->details, 'item_wise')));
+    }
+
     public function test_totals_round_to_the_nearest_taka_and_a_full_refund_returns_exactly_what_was_paid(): void
     {
         [, $branch, $owner] = $this->fixture();
