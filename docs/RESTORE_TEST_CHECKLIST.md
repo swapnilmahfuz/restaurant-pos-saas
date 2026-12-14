@@ -9,4 +9,4 @@ Run this on a spare database, never on the live one. It tests that a backup can 
 5. Sign in as an owner. Check: branch list, today's sales, one old receipt, stock levels, one payroll run.
 6. Record the date, backup age, time taken and result in the decision log. A restore never tested is not a backup.
 
-Decided: test before every big update. Still open: who does it, who does it, where backups are kept and for how long (D36 retention).
+Decided: test before every big update, run by Claude on a spare test database (never on live hosting). The owner supplies a real backup file from the control panel. Backup retention follows what the hosting plan keeps.
