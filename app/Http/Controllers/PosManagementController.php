@@ -107,6 +107,33 @@ class PosManagementController
         return to_route('staff.pos.manage', $branch);
     }
 
+    /** Deletes a menu item for good (owner decision). Sold items stay, because old bills and reports need them: hide those instead. */
+    public function deleteProduct(Request $request, string $branch, string $product): RedirectResponse
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+        $restaurant = $counter->staff->restaurant_id;
+        $found = MenuProduct::query()->where('restaurant_id', $restaurant)->findOrFail($product);
+
+        $error = $counter->locked(function (Counter $counter) use ($restaurant, $found): ?string {
+            $used = fn (string $table) => DB::table($table)->where('restaurant_id', $restaurant)->where('product_id', $found->id)->exists();
+            if ($used('pos_order_lines') || $used('guest_request_lines')) {
+                return '“'.$found->name.'” has been sold, so old bills and reports still need it. Switch it off for the branch instead.';
+            }
+            if ($used('recipes')) {
+                return '“'.$found->name.'” has a recipe. Remove the recipe first.';
+            }
+            DB::table('product_taxes')->where('restaurant_id', $restaurant)->where('product_id', $found->id)->delete();
+            DB::table('branch_products')->where('restaurant_id', $restaurant)->where('product_id', $found->id)->delete();
+            $found->delete();
+            $counter->audit('menu.product_deleted', ['product_id' => $found->id, 'name' => $found->name, 'price_minor' => (int) $found->price_minor]);
+
+            return null;
+        });
+
+        return $error ? to_route('staff.pos.manage', $branch)->withErrors(['product' => $error]) : to_route('staff.pos.manage', $branch)->with('status', 'Menu item deleted for good.');
+    }
+
     public function taxRate(Request $request, string $branch): RedirectResponse
     {
         $counter = $this->manager($request, $branch);

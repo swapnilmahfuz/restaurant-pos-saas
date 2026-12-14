@@ -83,6 +83,7 @@ class ReportsController
             'counter' => $counter, 'list' => $list, 'from' => $from, 'to' => $to, 'label' => $label, 'range' => $request->input('from') ? null : ($request->input('range', 'month')),
             'categories' => Expenses::CATEGORIES, 'total' => (int) (clone $active)->sum('amount_minor'), 'paid' => (int) (clone $active)->sum('paid_minor'),
             'today' => Period::today($counter->branch->business_day_cutoff ?? '00:00'),
+            'closedDays' => $counter->rows('cash_closings')->where('status', 'closed')->whereBetween('business_date', [$from, $to])->pluck('business_date')->map(fn ($d) => substr($d, 0, 10))->all(),
         ]);
     }
 
@@ -120,6 +121,14 @@ class ReportsController
         $counter->locked(fn (Counter $locked) => Expenses::void($locked, (int) $expense, $reason));
 
         return to_route('staff.reports.expenses', $branch)->with('status', 'Expense voided.');
+    }
+
+    public function deleteExpense(Request $request, string $branch, string $expense): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch, 'reports.view');
+        $counter->locked(fn (Counter $locked) => Expenses::delete($locked, (int) $expense));
+
+        return to_route('staff.reports.expenses', $branch)->with('status', 'Expense deleted for good.');
     }
 
     // ---- cash closing

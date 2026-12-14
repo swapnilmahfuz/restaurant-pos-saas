@@ -297,6 +297,42 @@ class ReportsTest extends TestCase
         }
     }
 
+    public function test_owner_deletes_an_open_day_expense_for_good_but_not_a_closed_day_or_managed_one(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $manager = $this->staff($tenant, $branch, 'manager');
+        $base = ['category' => 'Ingredients', 'amount' => '20.00', 'paid' => '20.00', 'method' => 'cash'];
+        $this->as($owner)->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'description' => 'Milk'] + $base)->assertRedirect();
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-16', 'description' => 'Gas'] + $base)->assertRedirect();
+        $milk = DB::table('expenses')->where('description', 'Milk')->value('id');
+        $gas = DB::table('expenses')->where('description', 'Gas')->value('id');
+        $this->assertSame(1, DB::table('drawer_movements')->where('expense_id', $milk)->count());
+
+        $page = $this->get($this->reports($branch).'/expenses?range=month')->assertOk();
+        $page->assertSee('Delete this expense?')->assertSee('delete-'.$milk, false)->assertSee('edit-'.$milk, false);
+
+        // close 16 Dec: that day's expense can no longer be deleted
+        $this->post($this->reports($branch).'/cash', ['date' => '2026-12-16', 'checklist' => array_keys(Closing::CHECKLIST)])->assertRedirect();
+        $this->post($this->reports($branch).'/cash/close', ['date' => '2026-12-16'])->assertRedirect();
+        $this->post($this->reports($branch).'/expenses/'.$gas.'/delete')->assertStatus(409);
+        $this->assertSame(1, DB::table('expenses')->where('id', $gas)->count());
+        $this->get($this->reports($branch).'/expenses?range=month')->assertSee('Day closed');
+
+        // only the owner deletes; an open-day delete removes the row, its drawer movement and history for good
+        $this->as($manager)->post($this->reports($branch).'/expenses/'.$milk.'/delete')->assertForbidden();
+        $this->as($owner)->post($this->reports($branch).'/expenses/'.$milk.'/delete')->assertRedirect();
+        $this->assertSame(0, DB::table('expenses')->where('id', $milk)->count());
+        $this->assertSame(0, DB::table('drawer_movements')->where('expense_id', $milk)->count());
+        $this->assertSame(0, DB::table('expense_events')->where('expense_id', $milk)->count());
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'expense.deleted']);
+        $this->as($manager)->get($this->reports($branch).'/expenses?range=month')->assertDontSee('Delete this expense?');
+
+        // another restaurant's expense is not reachable
+        [$other, $otherBranch, $otherOwner] = $this->fixture('Other');
+        $this->as($otherOwner)->post($this->reports($otherBranch).'/expenses/'.$gas.'/delete')->assertNotFound();
+    }
+
     public function test_sidebar_shows_the_daily_tabs_and_a_branch_switcher_with_a_combined_view_for_owners_only(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

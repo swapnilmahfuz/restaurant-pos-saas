@@ -79,6 +79,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
             Route::post('manage/categories', [PosManagementController::class, 'category'])->name('categories');
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
+            Route::post('manage/products/{product}/delete', [PosManagementController::class, 'deleteProduct'])->whereNumber('product')->name('products.delete');
             Route::post('manage/taxes', [PosManagementController::class, 'taxRate'])->name('taxes');
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
@@ -187,6 +188,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('expenses', [ReportsController::class, 'storeExpense'])->name('expenses.store');
             Route::post('expenses/{expense}/update', [ReportsController::class, 'updateExpense'])->whereNumber('expense')->name('expenses.update');
             Route::post('expenses/{expense}/void', [ReportsController::class, 'voidExpense'])->whereNumber('expense')->name('expenses.void');
+            Route::post('expenses/{expense}/delete', [ReportsController::class, 'deleteExpense'])->whereNumber('expense')->name('expenses.delete');
             Route::get('cash', [ReportsController::class, 'cash'])->name('cash');
             Route::post('cash', [ReportsController::class, 'saveCash'])->middleware('throttle:60,1')->name('cash.save');
             Route::post('cash/close', [ReportsController::class, 'closeCash'])->name('cash.close');

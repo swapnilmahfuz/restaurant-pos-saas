@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Recorded expenses. The full amount counts in profit and loss on the owner's chosen date, paid or not. Nothing is deleted:
- * only the owner edits or voids, with a reason, and every change keeps the before and after values.
+ * Recorded expenses. The full amount counts in profit and loss on the owner's chosen date, paid or not. Only the owner edits (with a reason, keeping before and after values) or deletes. A delete is for good and
+ * is refused for a closed day; a short audit note is all that stays.
  */
 final class Expenses
 {
@@ -148,6 +148,28 @@ final class Expenses
         if ($row->pay_method === 'cash') {
             self::drawer($counter, $id, 'in', (int) $row->paid_minor);
         }
+    }
+
+    /**
+     * Deletes an expense for good (owner decision). Blocked when the day is closed, or when Procurement or Payroll own the record.
+     * Only a short audit note stays: who, when, what.
+     */
+    public static function delete(Counter $counter, int $id): void
+    {
+        abort_unless($counter->staff->role === 'owner', 403);
+        $row = $counter->rows('expenses')->where('id', $id)->lockForUpdate()->firstOrFail();
+        abort_if(self::managed($counter, $id), 409, 'This expense is managed by Procurement or Payroll and cannot be deleted here.');
+        abort_if(self::dayClosed($counter, substr($row->expense_date, 0, 10)), 409, 'This day is closed. A closed day\'s expense cannot be deleted; edit it with a reason instead.');
+        $note = ['expense_id' => $id, 'date' => substr($row->expense_date, 0, 10), 'category' => $row->category, 'description' => $row->description, 'amount_minor' => (int) $row->amount_minor, 'paid_minor' => (int) $row->paid_minor, 'status' => $row->status];
+        $counter->rows('drawer_movements')->where('expense_id', $id)->delete();
+        $counter->rows('expense_events')->where('expense_id', $id)->delete();
+        $counter->rows('expenses')->where('id', $id)->delete();
+        $counter->audit('expense.deleted', $note);
+    }
+
+    public static function dayClosed(Counter $counter, string $date): bool
+    {
+        return $counter->rows('cash_closings')->where('business_date', $date)->where('status', 'closed')->exists();
     }
 
     private static function amounts(array $input): array

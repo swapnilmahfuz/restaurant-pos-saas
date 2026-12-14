@@ -49,6 +49,34 @@ class CounterPosTest extends TestCase
         $this->actingAs($foreignOwner, 'staff')->get($receipt)->assertNotFound();
     }
 
+    public function test_owner_deletes_an_unsold_menu_item_for_good_and_a_sold_one_is_refused(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $manager = $this->staff($tenant, $branch, 'manager');
+        [, $foreignBranch, $foreignOwner] = $this->fixture('Foreign');
+        $this->actingAs($foreignOwner, 'staff');
+        $foreignProduct = $this->product($foreignBranch);
+        $this->actingAs($owner, 'staff');
+        $root = $this->root($branch);
+        $sold = $this->product($branch);
+        $category = DB::table('menu_categories')->where('restaurant_id', $tenant->id)->value('id');
+        $this->post($root.'/manage/products', ['category_id' => $category, 'name' => 'Cold brew', 'price' => '9.00', 'active' => true])->assertRedirect();
+        $unsold = (int) DB::table('menu_products')->where('restaurant_id', $tenant->id)->where('name', 'Cold brew')->value('id');
+        $this->postJson($root.'/requests', $this->order($sold))->assertOk();
+
+        $this->get($root.'/manage')->assertOk()->assertSee('Delete this item?')->assertSee('edit-p'.$unsold, false);
+        $this->post($root.'/manage/products/'.$sold.'/delete')->assertRedirect()->assertSessionHasErrors('product');
+        $this->assertSame(1, DB::table('menu_products')->where('id', $sold)->count());
+        $this->post($root.'/manage/products/'.$unsold.'/delete')->assertRedirect()->assertSessionHas('status');
+        $this->assertSame(0, DB::table('menu_products')->where('id', $unsold)->count());
+        $this->assertSame(0, DB::table('branch_products')->where('product_id', $unsold)->count());
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'menu.product_deleted']);
+
+        $this->post($root.'/manage/products/'.$foreignProduct.'/delete')->assertNotFound();
+        $this->actingAs($manager, 'staff')->post($root.'/manage/products/'.$sold.'/delete')->assertForbidden();
+        $this->get($root.'/manage')->assertOk()->assertDontSee('Delete this item?');
+    }
+
     public function test_pay_first_requires_explicit_payment_and_reused_tokens_create_distinct_orders(): void
     {
         [, $branch, $owner] = $this->fixture();
