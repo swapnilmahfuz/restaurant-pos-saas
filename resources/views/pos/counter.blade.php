@@ -2,13 +2,13 @@
 @section('title', $tableVisit ? 'Table '.$table->code.' order' : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Add order to visit #'.$visit->id : 'New sale')))
 @section('content')
     @include('pos.navigation')
-    @unless ($tableVisit || $guestRequest)
+    @unless ($counter->staff->role === 'waiter')
         <div class="phone-lock" role="alert"><strong>Sales are not available on a phone screen.</strong> Please use a tablet, computer or POS terminal.</div>
     @endunless
     @include('pos.connection')
     <p>{{ $counter->branch->pos_billing_mode === 'pay_first' ? 'Pay First' : 'Pay Later' }}</p>
     <noscript><p>Enable JavaScript to use the live counter.</p></noscript>
-    <form id="counter-cart" @class(['sale-form' => ! $tableVisit && ! $guestRequest]) data-menu="{{ route('staff.pos.menu', $counter->branch) }}"
+    <form id="counter-cart" @class(['sale-form' => $counter->staff->role !== 'waiter']) data-menu="{{ route('staff.pos.menu', $counter->branch) }}"
         data-mode="{{ $counter->branch->pos_billing_mode }}" data-visit="{{ $visit?->id }}"
         data-table-visit="{{ $tableVisit?->id }}" data-guest-request="{{ $guestRequest?->id }}"
         @if ($prefill) data-prefill="{{ json_encode($prefill, JSON_THROW_ON_ERROR) }}" @endif>

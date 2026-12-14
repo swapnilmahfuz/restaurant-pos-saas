@@ -30,19 +30,18 @@ class CounterController
         return Counter::open($staff, $branch, $service);
     }
 
-    /** A new sale is taken on a tablet, computer or POS terminal, never on a phone. Waiter table service keeps working on phones. */
+    /** Confirming an order (kitchen token and payment) is done by cashier, manager, staff or owner on a tablet, computer or POS terminal, never on a phone. Waiters collect orders on phones. */
     private function refusePhoneSale(Request $request, bool $page): void
     {
-        $service = $request->user('staff')->role === 'waiter' || $request->hasAny(['table_visit', 'guest_request', 'table_visit_id', 'guest_request_id']);
-        if (! $service && Device::isPhone($request)) {
+        if ($request->user('staff')->role !== 'waiter' && Device::isPhone($request)) {
             abort($page ? response()->view('pos.phone-locked', [], 403) : response()->json(['message' => 'Sales are taken on a tablet, computer or POS terminal, not on a phone.'], 403));
         }
     }
 
     public function index(Request $request, string $branch, Billing $billing): View
     {
-        $counter = $this->counter($request, $branch);
         $this->refusePhoneSale($request, true);
+        $counter = $this->counter($request, $branch);
         abort_if($counter->staff->role === 'waiter' && ! $request->has('table_visit'), 403);
         $input = $request->validate([
             'bill' => ['sometimes', 'integer', 'min:1'], 'table_visit' => ['sometimes', 'integer', 'min:1'], 'guest_request' => ['sometimes', 'integer', 'min:1'],
@@ -163,12 +162,12 @@ class CounterController
 
     public function submit(Request $request, string $branch, Billing $billing): JsonResponse
     {
-        $counter = $this->counter($request, $branch);
         $request->validate(['action' => ['required', Rule::in(['order', 'settle', 'cancel', 'void', 'refund'])]]);
         $action = $request->input('action');
         if (in_array($action, ['order', 'settle'], true)) {
             $this->refusePhoneSale($request, false);
         }
+        $counter = $this->counter($request, $branch);
         $money = ['nullable', 'string', Money::INPUT];
         $rules = ['action' => ['required', 'string'], 'key' => ['required', 'uuid']];
         if ($action === 'order') {

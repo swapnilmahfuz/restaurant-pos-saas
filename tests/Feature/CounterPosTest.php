@@ -49,7 +49,7 @@ class CounterPosTest extends TestCase
         $this->actingAs($foreignOwner, 'staff')->get($receipt)->assertNotFound();
     }
 
-    public function test_new_sales_are_locked_on_phones_but_work_on_tablets_and_computers(): void
+    public function test_confirming_orders_is_locked_on_phones_but_work_on_tablets_and_computers_and_waiters_collect_on_phones(): void
     {
         [, $branch, $owner] = $this->fixture();
         $this->actingAs($owner, 'staff');
@@ -66,9 +66,14 @@ class CounterPosTest extends TestCase
         $this->assertSame(0, DB::table('pos_orders')->count());
         $this->flushHeaders()->withHeaders($phone)->get('/staff/branches/'.$branch->id)->assertOk()->assertDontSee('New sale');
 
+        $this->flushHeaders()->withHeaders($phone)->get($root.'?table_visit=1')->assertForbidden()->assertSee('not available on a phone');
         $this->flushHeaders()->withHeaders($tablet)->get($root)->assertOk()->assertSee('phone-lock', false);
         $this->flushHeaders()->get($root)->assertOk();
         $this->withHeaders($tablet)->postJson($root.'/requests', $this->order($product))->assertOk();
+
+        $waiter = $this->staff($owner->restaurant, $branch, 'waiter');
+        $this->actingAs($waiter, 'staff')->flushHeaders()->withHeaders($phone)->postJson($root.'/requests', $this->order($product))
+            ->assertJsonMissing(['message' => 'Sales are taken on a tablet, computer or POS terminal, not on a phone.']);
     }
 
     public function test_owner_deletes_a_menu_item_it_leaves_the_menu_and_old_bills_keep_its_name(): void

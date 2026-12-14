@@ -228,4 +228,4 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 - Public landing page at `/`, demo call-back form, central "Demo requests" list, and a Super Admin switch for the public client list.
 - Landing page call-now number editable by Super Admin in Settings.
 - Mobile: sidebar is a slide-in drawer (CSS only, menu button top left); branch switcher sits only beside Sign out; shaded background, banner page titles and a dark green sidebar for a richer look.
-- New sale is locked on phone screens (server check plus narrow-screen fallback); tablets, computers and POS terminals unaffected; waiter table service unchanged.
+- Order confirmation (kitchen token and payment) is locked on phones for every role except waiter; waiters collect orders on phones; desktop-site mode is allowed.

@@ -168,8 +168,8 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - "Enroll" goes to the existing registration form (still reviewed and approved by a Super Admin).
 - Call-now number: shown in the landing header, hero and final call-to-action for a free demo or installation. A Super Admin changes or clears it any time under Settings ("Call-now phone number"); blank hides every call button. Changes are audited (`platform.call_phone`). No default number is shipped.
 
-## New sale is locked on phones
-- Owner decision: a sale can only be taken on a tablet, computer, laptop or POS terminal. On phones the counter page returns a "not available on a phone" page (403), placing or settling an order from the counter is refused by the server, and "New sale" is hidden from the menu. A narrow-screen CSS fallback also hides the sale form on phone-sized windows.
-- Limit: this uses the browser's own device headers and screen width, so it is a guard and not a security boundary (a phone that asks for the desktop site at a wide width can still open the counter). A stronger lock would need registered POS devices, which the owner rejected for sign-in.
-- Waiter table service (table order, guest request payment) is unchanged and still works on phones. Open product question: should waiters be blocked on phones too?
-- Cancel, void and refund are not blocked on phones.
+## Order confirmation is locked on phones
+- Owner decision: a phone browser can only collect orders (waiters). Confirming an order, which creates the kitchen token and records payment, is done by cashier, manager, staff or owner on a tablet, laptop, computer or POS terminal.
+- On phones, for every role except waiter: the New sale and table-order counter pages return a "not available on a phone" page (403), placing or settling an order is refused by the server, and "New sale" is hidden from the menu. A narrow-screen CSS fallback hides the sale form for those roles on phone-sized windows.
+- A phone that requests the desktop site is allowed (owner decision). The check uses the browser's device headers and screen width, so it is a guard, not a security boundary.
+- Waiters are unchanged on phones. Cancel, void and refund are not blocked on phones.
