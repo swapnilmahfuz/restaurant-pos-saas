@@ -119,3 +119,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D60 answered.** Tax is rounded per order (as built). A multi-order bill may differ by a few paisa from rounding once on the whole bill. No code change.
 - **D62 answered.** For a refund of dishes, the system suggests the amount (price less discount share plus tax). The manager can type a lower amount, never a higher one (the limit is what the customer paid for those dishes). **Code change still to do:** an optional typed amount per refund, capped at the suggested amount, with the reason kept in the audit.
 - **D45 detail answered.** The weekday forecast looks at the last 8 weeks of the same weekday.
+- **Marketing consent answered.** One consent only, covering saving details and contact. Note: the customer module already has a separate marketing flag (`marketing_consent`); it needs review against this answer before any messaging feature is built.
