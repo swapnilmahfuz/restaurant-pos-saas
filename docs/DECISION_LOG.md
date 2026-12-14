@@ -97,3 +97,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Cashier kitchen access answered.** Cashiers get full access to the kitchen ticket screen (view and mark). **Code change still to do** (kitchen area currently owner, manager, chef).
 - **Tax order answered.** VAT is charged on price + service charge + SD (service charge and SD first, then VAT on the total).
 - **Tax rounding answered.** Each tax is calculated on the whole bill and rounded once (to the paisa, half up). Rounding the payable total to whole taka was not chosen.
+- **Split-payment change answered.** Change is given only from the cash part. Cash received is entered, change is returned, and only the kept amount counts as cash paid. Non-cash parts must be exact.
