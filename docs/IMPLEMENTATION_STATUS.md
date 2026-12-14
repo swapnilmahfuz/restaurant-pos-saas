@@ -209,3 +209,7 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 - `Registry::toggle` checks the Super Admin limit; `Platform\Secrets` and `/central/settings`; `Payroll\DeviceCheckIn` called from `Integrations\Receiver` for attendance-device connections.
 
 - Transfer loss now reduces profit in the P&L report and export (`Reports\Sales::daily` / `profit`), charged to the receiving branch.
+
+## Workspace look (sidebar)
+- Layout now has a fixed left sidebar (brand, Workspace group, Setup & control group, signed-in member) built by `App\Support\Sidebar`; only links the member can already open are shown and every target still enforces its own gates. Palette moved to Starbucks-style green with light green. Mobile collapses the sidebar to the top. No status badge is shown because the system has no sync state.
+- Open: the same look for customer QR pages and the POS grid redesign are pending the owner's decision.
