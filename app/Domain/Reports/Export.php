@@ -13,7 +13,7 @@ final class Export
 {
     public const TYPES = [
         'orders' => 'Orders', 'sales' => 'Daily sales', 'items' => 'Items sold', 'payments' => 'Payments and refunds',
-        'expenses' => 'Expenses', 'cash' => 'Cash closings', 'waiters' => 'Waiter and table sales', 'pnl' => 'Profit and loss', 'reservations' => 'Reservations and advances',
+        'expenses' => 'Expenses', 'cash' => 'Cash closings', 'waiters' => 'Waiter and table sales', 'pnl' => 'Profit and loss', 'summary' => 'Sales summary', 'reservations' => 'Reservations and advances',
     ];
 
     private const LIMIT = 50000;
@@ -93,10 +93,16 @@ final class Export
     /** Writes the workbook to a temporary file and returns its path. */
     public static function write(string $type, Sales $sales, Counter $counter, string $from, string $to): string
     {
-        [$header, $rows] = self::rows($type, $sales, $counter, $from, $to);
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
         $writer = new Writer;
         $writer->openToFile($path);
+        if ($type === 'summary') {
+            self::summarySheets($writer, $sales, $from, $to);
+            $writer->close();
+
+            return $path;
+        }
+        [$header, $rows] = self::rows($type, $sales, $counter, $from, $to);
         $writer->getCurrentSheet()->setName(substr(self::TYPES[$type], 0, 31));
         $writer->addRow(Row::fromValues($header));
         foreach ($rows as $row) {
@@ -107,5 +113,27 @@ final class Export
         $writer->close();
 
         return $path;
+    }
+
+    /** One workbook: Summary, Daily sales, Payment methods, Items sold. */
+    private static function summarySheets(Writer $writer, Sales $sales, string $from, string $to): void
+    {
+        $summary = $sales->summary($from, $to);
+        $sheet = function (string $name, array $header, iterable $rows, bool $first = false) use ($writer): void {
+            $first ? $writer->getCurrentSheet()->setName($name) : $writer->addNewSheetAndMakeItCurrent()->setName($name);
+            $writer->addRow(Row::fromValues($header));
+            foreach ($rows as $row) {
+                $writer->addRow(Row::fromValues($row));
+            }
+        };
+        $sheet('Summary', ['Measure', 'Value'], [
+            ['Period', $from.' to '.$to], ['Gross sales', self::money($summary['gross'])], ['Refunds', self::money($summary['refunds'])], ['Net sales', self::money($summary['net'])],
+            ['Discounts', self::money($summary['discount'])], ['Orders', $summary['orders']], ['Average order', self::money($summary['average'])], ['Items sold', $summary['items']],
+            ['Branches', collect($sales->branches())->pluck('name')->implode(', ')],
+        ], true);
+        $sheet('Daily sales', ['Business date', 'Gross sales', 'Refunds', 'Net sales'],
+            collect($sales->daily($from, $to))->map(fn ($day, $date) => [$date, self::money($day['gross']), self::money($day['refunds']), self::money($day['gross'] - $day['refunds'])])->values()->all());
+        $sheet('Payment methods', ['Method', 'Amount'], collect($sales->paymentMix($from, $to))->map(fn ($amount, $method) => [$method, self::money($amount)])->values()->all());
+        $sheet('Items sold', ['Item', 'Quantity', 'Amount'], array_map(fn ($item) => [$item['name'], $item['quantity'], self::money($item['amount'])], $summary['top']));
     }
 }

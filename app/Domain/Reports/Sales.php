@@ -69,6 +69,23 @@ final class Sales
         return $out;
     }
 
+    /** @return array<string,int> money taken per payment method for bills settled in the period (refunds not netted) */
+    public function paymentMix(string $from, string $to): array
+    {
+        $mix = [];
+        foreach ($this->branches as $branch) {
+            $rows = $this->bills($branch, $from, $to)
+                ->join('pos_payments as p', fn ($join) => $join->on('p.restaurant_id', '=', 'b.restaurant_id')->on('p.bill_id', '=', 'b.id'))
+                ->where('p.kind', 'payment')->groupBy('p.method')->selectRaw('p.method as method, SUM(p.amount_minor) as amount')->get();
+            foreach ($rows as $row) {
+                $mix[$row->method] = ($mix[$row->method] ?? 0) + (int) $row->amount;
+            }
+        }
+        arsort($mix);
+
+        return $mix;
+    }
+
     /** @return array<string, array{gross:int, refunds:int, expenses:int, transfer_loss:int}> per business date, ascending */
     public function daily(string $from, string $to): array
     {

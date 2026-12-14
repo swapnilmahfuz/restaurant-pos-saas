@@ -26,9 +26,9 @@ find "$APP/storage" "$APP/bootstrap/cache" -type f ! -name .gitignore -delete 2>
 # 4. if the host cannot point the domain at public/, this sends every request there
 cat > "$APP/.htaccess" <<'HT'
 # Fallback when the domain's document root is this folder instead of public/
-Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 HT

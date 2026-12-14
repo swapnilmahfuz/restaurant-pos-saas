@@ -12,6 +12,7 @@ use App\Domain\Reports\Scope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -46,10 +47,11 @@ class ReportsController
     {
         $counter = $this->counter($request, $branch, 'reports.view');
         [$from, $to, $label] = $this->period($request, $counter);
-        $summary = Scope::sales($counter, $this->all($request))->summary($from, $to);
+        $sales = Scope::sales($counter, $this->all($request));
+        $summary = $sales->summary($from, $to);
 
         return view('reports.dashboard', [
-            'counter' => $counter, 'summary' => $summary, 'from' => $from, 'to' => $to, 'label' => $label,
+            'counter' => $counter, 'summary' => $summary, 'daily' => $sales->daily($from, $to), 'mix' => $sales->paymentMix($from, $to), 'from' => $from, 'to' => $to, 'label' => $label,
             'range' => $request->input('from') ? null : ($request->input('range', 'today')), 'all' => $this->all($request),
         ]);
     }
@@ -188,7 +190,12 @@ class ReportsController
     {
         $counter = $this->counter($request, $branch, 'reports.export');
         abort_unless(array_key_exists($type, Export::TYPES), 404);
-        $input = $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d']]);
+        $input = $request->validate(['from' => ['required_without:month', 'nullable', 'date_format:Y-m-d'], 'to' => ['required_without:month', 'nullable', 'date_format:Y-m-d'], 'month' => ['nullable', 'date_format:Y-m']]);
+        if (! empty($input['month'])) {
+            $first = Carbon::createFromFormat('Y-m-d', $input['month'].'-01');
+            $input['from'] = $first->toDateString();
+            $input['to'] = $first->endOfMonth()->toDateString();
+        }
         [$from, $to] = Period::resolve(null, $input['from'], $input['to'], $counter->branch->business_day_cutoff ?? '00:00');
         $path = Export::write($type, Scope::sales($counter, $this->all($request)), $counter, $from, $to);
         $counter->audit('report.exported', ['type' => $type, 'from' => $from, 'to' => $to, 'all_branches' => $this->all($request)]);
