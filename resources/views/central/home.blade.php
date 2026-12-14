@@ -1,7 +1,7 @@
 @extends('layout')
 @section('title', 'Central administration')
 @section('content')
-    <p><a href="{{ route('central.modules.index') }}">Module registry</a> · <a href="{{ route('central.trials.new') }}">Create private trial</a></p>
+    <p><a href="{{ route('central.modules.index') }}">Module registry</a> · <a href="{{ route('central.settings') }}">Service keys</a> · <a href="{{ route('central.trials.new') }}">Create private trial</a></p>
     <section>
         <h2>{{ $pending ? 'Pending restaurant and branch requests' : 'Restaurants' }}</h2>
         <p><a href="{{ route('central.home', $pending ? [] : ['review' => 'pending']) }}">{{ $pending ? 'View all restaurants' : 'Review pending requests' }}</a></p>

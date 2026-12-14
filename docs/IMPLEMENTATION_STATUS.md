@@ -202,3 +202,8 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 
 - Cashier kitchen access (D65), per-restaurant consent wording, `ops:retention` (customer anonymisation after two years, expired trial deletion after the retention days, default 10, Super Admin editable per trial). Migration `2026_12_27_000000_add_consent_text_and_trial_retention` (`restaurants.customer_consent_text`, `trial_retention_days`, `purged_at`).
 - The hosting cron line `php artisan schedule:run` (every minute) runs the daily job; it can also be run by hand with `php artisan ops:retention`.
+
+## Build 5 (paid-connection limit, service keys, device attendance)
+
+- Migrations `2026_12_28` (restaurants.paid_connection_cap_minor), `2026_12_29` (platform_secrets), `2026_12_30` (employees.device_user_id, attendance.source, nullable recorder), `2026_12_31` (inventory trigger default ready).
+- `Registry::toggle` checks the Super Admin limit; `Platform\Secrets` and `/central/settings`; `Payroll\DeviceCheckIn` called from `Integrations\Receiver` for attendance-device connections.

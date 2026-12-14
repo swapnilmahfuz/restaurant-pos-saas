@@ -59,7 +59,7 @@ class PayrollController
     {
         $counter = $this->counter($request, $branch, 'payroll.employees');
         $input = $request->validate([
-            'id' => ['nullable', 'integer', 'min:1'], 'name' => ['required', 'string', 'max:80'], 'phone' => ['nullable', 'string', 'max:25'], 'designation' => ['nullable', 'string', 'max:60'],
+            'id' => ['nullable', 'integer', 'min:1'], 'name' => ['required', 'string', 'max:80'], 'phone' => ['nullable', 'string', 'max:25'], 'designation' => ['nullable', 'string', 'max:60'], 'device_user_id' => ['nullable', 'string', 'max:40', 'regex:/\A[A-Za-z0-9_-]+\z/'],
             'joined_on' => ['required', 'date_format:Y-m-d'], 'left_on' => ['nullable', 'date_format:Y-m-d'], 'salary' => ['nullable', 'string', Money::INPUT], 'staff_id' => ['nullable', 'integer', 'min:1'],
             'primary_branch_id' => ['required', 'integer', 'min:1'], 'branches' => ['required', 'array', 'min:1'], 'branches.*' => ['integer', 'min:1'],
         ]);

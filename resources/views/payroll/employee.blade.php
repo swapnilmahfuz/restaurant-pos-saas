@@ -9,6 +9,7 @@
             <input type="hidden" name="id" value="{{ $employee->id ?? '' }}">
             <label>Name <input name="name" value="{{ old('name', $employee->name ?? '') }}" maxlength="80" required></label>
             <label>Role or title <input name="designation" value="{{ old('designation', $employee->designation ?? '') }}" maxlength="60"></label>
+            <label>Attendance device number (optional) <input name="device_user_id" value="{{ old('device_user_id', $employee->device_user_id ?? '') }}" maxlength="40"></label>
             <label>Phone <input name="phone" value="{{ old('phone', $employee->phone ?? '') }}" maxlength="25"></label>
             <label>Joined <input type="date" name="joined_on" value="{{ old('joined_on', isset($employee) ? substr($employee->joined_on, 0, 10) : '') }}" required></label>
             <label>Left (leave blank if still working) <input type="date" name="left_on" value="{{ old('left_on', isset($employee) && $employee->left_on ? substr($employee->left_on, 0, 10) : '') }}"></label>

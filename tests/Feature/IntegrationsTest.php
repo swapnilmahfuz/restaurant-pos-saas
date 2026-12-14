@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\CentralAdmin;
 use App\Models\Restaurant;
 use App\Models\Staff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,8 +45,17 @@ class IntegrationsTest extends TestCase
         $this->post($this->ops($branch).'/'.$id.'/cost', ['is_paid' => 1, 'monthly_cost' => '1500.00'])->assertRedirect();
         $this->post($this->ops($branch).'/'.$id.'/enable')->assertStatus(409);                       // cost not approved
         $this->post($this->ops($branch).'/'.$id.'/approve-cost')->assertRedirect();
-        $this->post($this->ops($branch).'/'.$id.'/enable')->assertRedirect();
+        $this->post($this->ops($branch).'/'.$id.'/enable')->assertStatus(409);                       // the platform has set no limit
+        $this->patch('/central/restaurants/'.$tenant->id.'/connection-cap', ['cap' => '2000.00'])->assertRedirect('/central/login');   // staff are not central admins
+        $this->assertNull($tenant->fresh()->paid_connection_cap_minor);
+        $admin = CentralAdmin::create(['email' => 'super@example.test', 'password' => Hash::make('Correct-Horse-9')])->refresh();
+        $this->actingAs($admin, 'central')->patch('/central/restaurants/'.$tenant->id.'/connection-cap', ['cap' => '1000.00'])->assertRedirect();
+        $this->assertDatabaseHas('commercial_audit_events', ['event' => 'connections.cap', 'restaurant_id' => $tenant->id]);
+        $this->as($owner)->post($this->ops($branch).'/'.$id.'/enable')->assertStatus(409);           // 1500 is above a 1000 limit
+        $this->actingAs($admin, 'central')->patch('/central/restaurants/'.$tenant->id.'/connection-cap', ['cap' => '1500.00'])->assertRedirect();
+        $this->as($owner)->post($this->ops($branch).'/'.$id.'/enable')->assertRedirect();
         $this->assertSame('enabled', DB::table('integrations')->value('status'));
+        $this->get($this->ops($branch))->assertSee('1500.00');
         $this->post($this->ops($branch).'/'.$id.'/cost', ['is_paid' => 1, 'monthly_cost' => '2000.00'])->assertRedirect();
         $this->assertSame('disabled', DB::table('integrations')->value('status'));                    // a cost change withdraws approval and switches off
         $this->assertNull(DB::table('integrations')->value('cost_approved_at'));

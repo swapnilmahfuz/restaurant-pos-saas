@@ -15,6 +15,15 @@
             'label' => 'restaurant',
         ])
         @unless ($restaurant->tenant_type === 'demo')
+            <form method="POST" action="{{ route('central.restaurants.connection-cap', $restaurant) }}">
+                @csrf
+                @method('PATCH')
+                <label>Monthly limit for paid connections (all enabled ones together)
+                    <input name="cap" value="{{ $restaurant->paid_connection_cap_minor === null ? '' : \App\Domain\Pos\Money::display($restaurant->paid_connection_cap_minor) }}" inputmode="decimal">
+                </label>
+                <p><small>Blank means no paid connection may be enabled.</small></p>
+                <button type="submit">Save limit</button>
+            </form>
             <form method="POST" action="{{ route('central.restaurants.expiration', $restaurant) }}">
                 @csrf
                 @method('PATCH')

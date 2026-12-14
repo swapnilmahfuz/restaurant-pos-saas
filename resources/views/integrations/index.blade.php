@@ -3,6 +3,8 @@
 @section('content')
     @include('integrations.nav')
     <p>Connections to outside services start switched off. Nothing here contacts a provider yet; it only prepares safe, signed endpoints and records approvals.</p>
+    @php($cap = \App\Domain\Integrations\Registry::cap($counter))
+    <p>Platform limit for paid connections: @if ($cap['cap'] === null) none set, so no paid connection can be enabled @else {{ \App\Domain\Pos\Money::display($cap['cap']) }} a month ({{ \App\Domain\Pos\Money::display($cap['used']) }} used) @endif. Only the platform administrator changes it.</p>
     <table><thead><tr><th>Name</th><th>Kind</th><th>Provider</th><th>Status</th><th>Cost</th></tr></thead><tbody>
         @forelse ($rows as $r)
             <tr><td><a href="{{ route('staff.integrations.show', [$counter->branch, $r->id]) }}">{{ $r->label }}</a></td><td>{{ $kinds[$r->kind] }}</td><td>{{ $r->provider }}</td><td>{{ ucfirst($r->status) }}</td>

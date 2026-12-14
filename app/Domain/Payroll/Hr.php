@@ -80,7 +80,11 @@ final class Hr
             'name' => trim($input['name']), 'phone' => filled($input['phone'] ?? null) ? trim($input['phone']) : null, 'designation' => filled($input['designation'] ?? null) ? trim($input['designation']) : null,
             'joined_on' => $input['joined_on'], 'left_on' => $input['left_on'] ?? null, 'staff_id' => $login ?: null, 'primary_branch_id' => (int) $input['primary_branch_id'],
             'is_active' => (bool) ($input['is_active'] ?? true), 'updated_at' => now(),
+            'device_user_id' => filled($input['device_user_id'] ?? null) ? trim($input['device_user_id']) : null,
         ];
+        if ($values['device_user_id'] !== null && DB::table('employees')->where('restaurant_id', $restaurant)->where('device_user_id', $values['device_user_id'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
+            throw ValidationException::withMessages(['device_user_id' => 'That device number belongs to another employee.']);
+        }
         if (isset($input['salary']) && $input['salary'] !== '') {
             abort_unless($counter->can('payroll.salary'), 403, 'You are not allowed to set salaries.');
             $values['salary_minor'] = Money::minor($input['salary']);
@@ -189,7 +193,7 @@ final class Hr
         if ($row && blank($reason)) {
             throw ValidationException::withMessages(['reason' => 'Attendance is already recorded for that day. Write the reason for the correction.']);
         }
-        $values = ['branch_id' => $counter->branch->id, 'status' => $status, 'check_in' => $in ?: null, 'check_out' => $out ?: null, 'note' => filled($note) ? trim($note) : null, 'recorded_by' => $counter->staff->id, 'updated_at' => now()];
+        $values = ['branch_id' => $counter->branch->id, 'status' => $status, 'check_in' => $in ?: null, 'check_out' => $out ?: null, 'note' => filled($note) ? trim($note) : null, 'recorded_by' => $counter->staff->id, 'source' => 'manual', 'updated_at' => now()];
         if ($row) {
             DB::table('attendance')->where('id', $row->id)->update($values);
         } else {

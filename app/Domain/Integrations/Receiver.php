@@ -2,6 +2,7 @@
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Payroll\DeviceCheckIn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Signed inbound events (device and gateway callbacks). The sender signs "timestamp.eventId.body" with HMAC-SHA256 using the
  * integration secret. Events outside a five minute window, with a bad signature, or repeating an event id are refused.
- * This phase only verifies and logs; it does not act on the content.
+ * Gateway and other events are only verified and logged; attendance-device events also mark attendance (DeviceCheckIn).
  */
 final class Receiver
 {
@@ -48,6 +49,9 @@ final class Receiver
         } catch (UniqueConstraintViolationException) {
             return [409, 'Repeated event.'];
         }
+
+        $outcome = DeviceCheckIn::handle($row, $body);
+        DB::table('integration_events')->where('integration_id', $row->id)->where('event_id', $eventId)->update(['reason' => $outcome]);
 
         return [202, 'Accepted.'];
     }

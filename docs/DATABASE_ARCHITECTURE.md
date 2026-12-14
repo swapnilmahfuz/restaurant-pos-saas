@@ -22,3 +22,5 @@ MariaDB/MySQL-compatible, InnoDB, one shared database with explicit tenant keys.
 - **Migration strategy.** Additive, never edit a shipped migration, never drop data. Updates run `migrate --force`. CHECK constraints on POS status, method and mode columns are added on MariaDB/MySQL (not SQLite).
 
 `restaurants.customer_consent_text` (owner wording), `trial_retention_days` (default 10, check 0-365) and `purged_at` (trial data deleted) were added in `2026_12_27_000000`.
+
+`restaurants.paid_connection_cap_minor`, `platform_secrets` (encrypted service keys), `employees.device_user_id` (unique per restaurant), `attendance.source` with nullable `recorded_by` and `attendance_events.staff_id` for device entries, and the `branches.inventory_trigger` default `ready` were added in migrations `2026_12_28` to `2026_12_31`.

@@ -89,8 +89,26 @@ final class Registry
     {
         $row = self::one($counter, $id);
         abort_if($enable && $row->is_paid && ! $row->cost_approved_at, 409, 'A paid connection needs its monthly cost approved before it is enabled.');
+        if ($enable && $row->is_paid && $row->status !== 'enabled') {
+            // the Super Admin's monthly ceiling covers every enabled paid connection of the restaurant together; no ceiling set means none allowed
+            $cap = DB::table('restaurants')->where('id', $row->restaurant_id)->lockForUpdate()->value('paid_connection_cap_minor');
+            $running = (int) DB::table('integrations')->where('restaurant_id', $row->restaurant_id)->where('is_paid', true)->where('status', 'enabled')->sum('monthly_cost_minor');
+            abort_if($cap === null || $running + (int) $row->monthly_cost_minor > (int) $cap, 409, 'The monthly limit for paid connections set by the platform does not allow this one. Ask the platform administrator.');
+        }
         DB::table('integrations')->where('id', $row->id)->update(['status' => $enable ? 'enabled' : 'disabled', 'updated_at' => now()]);
         $counter->audit($enable ? 'integration.enabled' : 'integration.disabled', ['integration_id' => $row->id]);
+    }
+
+    /** Read-only for the owner: the platform ceiling and what enabled paid connections already use. */
+    public static function cap(Counter $counter): array
+    {
+        self::guard($counter);
+        $restaurant = $counter->staff->restaurant_id;
+
+        return [
+            'cap' => DB::table('restaurants')->where('id', $restaurant)->value('paid_connection_cap_minor'),
+            'used' => (int) DB::table('integrations')->where('restaurant_id', $restaurant)->where('is_paid', true)->where('status', 'enabled')->sum('monthly_cost_minor'),
+        ];
     }
 
     public static function events(Counter $counter, int $id)
