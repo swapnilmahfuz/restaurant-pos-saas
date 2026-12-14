@@ -49,6 +49,33 @@ class CounterPosTest extends TestCase
         $this->actingAs($foreignOwner, 'staff')->get($receipt)->assertNotFound();
     }
 
+    public function test_confirming_orders_is_locked_on_phones_but_work_on_tablets_and_computers_and_waiters_collect_on_phones(): void
+    {
+        [, $branch, $owner] = $this->fixture();
+        $this->actingAs($owner, 'staff');
+        $root = $this->root($branch);
+        $product = $this->product($branch);
+        $phone = ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'];
+        $android = ['User-Agent' => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'];
+        $tablet = ['User-Agent' => 'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 Chrome/120 Safari/537.36'];
+
+        $this->withHeaders($phone)->get($root)->assertForbidden()->assertSee('not available on a phone');
+        $this->flushHeaders()->withHeaders($android)->get($root)->assertForbidden();
+        $this->flushHeaders()->withHeaders(['Sec-CH-UA-Mobile' => '?1'])->get($root)->assertForbidden();
+        $this->flushHeaders()->withHeaders($phone)->postJson($root.'/requests', $this->order($product))->assertForbidden();
+        $this->assertSame(0, DB::table('pos_orders')->count());
+        $this->flushHeaders()->withHeaders($phone)->get('/staff/branches/'.$branch->id)->assertOk()->assertDontSee('New sale');
+
+        $this->flushHeaders()->withHeaders($phone)->get($root.'?table_visit=1')->assertForbidden()->assertSee('not available on a phone');
+        $this->flushHeaders()->withHeaders($tablet)->get($root)->assertOk()->assertSee('phone-lock', false);
+        $this->flushHeaders()->get($root)->assertOk();
+        $this->withHeaders($tablet)->postJson($root.'/requests', $this->order($product))->assertOk();
+
+        $waiter = $this->staff($owner->restaurant, $branch, 'waiter');
+        $this->actingAs($waiter, 'staff')->flushHeaders()->withHeaders($phone)->postJson($root.'/requests', $this->order($product))
+            ->assertJsonMissing(['message' => 'Sales are taken on a tablet, computer or POS terminal, not on a phone.']);
+    }
+
     public function test_owner_deletes_a_menu_item_it_leaves_the_menu_and_old_bills_keep_its_name(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="POS workspace">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     <a href="{{ route('staff.pos.counter', $counter->branch) }}">New sale</a>
     <a href="{{ route('staff.pos.history', ['branch' => $counter->branch, 'status' => 'open']) }}">Open visits</a>
     <a href="{{ route('staff.pos.history', $counter->branch) }}">Bill history</a>

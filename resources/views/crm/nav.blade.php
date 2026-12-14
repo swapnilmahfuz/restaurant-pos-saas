@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="Customers workspace">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     <a href="{{ route('staff.crm.index', $counter->branch) }}">Customers</a>
 </nav>
 @if (session('status'))<p role="status">{{ session('status') }}</p>@endif

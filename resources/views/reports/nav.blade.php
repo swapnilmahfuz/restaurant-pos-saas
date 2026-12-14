@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="Reports workspace">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     @if ($counter->can('reports.view'))
         <a href="{{ route('staff.reports.dashboard', $counter->branch) }}">Sales</a>
         <a href="{{ route('staff.reports.pnl', $counter->branch) }}">Profit and loss</a>

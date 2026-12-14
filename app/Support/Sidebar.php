@@ -87,7 +87,7 @@ final class Sidebar
             if ($reports?->can('reports.view')) {
                 $work[] = self::item($request, 'Dashboard', route('staff.reports.dashboard', [$branch, 'range' => 'today']), 'dash', [], null, $request->routeIs('staff.reports.dashboard') && ! $monthly && ! $request->query('from'));
             }
-            if ($pos) {
+            if ($pos && ! Device::isPhone($request)) {
                 $work[] = self::item($request, 'New sale', route('staff.pos.counter', $branch), 'sale', ['staff.pos.counter']);
             }
             if ($kitchen) {

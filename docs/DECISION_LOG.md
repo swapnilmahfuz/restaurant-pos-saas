@@ -167,3 +167,9 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - The client list shows only production restaurants a Super Admin switched on ("Show in client list" on the restaurant page, audited as `restaurant.landing_listing`). Do this only with the restaurant's permission. No restaurant is shown by default.
 - "Enroll" goes to the existing registration form (still reviewed and approved by a Super Admin).
 - Call-now number: shown in the landing header, hero and final call-to-action for a free demo or installation. A Super Admin changes or clears it any time under Settings ("Call-now phone number"); blank hides every call button. Changes are audited (`platform.call_phone`). No default number is shipped.
+
+## Order confirmation is locked on phones
+- Owner decision: a phone browser can only collect orders (waiters). Confirming an order, which creates the kitchen token and records payment, is done by cashier, manager, staff or owner on a tablet, laptop, computer or POS terminal.
+- On phones, for every role except waiter: the New sale and table-order counter pages return a "not available on a phone" page (403), placing or settling an order is refused by the server, and "New sale" is hidden from the menu. A narrow-screen CSS fallback hides the sale form for those roles on phone-sized windows.
+- A phone that requests the desktop site is allowed (owner decision). The check uses the browser's device headers and screen width, so it is a guard, not a security boundary.
+- Waiters are unchanged on phones. Cancel, void and refund are not blocked on phones.

@@ -10,6 +10,7 @@
 @php($nav = \App\Support\Sidebar::build(request()))
 <body @class(['has-sidebar' => ! empty($nav)])>
     @if (! empty($nav))
+    <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open menu">
     <aside class="sidebar" aria-label="Workspace">
         <a class="side-brand" href="{{ auth('central')->check() ? route('central.home') : route('staff.home') }}">
             <span class="logo" aria-hidden="true">{{ mb_strtoupper(mb_substr($nav['title'], 0, 1)) }}</span>
@@ -38,14 +39,18 @@
         </nav>
         <div class="side-user"><span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($nav['user'], 0, 2)) }}</span><span><strong>{{ $nav['user'] }}</strong><small>{{ $nav['role'] }}</small></span></div>
     </aside>
+    <label for="nav-toggle" class="nav-scrim" aria-hidden="true"></label>
     @endif
     <div class="shell">
     <header>
+        @if (! empty($nav))
+            <label for="nav-toggle" class="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+        @endif
         <a class="brand" href="{{ auth('central')->check() ? route('central.home') : route('staff.home', ['workspace' => 1]) }}">Restaurant POS</a>
         <nav aria-label="Account">
             @if (! empty($nav['branches']))
                 <details class="branch-menu">
-                    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg>{{ $nav['current'] }}<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg><span class="bn">{{ $nav['current'] }}</span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
                     <div class="branch-list">
                         <p class="side-heading">Switch branch</p>
                         @foreach ($nav['branches'] as $other)

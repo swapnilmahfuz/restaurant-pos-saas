@@ -3,7 +3,6 @@
 @push('head')<meta http-equiv="refresh" content="10">@endpush
 @section('content')
     <nav class="pos-nav" aria-label="Kitchen workspace">
-        <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
         <a href="{{ route('staff.kitchen.index', $counter->branch) }}">Reload</a>
     </nav>
     <p>This board reloads every 10 seconds. Tickets show no prices.</p>

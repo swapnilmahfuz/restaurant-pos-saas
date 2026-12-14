@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="Procurement workspace">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     <a href="{{ route('staff.procurement.index', $counter->branch) }}">Reorder</a>
     <a href="{{ route('staff.procurement.suppliers', $counter->branch) }}">Suppliers</a>
     <a href="{{ route('staff.procurement.requisitions', $counter->branch) }}">Requisitions</a>

@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="Inventory workspace">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     <a href="{{ route('staff.inventory.index', $counter->branch) }}">Stock</a>
     <a href="{{ route('staff.inventory.ingredients', $counter->branch) }}">Ingredients</a>
     <a href="{{ route('staff.inventory.recipes', $counter->branch) }}">Recipes</a>

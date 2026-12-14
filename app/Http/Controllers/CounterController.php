@@ -11,6 +11,7 @@ use App\Domain\Pos\Money;
 use App\Domain\Pos\Tax;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
+use App\Support\Device;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,8 +30,17 @@ class CounterController
         return Counter::open($staff, $branch, $service);
     }
 
+    /** Confirming an order (kitchen token and payment) is done by cashier, manager, staff or owner on a tablet, computer or POS terminal, never on a phone. Waiters collect orders on phones. */
+    private function refusePhoneSale(Request $request, bool $page): void
+    {
+        if ($request->user('staff')->role !== 'waiter' && Device::isPhone($request)) {
+            abort($page ? response()->view('pos.phone-locked', [], 403) : response()->json(['message' => 'Sales are taken on a tablet, computer or POS terminal, not on a phone.'], 403));
+        }
+    }
+
     public function index(Request $request, string $branch, Billing $billing): View
     {
+        $this->refusePhoneSale($request, true);
         $counter = $this->counter($request, $branch);
         abort_if($counter->staff->role === 'waiter' && ! $request->has('table_visit'), 403);
         $input = $request->validate([
@@ -152,9 +162,12 @@ class CounterController
 
     public function submit(Request $request, string $branch, Billing $billing): JsonResponse
     {
-        $counter = $this->counter($request, $branch);
         $request->validate(['action' => ['required', Rule::in(['order', 'settle', 'cancel', 'void', 'refund'])]]);
         $action = $request->input('action');
+        if (in_array($action, ['order', 'settle'], true)) {
+            $this->refusePhoneSale($request, false);
+        }
+        $counter = $this->counter($request, $branch);
         $money = ['nullable', 'string', Money::INPUT];
         $rules = ['action' => ['required', 'string'], 'key' => ['required', 'uuid']];
         if ($action === 'order') {
