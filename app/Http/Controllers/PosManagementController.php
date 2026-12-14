@@ -6,6 +6,7 @@ use App\Domain\Inventory\Consumption;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Pos\Permissions;
+use App\Domain\Pos\Tax;
 use App\Models\MenuProduct;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +33,8 @@ class PosManagementController
         }
 
         return view('pos.menu', [
-            'counter' => $counter, 'products' => $products, 'permissions' => $permissions,
+            'counter' => $counter, 'products' => $products, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
+            'productTaxes' => DB::table('product_taxes')->where('restaurant_id', $restaurant)->whereIn('product_id', $products->getCollection()->modelKeys())->get()->groupBy('product_id'),
             'categories' => DB::table('menu_categories')->where('restaurant_id', $restaurant)->orderBy('name')->get()->keyBy('id'),
             'options' => $counter->rows('branch_products')->whereIn('product_id', $products->getCollection()->modelKeys())->get()->keyBy('product_id'),
         ]);
@@ -78,6 +80,7 @@ class PosManagementController
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'string', Money::INPUT],
             'active' => ['required', 'boolean'],
+            'taxes' => ['sometimes', 'array'], 'taxes.*' => ['nullable', Rule::in(['excl', 'incl'])],
         ]);
 
         $counter->locked(function (Counter $counter) use ($input) {
@@ -90,14 +93,39 @@ class PosManagementController
             ];
             if (isset($input['id'])) {
                 abort_unless($counter->staff->role === 'owner', 403);
-                MenuProduct::query()->where('restaurant_id', $restaurant)->findOrFail($input['id'])->update($values);
+                $product = MenuProduct::query()->where('restaurant_id', $restaurant)->findOrFail($input['id']);
+                $product->update($values);
             } else {
                 $product = MenuProduct::create($values + ['restaurant_id' => $restaurant]);
                 DB::table('branch_products')->insert($counter->scope() + ['product_id' => $product->id, 'available' => true]);
             }
+            if ($counter->staff->role === 'owner' && isset($input['taxes'])) {
+                Tax::assign($restaurant, $product->id, collect($input['taxes'])->filter()->map(fn ($mode) => $mode === 'incl')->mapWithKeys(fn ($incl, $rate) => [(int) $rate => $incl])->all());
+            }
         });
 
         return to_route('staff.pos.manage', $branch);
+    }
+
+    public function taxRate(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+        $input = $request->validate([
+            'id' => ['nullable', 'integer', 'min:1'], 'name' => ['required', 'string', 'max:60'], 'kind' => ['required', Rule::in(array_keys(Tax::KINDS))],
+            'rate' => ['required', 'string', 'regex:/\A\d{1,2}(\.\d{1,2})?\z/'], 'is_active' => ['required', 'boolean'],
+        ]);
+        [$whole, $fraction] = array_pad(explode('.', $input['rate'], 2), 2, '');
+        $input['rate_bp'] = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+        if ($input['rate_bp'] > 5000) {
+            throw ValidationException::withMessages(['rate' => 'A rate cannot be above 50%.']);
+        }
+        $counter->locked(function (Counter $counter) use ($input) {
+            Tax::save($counter->staff->restaurant_id, $input['id'] ?? null, $input);
+            $counter->audit('tax.rate_saved', ['name' => $input['name'], 'kind' => $input['kind'], 'rate_bp' => $input['rate_bp'], 'active' => (bool) $input['is_active']]);
+        });
+
+        return to_route('staff.pos.manage', $branch)->with('status', 'Tax rate saved. It applies to new orders only, and only to items you picked it for.');
     }
 
     public function availability(Request $request, string $branch): RedirectResponse

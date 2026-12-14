@@ -24,6 +24,11 @@
     @endif
 @endforeach
 <div class="row"><strong>TOTAL</strong><strong>{{ $money($data['totals']['total_minor']) }}</strong></div>
+@foreach (['vat_incl' => 'VAT', 'sd_incl' => 'SD', 'service_incl' => 'Service charge'] as $key => $label)
+    @if ($data['totals'][$key.'_minor'] > 0)
+        <div class="row"><span>incl. {{ $label }}</span><span>{{ $money($data['totals'][$key.'_minor']) }}</span></div>
+    @endif
+@endforeach
 @foreach ($data['payments'] as $payment)
     <div class="row"><span>{{ ucfirst($payment->kind) }} ({{ \App\Domain\Pos\Counter::METHODS[$payment->method] ?? $payment->method }})</span><span>{{ $money($payment->amount_minor) }}</span></div>
 @endforeach

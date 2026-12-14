@@ -57,4 +57,6 @@ Phase 9 tests (`tests/Feature/PayrollTest.php`): policy required before preview;
 
 Phase 10 tests (`tests/Feature/IntegrationsTest.php`): owner-only registry; off by default; paid cost approval and withdrawal; encrypted secret; signature, stale timestamp, size, replay and rotated-secret refusals; switched-off and unknown addresses; cross-restaurant isolation; all-branches view; restore check command.
 
+Tax, split payment and refund tests (`tests/Feature/TaxSplitRefundTest.php`): exact tax order, inclusive and exclusive amounts and single rounding; end-to-end quote and order with discount after tax; split payment rules and change from cash only; partial refunds by dish with exact amounts, capacity per method and closing the bill; full refund across methods; owner-only and cross-restaurant tax setup.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

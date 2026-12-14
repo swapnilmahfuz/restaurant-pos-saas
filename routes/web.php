@@ -63,6 +63,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
         Route::prefix('branches/{branch}/pos')->name('pos.')->group(function (): void {
             Route::get('/', [CounterController::class, 'index'])->name('counter');
             Route::get('menu', [CounterController::class, 'menu'])->name('menu');
+            Route::post('quote', [CounterController::class, 'quote'])->middleware('throttle:240,1')->name('quote');
             Route::get('history', [CounterController::class, 'history'])->name('history');
             Route::get('bills/{bill}', [CounterController::class, 'show'])->whereNumber('bill')->name('bill');
             Route::get('requests/{key}', [CounterController::class, 'status'])->whereUuid('key')->name('status');
@@ -77,6 +78,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
             Route::post('manage/categories', [PosManagementController::class, 'category'])->name('categories');
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
+            Route::post('manage/taxes', [PosManagementController::class, 'taxRate'])->name('taxes');
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
             Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');

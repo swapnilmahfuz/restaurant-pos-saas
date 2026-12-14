@@ -69,6 +69,14 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D52. Attendance.** Manual only. Unmarked days count as present and are flagged. No device integration.
 - **D53. Payslip and statutory items.** No tax, provident fund, overtime or bonus rules are built; only signed owner corrections.
 
+## Build 1 notes (menu taxes, split payment, partial refunds)
+
+- **D60.** Tax rounding is per order, not per bill. A Pay Later bill with several orders can differ by a few paisa from rounding once on the whole bill. Owner to confirm this is acceptable or ask for bill-level rounding.
+- **D61.** Typed VAT, SD and service charge remain only for restaurants that have no tax rate yet. Existing historical orders keep their amounts; their lines were given proportional shares so they can be partly refunded.
+- **D62.** A bill-level discount comes back with a refunded dish in proportion to the dish's price (largest-remainder so parts add up). Tax is not reduced by the discount, as decided.
+- **D63.** Refunds of bills that used a reservation advance are still blocked (D40).
+- **D64.** A partial refund does not touch stock or the kitchen ticket. Return-or-waste (D42) and the refund-while-cooking warning are still to build.
+
 ## Phase 10 decisions (open for the owner)
 
 - **D54. Providers.** No payment gateway, SMS provider, attendance device, accounting package or weather source is chosen. The registry accepts any provider name as text.

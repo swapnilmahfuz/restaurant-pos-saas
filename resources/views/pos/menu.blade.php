@@ -75,6 +75,21 @@
             </form>
         </section>
     @endif
+    @if ($counter->staff->role === 'owner')
+        <section>
+            <h2>Taxes</h2>
+            <p>VAT is worked out on the price plus service charge and SD. Tax is worked out before any discount. Pick the rates for each item under Products.</p>
+            @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
+            @foreach ($rates as $rate)
+                <details>
+                    <summary>{{ $rate->name }} · {{ \App\Domain\Pos\Tax::KINDS[$rate->kind] }} {{ rtrim(rtrim(number_format($rate->rate_bp / 100, 2), '0'), '.') }}% @unless ($rate->is_active) (inactive) @endunless</summary>
+                    @include('pos.tax-form', ['rate' => $rate])
+                </details>
+            @endforeach
+            <h3>Add a tax rate</h3>
+            @include('pos.tax-form', ['rate' => null])
+        </section>
+    @endif
     <section>
         <h2>Categories</h2>
         <form method="POST" action="{{ route('staff.pos.categories', $counter->branch) }}">

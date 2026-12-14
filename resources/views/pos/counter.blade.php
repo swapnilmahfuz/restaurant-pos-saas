@@ -24,13 +24,13 @@
                 <section aria-labelledby="cart-heading">
                     <h2 id="cart-heading">Cart</h2>
                     <div id="cart-lines"><p>Your cart is empty.</p></div>
-                    @if ($counter->can('pos.discount') || $counter->can('pos.charges'))
+                    @if ($counter->can('pos.discount') || ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id)))
                         <details>
                             <summary>Discount and charges</summary>
                             @if ($counter->can('pos.discount'))
                                 <label>Discount <input name="discount" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
                             @endif
-                            @if ($counter->can('pos.charges'))
+                            @if ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id))
                                 <label>VAT amount <input name="vat" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
                                 <label>SD amount <input name="sd" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
                                 <label>Service charge <input name="service" inputmode="decimal" placeholder="0.00" maxlength="12"></label>

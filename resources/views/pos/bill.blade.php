@@ -49,6 +49,11 @@
             <dt>VAT</dt><dd>{{ $format($totals['vat_minor']) }}</dd>
             <dt>SD</dt><dd>{{ $format($totals['sd_minor']) }}</dd>
             <dt>Service charge</dt><dd>{{ $format($totals['service_minor']) }}</dd>
+            @foreach (['vat_incl' => 'VAT', 'sd_incl' => 'SD', 'service_incl' => 'Service charge'] as $key => $label)
+                @if ($totals[$key.'_minor'] > 0)
+                    <dt>{{ $label }} already in the prices</dt><dd>{{ $format($totals[$key.'_minor']) }}</dd>
+                @endif
+            @endforeach
             <dt>Total</dt><dd>{{ $format($bill->settled_total_minor ?? $totals['total_minor']) }}</dd>
             @if ($advanceApplied > 0)
                 <dt>Reservation advance applied</dt><dd>{{ $format($advanceApplied) }}</dd>
@@ -57,6 +62,7 @@
         </dl>
         @foreach ($payments as $payment)
             <p>{{ ucfirst($payment->kind) }} · {{ $methods[$payment->method] }} · {{ $format($payment->amount_minor) }}
+                @if ($payment->tendered_minor !== null && $payment->tendered_minor > $payment->amount_minor) · cash received {{ $format($payment->tendered_minor) }}, change {{ $format($payment->tendered_minor - $payment->amount_minor) }} @endif
                 @if ($payment->reference) · {{ $payment->reference }} @endif · {{ $payment->created_at }}</p>
         @endforeach
         @if ($bill->status === 'open' && $orders->contains('status', 'accepted'))
@@ -76,7 +82,8 @@
             <ul>
                 @foreach ($lines->get($order->id, []) as $line)
                     <li>{{ $line->quantity }} × {{ $line->product_name }} at {{ $format($line->unit_price_minor) }}
-                        @if ($line->note) · {{ $line->note }} @endif</li>
+                        @if ($line->note) · {{ $line->note }} @endif
+                        @if ($line->refunded_qty > 0) · refunded {{ $line->refunded_qty }} ({{ $format($line->refunded_minor) }}) @endif</li>
                 @endforeach
             </ul>
             <p>Order total {{ $format($order->total_minor) }}</p>
@@ -93,6 +100,6 @@
     @if ($counter->can('pos.void') && $bill->status === 'open')
         @include('pos.adjustment', ['action' => 'void', 'orderId' => null, 'label' => 'Void unpaid bill'])
     @elseif ($counter->can('pos.refund') && $bill->status === 'settled')
-        @include('pos.adjustment', ['action' => 'refund', 'orderId' => null, 'label' => 'Record full refund'])
+        @include('pos.refund')
     @endif
 @endsection

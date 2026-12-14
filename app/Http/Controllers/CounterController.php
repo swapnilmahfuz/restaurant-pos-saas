@@ -8,6 +8,7 @@ use App\Domain\Pos\Billing;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Menu;
 use App\Domain\Pos\Money;
+use App\Domain\Pos\Tax;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use Illuminate\Http\JsonResponse;
@@ -135,6 +136,7 @@ class CounterController
             'lines' => $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id'),
             'payments' => $counter->rows('pos_payments')->where('bill_id', $record->id)->orderBy('id')->get(),
             'totals' => $totals, 'methods' => Counter::METHODS,
+            'paidWith' => $counter->rows('pos_payments')->where('bill_id', $record->id)->where('kind', 'payment')->orderBy('id')->pluck('method')->unique()->values(),
             'customer' => $record->customer_id ? DB::table('customers')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $record->customer_id)->first() : null,
             'capture' => Customers::canCapture($counter),
         ]);
@@ -181,6 +183,19 @@ class CounterController
                 'reference' => ['nullable', 'string', 'max:120'],
             ];
         }
+        if (in_array($action, ['order', 'settle'], true)) {
+            $rules += [
+                'payments' => ['sometimes', 'array', 'list', 'max:4'], 'payments.*' => ['required', 'array:method,amount,reference,tendered'],
+                'payments.*.method' => ['required', Rule::in(array_keys(Counter::METHODS))], 'payments.*.amount' => ['required', 'string', Money::INPUT],
+                'payments.*.reference' => ['nullable', 'string', 'max:120'], 'payments.*.tendered' => $money,
+            ];
+        }
+        if ($action === 'refund') {
+            $rules += [
+                'lines' => ['sometimes', 'array', 'list', 'max:100'], 'lines.*' => ['required', 'array:line_id,quantity'],
+                'lines.*.line_id' => ['required', 'integer', 'min:1'], 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
+            ];
+        }
         if (in_array($action, ['cancel', 'void', 'refund'], true)) {
             $rules['reason'] = ['required', 'string', 'max:250'];
         }
@@ -196,6 +211,21 @@ class CounterController
         }
 
         return $this->result($branch, $billing->execute($counter, $validated));
+    }
+
+    /** Live price check for the cart: the server works out discount, taxes and total so the counter never guesses. */
+    public function quote(Request $request, string $branch, Billing $billing): JsonResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $money = ['nullable', 'string', Money::INPUT];
+        $input = $request->validate([
+            'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity'],
+            'lines.*.product_id' => ['required', 'integer', 'min:1'], 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
+            'discount' => $money, 'vat' => $money, 'sd' => $money, 'service' => $money,
+        ]);
+        [, $amounts, $included] = $billing->pricing($counter, $input['lines'], $input, false);
+
+        return response()->json($amounts + $included + ['total_minor' => array_sum($amounts) - 2 * $amounts['discount_minor'], 'automatic' => Tax::configured($counter->staff->restaurant_id)]);
     }
 
     private function result(string $branch, int $bill): JsonResponse

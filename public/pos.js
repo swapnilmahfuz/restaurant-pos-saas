@@ -114,17 +114,50 @@ window.addEventListener('beforeunload', event => {
     if (pending || (cart && lines.length)) event.preventDefault();
 });
 
+function collectPayments(root, total) {
+    const rows = [...root.querySelectorAll('.pay-row')].map(row => {
+        const read = field => row.querySelector('[data-field=' + field + ']').value.trim();
+        return {method: read('method'), amount: read('amount'), reference: read('reference'), tendered: read('tendered')};
+    }).filter(row => row.method);
+    if (rows.length === 1 && !rows[0].amount) rows[0].amount = total;
+    return rows.map(row => ({
+        method: row.method, amount: row.amount,
+        ...(row.reference ? {reference: row.reference} : {}),
+        ...(row.method === 'cash' && row.tendered ? {tendered: row.tendered} : {}),
+    }));
+}
+
+function showChange(root, total) {
+    const output = root.querySelector('.pay-change');
+    if (!output) return;
+    output.textContent = '';
+    for (const row of root.querySelectorAll('.pay-row')) {
+        const method = row.querySelector('[data-field=method]').value;
+        const tendered = minor(row.querySelector('[data-field=tendered]').value.trim());
+        const amount = minor(row.querySelector('[data-field=amount]').value.trim() || total || '');
+        if (method === 'cash' && tendered > amount) output.textContent = 'Change to give back: ' + format(tendered - amount);
+    }
+}
+
 for (const form of operations) {
+    form.addEventListener('input', () => showChange(form, form.dataset.amount));
     form.addEventListener('submit', event => {
         event.preventDefault();
         const values = new FormData(form);
+        const action = form.dataset.action;
+        const lines = [...form.querySelectorAll('[data-refund-line]')]
+            .map(input => ({line_id: Number(input.dataset.refundLine), quantity: Number(input.value || 0)})).filter(line => line.quantity > 0);
+        const everything = values.has('everything');
+        if (action === 'refund' && !everything && !lines.length) {
+            notice('Pick the dishes to refund, or tick "Refund everything that is left".');
+            return;
+        }
         submit({
-            action: form.dataset.action,
+            action,
             bill_id: Number(form.dataset.bill),
             ...(form.dataset.order ? {order_id: Number(form.dataset.order)} : {}),
-            ...(form.dataset.amount ? {paid_amount: form.dataset.amount} : {}),
-            method: values.get('method'),
-            reference: values.get('reference'),
+            ...(action === 'settle' ? {payments: collectPayments(form, form.dataset.amount)} : {}),
+            ...(action === 'refund' ? {method: values.get('method') || undefined, reference: values.get('reference'), ...(everything ? {} : {lines})} : {}),
             reason: values.get('reason'),
             confirmed: values.has('confirmed'),
         });
@@ -136,6 +169,9 @@ let menuPage = 1;
 let searchTimer;
 let menuRequest;
 const moneyKeys = ['discount', 'vat', 'sd', 'service'];
+let quote = null;
+let quoteTimer;
+let quoteRun = 0;
 
 function format(minor) {
     return Math.floor(minor / 100) + '.' + String(minor % 100).padStart(2, '0');
@@ -147,12 +183,15 @@ function minor(value) {
     return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 
+function valueOf(key) {
+    return cart.elements[key]?.value.trim() || '0';
+}
+
 function calculate() {
     const subtotal = lines.reduce((total, row) => total + row.unit_price_minor * row.quantity, 0);
-    const [discount, vat, sd, service] = moneyKeys.map(key => minor(cart.elements[key]?.value.trim() || '0'));
-    const total = subtotal - discount + vat + sd + service;
-    return {subtotal, discount, charges: vat + sd + service, total,
-        valid: Number.isSafeInteger(total) && discount <= subtotal && total >= 0 && total <= 99999999999};
+    if (!quote) return {subtotal, discount: 0, charges: 0, total: 0, valid: false};
+    return {subtotal: quote.subtotal_minor, discount: quote.discount_minor, quote,
+        charges: quote.vat_minor + quote.sd_minor + quote.service_minor, total: quote.total_minor, valid: true};
 }
 
 function requirePaymentReview() {
@@ -161,10 +200,52 @@ function requirePaymentReview() {
 
 function renderTotals() {
     const totals = calculate();
-    document.querySelector('#cart-total').value = totals.valid ? format(totals.total) : 'Review amounts';
-    document.querySelector('#cart-breakdown').textContent = totals.valid
-        ? 'Subtotal ' + format(totals.subtotal) + ' · Discount ' + format(totals.discount) + ' · Charges ' + format(totals.charges)
-        : 'Enter amounts with up to two decimal places. Discount cannot exceed subtotal.';
+    document.querySelector('#cart-total').value = totals.valid ? format(totals.total) : (lines.length ? '…' : '0.00');
+    const breakdown = document.querySelector('#cart-breakdown');
+    if (!totals.valid) {
+        breakdown.textContent = lines.length ? 'The server is working out taxes and the total…' : '';
+        return;
+    }
+    const q = totals.quote;
+    const parts = ['Subtotal ' + format(q.subtotal_minor), 'Discount ' + format(q.discount_minor)];
+    for (const [label, key] of [['VAT', 'vat'], ['SD', 'sd'], ['Service charge', 'service']]) {
+        if (q[key + '_minor']) parts.push(label + ' ' + format(q[key + '_minor']));
+        if (q[key + '_incl_minor']) parts.push(label + ' ' + format(q[key + '_incl_minor']) + ' (already in price)');
+    }
+    breakdown.textContent = parts.join(' · ');
+    showChange(cart, format(totals.total));
+}
+
+/** The server prices the cart: discount, VAT, SD and service charge are never calculated in the browser. */
+function refreshQuote() {
+    quote = null;
+    renderTotals();
+    clearTimeout(quoteTimer);
+    if (!lines.length) return;
+    const run = ++quoteRun;
+    quoteTimer = setTimeout(async () => {
+        try {
+            const response = await fetch(connection.dataset.quote, {
+                method: 'POST',
+                headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': connection.dataset.csrf},
+                body: JSON.stringify({
+                    lines: lines.map(({product_id, quantity}) => ({product_id, quantity})),
+                    ...Object.fromEntries(moneyKeys.filter(key => cart.elements[key]).map(key => [key, valueOf(key)])),
+                }),
+                cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (run !== quoteRun) return;
+            if (!response.ok) {
+                notice(Object.values(data.errors ?? {}).flat()[0] ?? data.message ?? 'The server could not price this order.');
+                return;
+            }
+            quote = data;
+            renderTotals();
+        } catch {
+            if (run === quoteRun) notice('Could not reach the server to price this order. Check the connection.');
+        }
+    }, 150);
 }
 
 function button(text, click) {
@@ -205,7 +286,7 @@ function renderCart() {
         quantity.addEventListener('input', () => {
             line.quantity = quantity.valueAsNumber;
             requirePaymentReview();
-            renderTotals();
+            refreshQuote();
         });
         quantityLabel.append(quantity);
         const noteLabel = document.createElement('label');
@@ -219,7 +300,7 @@ function renderCart() {
         row.append(title, remove, quantityLabel, noteLabel);
         display.append(row);
     }
-    renderTotals();
+    refreshQuote();
 }
 
 function addProduct(product) {
@@ -300,9 +381,12 @@ if (cart) {
     document.querySelector('#products-refresh').addEventListener('click', () => refreshMenu(1));
     for (const key of moneyKeys) cart.elements[key]?.addEventListener('input', () => {
         requirePaymentReview();
-        renderTotals();
+        refreshQuote();
     });
-    for (const key of ['method', 'reference']) cart.elements[key]?.addEventListener('input', requirePaymentReview);
+    cart.querySelector('.pay-rows')?.addEventListener('input', () => {
+        requirePaymentReview();
+        showChange(cart, format(calculate().total));
+    });
     cart.addEventListener('submit', event => {
         event.preventDefault();
         if (!lines.length) {
@@ -311,7 +395,7 @@ if (cart) {
         }
         const totals = calculate();
         if (!totals.valid) {
-            notice('Review discount and charge amounts.');
+            notice('The server is still working out the total. Wait a moment, then confirm again.');
             return;
         }
         const data = new FormData(cart);
@@ -322,8 +406,8 @@ if (cart) {
             ...(cart.dataset.guestRequest ? {guest_request_id: Number(cart.dataset.guestRequest)} : {}),
             lines: lines.map(({name, ...line}) => line),
             expected_total: format(totals.total),
-            ...(cart.dataset.mode === 'pay_first' ? {paid_amount: format(totals.total)} : {}),
-            ...Object.fromEntries(['visit_label', 'collection_token', 'method', 'reference', 'customer_name', 'customer_phone', ...moneyKeys].map(field => [field, data.get(field)])),
+            ...(cart.dataset.mode === 'pay_first' ? {payments: collectPayments(cart, format(totals.total))} : {}),
+            ...Object.fromEntries(['visit_label', 'collection_token', 'customer_name', 'customer_phone', ...moneyKeys].map(field => [field, data.get(field)])),
             confirmed: data.has('confirmed'),
             ...(data.has('marketing_consent') ? {marketing_consent: true} : {}),
         });

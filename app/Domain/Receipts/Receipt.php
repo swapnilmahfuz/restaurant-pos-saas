@@ -24,7 +24,7 @@ final class Receipt
         $outlet = DB::table('branches')->where('restaurant_id', $restaurant)->where('id', $branch)->first();
         $orders = DB::table('pos_orders')->where($scope)->where('bill_id', $bill->id)->whereIn('status', ['accepted', 'refunded'])->orderBy('id')->get();
         $lines = DB::table('pos_order_lines')->where($scope)->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id');
-        $columns = ['subtotal', 'discount', 'vat', 'sd', 'service', 'total'];
+        $columns = ['subtotal', 'discount', 'vat', 'sd', 'service', 'total', 'vat_incl', 'sd_incl', 'service_incl'];
         $totals = array_map('intval', (array) DB::table('pos_orders')->where($scope)->where('bill_id', $bill->id)->whereIn('status', ['accepted', 'refunded'])
             ->selectRaw(implode(', ', array_map(fn ($column) => "COALESCE(SUM({$column}_minor), 0) as {$column}_minor", $columns)))->first());
         $payments = DB::table('pos_payments')->where($scope)->where('bill_id', $bill->id)->orderBy('id')->get();
@@ -94,7 +94,7 @@ final class Receipt
     public static function pdf(array $data): string
     {
         $width = $data['width'];
-        $rows = 24 + count($data['payments']) * 2;
+        $rows = 27 + count($data['payments']) * 2;
         foreach ($data['orders'] as $order) {
             $rows += 3 + count($data['lines']->get($order->id, []));
         }
@@ -134,6 +134,11 @@ final class Receipt
             }
         }
         $pair('TOTAL', Money::display($data['totals']['total_minor']), 'B');
+        foreach (['vat_incl' => 'VAT', 'sd_incl' => 'SD', 'service_incl' => 'Service charge'] as $key => $label) {
+            if ($data['totals'][$key.'_minor'] > 0) {
+                $pair('incl. '.$label, Money::display($data['totals'][$key.'_minor']));
+            }
+        }
         foreach ($data['payments'] as $payment) {
             $pair(ucfirst($payment->kind).' ('.(Counter::METHODS[$payment->method] ?? $payment->method).')', Money::display($payment->amount_minor));
         }

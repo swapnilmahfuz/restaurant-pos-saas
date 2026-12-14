@@ -115,6 +115,14 @@ Built (Reservations module; needs POS granted; waiters can view only by default)
 
 Not built (later): customers linked to reservations, reminders by SMS or message, deposits taken online, a table-plan view of reservations on the Tables page, waitlists, recurring bookings.
 
+## Owner-decision build 1: menu taxes, split payment, partial refunds
+
+- **Taxes.** The owner creates named rates (VAT, service charge, SD; 0 to 50%) in menu management and picks them per menu item, each "added on top" or "already inside the price". Service charge and SD are worked out on the price, then VAT on price + service + SD. Tax is worked out on the full price before any discount. Once a restaurant has defined any rate, taxes are automatic and typed VAT/SD/service amounts are refused; before that the old typed fields still work.
+- **Pricing is server side.** The counter asks `POST .../pos/quote` for the discount, tax and total (a live round trip) instead of calculating in the browser.
+- **Split payment.** Up to four payments with different methods per bill. Non-cash parts need a reference and must be exact; change comes only from the cash part (cash received is recorded, only the kept amount counts as cash paid). The old single-method fields still work.
+- **Partial refunds.** The manager picks dishes and quantities (or refunds everything left). A dish's refund is its price less its share of the discount plus its share of the tax added on top; the last unit takes the exact remainder. Money goes back through the methods the bill was paid with, never more than each received. The bill becomes Refunded when nothing is left.
+- **Not yet:** tax rounding is per order (the owner asked for per bill); stock is not changed by a partial refund (D42 return-or-waste is a separate step); reports still count items sold before partial refunds; a bill-level discount refund share is proportional to dish price (suggested, to confirm).
+
 ## Phase 10 (integrations and ERP structure)
 
 - Area `operations` (module `operations`), owner only. A registry of connections (payment gateway, SMS or messaging, attendance device, accounting export, weather feed). Every connection starts switched off. No provider is chosen, no outside call is made and nothing is acted on.

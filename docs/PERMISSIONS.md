@@ -71,6 +71,10 @@ Anonymising a customer is owner-only. Capture works for any role with `crm.captu
 
 Staff passwords: the owner resets any password in the restaurant, staff change their own, minimum 6 characters. Central administrators are a separate identity and route set.
 
+## Taxes
+
+Tax rates and the taxes on each item are owner only. Managers can still add products but cannot change taxes. Refunds (full, by dish, or split across methods) use the existing `pos.refund` permission.
+
 ## Phase 9 permissions (payroll area)
 
 | Permission | Owner | Manager default | HR (fixed) |
