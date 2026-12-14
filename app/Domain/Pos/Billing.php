@@ -318,10 +318,14 @@ final class Billing
                 $order = (clone $orders)->where('id', $input['order_id'])->firstOrFail();
                 abort_unless($order->status === 'accepted', 409, 'This order has already been cancelled.');
                 $orders->where('id', $order->id);
-                Consumption::reverse($counter, [$order->id], 'Order cancelled');
+                [$started, $stock] = $this->startedFood($counter, [$order->id], $input);
+                Consumption::reverse($counter, $stock === 'waste' ? [] : [$order->id], 'Order cancelled');
                 $details['order_id'] = $order->id;
+                $details += $started ? ['kitchen_started' => true, 'stock' => $stock] : [];
             } else {
-                Consumption::reverse($counter, (clone $orders)->where('status', 'accepted')->pluck('id')->all(), 'Bill voided');
+                [$started, $stock] = $this->startedFood($counter, (clone $orders)->where('status', 'accepted')->pluck('id')->all(), $input);
+                Consumption::reverse($counter, $stock === 'waste' ? array_values(array_diff((clone $orders)->where('status', 'accepted')->pluck('id')->all(), $started)) : (clone $orders)->where('status', 'accepted')->pluck('id')->all(), 'Bill voided');
+                $details += $started ? ['kitchen_started' => true, 'stock' => $stock] : [];
                 $bill->update(['status' => 'voided']);
                 Floor::closeForBill($counter, $bill->id);
             }
@@ -377,6 +381,23 @@ final class Billing
             $total += $amount;
         }
         abort_if($total <= 0, 409, 'There is nothing to refund for the dishes picked.');
+        // The manager may give back less than the suggested amount (never more); the reason is already required and audited.
+        $suggested = $total;
+        if (filled($input['amount'] ?? null)) {
+            $typed = Money::minor($input['amount']);
+            if ($typed < 1 || $typed > $suggested) {
+                throw ValidationException::withMessages(['amount' => 'The most you can return for these dishes is '.Money::display($suggested).'.']);
+            }
+            if ($typed < $suggested) {
+                $share = Tax::split($typed, array_map(fn ($part) => $part[1], $parts));
+                foreach (array_keys($parts) as $n => $id) {
+                    $parts[$id][1] = $share[$n];
+                }
+                $total = $typed;
+            }
+        }
+        $touched = $open->only(array_keys($parts))->pluck('order_id')->unique()->all();
+        [$started, $stock] = $this->startedFood($counter, $touched, $input);
 
         $capacity = [];
         foreach ($counter->rows('pos_payments')->where('bill_id', $bill->id)->orderBy('id')->get() as $payment) {
@@ -411,6 +432,13 @@ final class Billing
             DB::table('pos_refund_lines')->insert($counter->scope() + ['bill_id' => $bill->id, 'order_line_id' => $id, 'quantity' => $quantity, 'amount_minor' => $amount, 'staff_id' => $counter->staff->id, 'reason' => $input['reason'], 'created_at' => now()]);
         }
         $remaining = $counter->rows('pos_order_lines')->whereIn('order_id', (clone $orders)->where('status', 'accepted')->pluck('id'))->whereColumn('refunded_qty', '<', 'quantity')->exists();
+        // Food the kitchen already started: the manager chose to return the stock or write it off. Stock moves per order, so it can
+        // only be returned once every dish of that order is refunded; the kitchen ticket is cancelled at the same point.
+        $finished = array_values(array_filter($started, fn ($order) => ! $counter->rows('pos_order_lines')->where('order_id', $order)->whereColumn('refunded_qty', '<', 'quantity')->exists()));
+        if ($finished) {
+            $counter->rows('pos_orders')->whereIn('id', $finished)->whereNull('delivered_at')->update(['preparation_status' => 'cancelled', 'updated_at' => now()]);
+            Consumption::reverse($counter, $stock === 'return' ? $finished : [], 'Refunded after preparation started');
+        }
         if (! $remaining) {
             $bill->update(['status' => 'refunded']);
             // nothing was prepared for tickets still queued, so their stock goes back; food already started is not reversed (D42)
@@ -419,6 +447,26 @@ final class Billing
             (clone $orders)->where('status', 'accepted')->update(['status' => 'refunded', 'updated_at' => now()]);
         }
 
-        return ['amount_minor' => $total, 'partial' => $remaining || $partial, 'lines' => array_map(fn ($part) => $part[0], $parts), 'methods' => $payouts];
+        return ['amount_minor' => $total, 'suggested_minor' => $suggested, 'partial' => $remaining || $partial, 'lines' => array_map(fn ($part) => $part[0], $parts), 'methods' => $payouts]
+            + ($started ? ['kitchen_started' => $started, 'stock' => $stock, 'stock_returned_for' => $stock === 'return' ? $finished : []] : []);
+    }
+
+    /**
+     * Orders the kitchen already started (preparing or ready). Cancelling or refunding them needs an explicit confirmation and the
+     * manager's choice of what happens to the stock (D42): return it, or write it off as wasted.
+     *
+     * @return array{0:array<int,int>,1:?string}
+     */
+    private function startedFood(Counter $counter, array $orderIds, array $input): array
+    {
+        $started = $counter->rows('pos_orders')->whereIn('id', $orderIds)->whereIn('preparation_status', ['preparing', 'ready'])->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (! $started) {
+            return [[], null];
+        }
+        if (! ($input['kitchen_started'] ?? false) || ! in_array($input['stock'] ?? null, ['return', 'waste'], true)) {
+            throw ValidationException::withMessages(['refund' => 'The kitchen already started this food. Confirm that, and choose whether the stock goes back or is wasted.']);
+        }
+
+        return [$started, $input['stock']];
     }
 }

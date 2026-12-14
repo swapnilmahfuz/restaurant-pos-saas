@@ -197,7 +197,8 @@ class InventoryTest extends TestCase
         $this->post('/staff/branches/'.$branch->id.'/kitchen/orders/'.$order2.'/preparing')->assertRedirect();
         $this->post('/staff/branches/'.$branch->id.'/kitchen/orders/'.$order2.'/ready')->assertRedirect();
         $this->assertSame(9, DB::table('stock_movements')->count());
-        $this->postJson($this->pos($branch).'/requests', ['action' => 'cancel', 'key' => (string) Str::uuid(), 'bill_id' => $open, 'order_id' => $order2, 'reason' => 'Dropped'])->assertOk();
+        $this->postJson($this->pos($branch).'/requests', ['action' => 'cancel', 'key' => (string) Str::uuid(), 'bill_id' => $open, 'order_id' => $order2, 'reason' => 'Dropped'])->assertUnprocessable();   // food already started: the manager must choose (D42)
+        $this->postJson($this->pos($branch).'/requests', ['action' => 'cancel', 'key' => (string) Str::uuid(), 'bill_id' => $open, 'order_id' => $order2, 'reason' => 'Dropped', 'kitchen_started' => true, 'stock' => 'return'])->assertOk();
         $this->assertSame(12, DB::table('stock_movements')->count());
         $this->assertSame(3, DB::table('stock_movements')->where('kind', 'reversal')->count());
         $this->assertSame(0, (int) DB::table('stock_movements')->where('order_id', $order2)->sum('quantity_milli'));

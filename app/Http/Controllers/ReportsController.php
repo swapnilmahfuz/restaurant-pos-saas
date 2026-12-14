@@ -89,7 +89,7 @@ class ReportsController
         return [
             'expense_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'category' => ['required', Rule::in(Expenses::CATEGORIES)],
             'description' => ['required', 'string', 'max:200'], 'amount' => ['required', 'string', Money::INPUT], 'paid' => ['nullable', 'string', Money::INPUT],
-            'reference' => ['nullable', 'string', 'max:120'],
+            'reference' => ['nullable', 'string', 'max:120'], 'method' => ['nullable', Rule::in([...array_keys(Counter::METHODS), 'none'])],
         ];
     }
 

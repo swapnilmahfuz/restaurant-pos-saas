@@ -16,6 +16,13 @@
                 <label>Description <input name="description" maxlength="200" required></label>
                 <label>Amount <input name="amount" inputmode="decimal" required maxlength="12"></label>
                 <label>Paid so far (blank = fully paid) <input name="paid" inputmode="decimal" maxlength="12"></label>
+                <label>Paid by
+                    <select name="method">
+                        <option value="cash">Cash from the till</option>
+                        @foreach ($counter->methods() as $code)@unless ($code === 'cash')<option value="{{ $code }}">{{ \App\Domain\Pos\Counter::METHODS[$code] }}</option>@endunless @endforeach
+                        <option value="none">Not from the till (paid elsewhere or not paid yet)</option>
+                    </select>
+                </label>
                 <label>Reference (optional) <input name="reference" maxlength="120"></label>
                 <button type="submit">Save expense</button>
             </form>

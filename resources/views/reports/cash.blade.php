@@ -6,7 +6,7 @@
     <form method="GET" class="filters"><label>Business day <input type="date" name="date" value="{{ $date }}"></label><button type="submit">Open</button></form>
     @php($closed = $closing && $closing->status === 'closed')
     <p>{{ $closed ? 'Closed' : ($closing ? 'Draft (saved automatically while you type)' : 'Not started') }}.
-        Cash taken {{ $m($cash['in']) }}, cash refunded {{ $m($cash['refunded']) }}.
+        Cash taken {{ $m($cash['in']) }}, cash refunded {{ $m($cash['refunded']) }}, cash paid out for expenses {{ $m($cash['paid_out']) }}.
         @if ($open > 0) <strong>{{ $open }} bill(s) are still open.</strong> @endif</p>
     <form id="cash-form" method="POST" action="{{ route('staff.reports.cash.save', $counter->branch) }}" data-autosave="{{ $closed ? '' : '1' }}">
         @csrf
@@ -44,7 +44,7 @@
         <form method="POST" action="{{ route('staff.reports.cash.close', $counter->branch) }}">
             @csrf
             <input type="hidden" name="date" value="{{ $date }}">
-            <p>Closing fixes the expected cash ({{ $m((int) $closing->opening_float_minor + $cash['in'] - $cash['refunded']) }} now) and the variance. Save your latest changes first.</p>
+            <p>Closing fixes the expected cash ({{ $m((int) $closing->opening_float_minor + $cash['in'] - $cash['refunded'] - $cash['paid_out']) }} now) and the variance. Save your latest changes first.</p>
             <button type="submit">Close the day</button>
         </form>
     @endif

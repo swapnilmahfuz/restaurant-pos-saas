@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Pos\Counter;
 use App\Domain\Procurement\Forecast;
+use App\Domain\Reports\Closing;
 use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Models\Staff;
@@ -106,12 +107,12 @@ class ProcurementTest extends TestCase
         $this->assertSame(1, DB::table('purchase_receipts')->count());
         $this->assertSame(6_000_000, (int) DB::table('stock_movements')->where('kind', 'receipt')->sum('quantity_milli'));
         $this->assertSame('partial', DB::table('purchase_orders')->value('status'));
-        $expense = DB::table('expenses')->sole();
-        $this->assertSame(['Ingredients', 45000, 0], [$expense->category, (int) $expense->amount_minor, (int) $expense->paid_minor]);
+        $this->assertSame(0, DB::table('expenses')->count());                       // D46: goods arriving is a payable, not yet an expense
+        $this->assertSame(45000, (int) DB::table('purchase_receipts')->value('total_minor'));
 
         $this->post($this->pro($branch).'/orders/'.$po->id.'/receive', ['key' => (string) Str::uuid(), 'lines' => [$line => ['quantity' => '4', 'unit' => 'kg']]])->assertRedirect();
         $this->assertSame('received', DB::table('purchase_orders')->value('status'));
-        $this->assertSame(2, DB::table('expenses')->count());
+        $this->assertSame(0, DB::table('expenses')->count());
         $this->post($this->pro($branch).'/orders/'.$po->id.'/receive', ['key' => (string) Str::uuid(), 'lines' => [$line => ['quantity' => '1', 'unit' => 'kg']]])->assertStatus(409);   // fully received
 
         // payables: only the manager pays, never more than is owed, and payments only change "paid" on the one expense
@@ -123,10 +124,15 @@ class ProcurementTest extends TestCase
         $pay('200')->assertRedirect();
         $pay('250')->assertRedirect();
         $pay('1')->assertSessionHasErrors('amount');
-        $this->assertSame([45000, 45000], [(int) DB::table('expenses')->orderBy('id')->value('amount_minor'), (int) DB::table('expenses')->orderBy('id')->value('paid_minor')]);
-        $this->assertSame(2, DB::table('expenses')->count());
-        $this->assertSame(2, DB::table('supplier_payments')->count());
+        // each payment is its own expense for exactly what was paid, dated when it was paid
+        $this->assertSame([20000, 25000], DB::table('expenses')->orderBy('id')->pluck('amount_minor')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(['Ingredients', 'cash'], [DB::table('expenses')->value('category'), DB::table('expenses')->value('pay_method')]);
+        $this->assertSame(2, DB::table('supplier_payments')->whereNotNull('expense_id')->count());
+        $expense = DB::table('expenses')->orderBy('id')->first();
         $this->as($owner)->post('/staff/branches/'.$branch->id.'/reports/expenses/'.$expense->id.'/void', ['reason' => 'x'])->assertStatus(409);   // managed by purchasing
+        // cash paid to the supplier leaves the till (D26)
+        $cash = Closing::cash(Counter::reports($owner->fresh(), (string) $branch->id), '2027-01-10');
+        $this->assertSame(45000, $cash['paid_out']);
         $this->get($this->pro($branch).'/orders/'.$po->id)->assertOk()->assertSee('INV-9');
     }
 

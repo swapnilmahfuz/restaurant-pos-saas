@@ -126,3 +126,7 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D4 / D56 answered.** Service keys (SMS, email, payment gateway) are entered by Super Admin on a central settings page and stored encrypted; restaurant owners never see them. **Not built yet.**
 - **D54 answered.** Payment gateway: not decided yet (payments stay manual). SMS: a local Bangladesh provider, name to be given later. Attendance device: wanted later, brand and model to be given later. Nothing is built or called for any of them.
 - **D57 answered (devices).** A signed device check-in marks the employee present automatically; corrections stay audited and the month lock still applies. **Not built yet** (needs an employee-to-device-ID mapping and a handler for `attendance_device` events). For a payment gateway callback, what the event should do is still open until a gateway is chosen.
+
+## Built from owner answers (build 2)
+
+- D46, D26, D62 and D42 are built (see the status document). D42 note: for a partly refunded order the stock cannot be returned in parts; it is returned when the last dish of that order is refunded.

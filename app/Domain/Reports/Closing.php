@@ -41,7 +41,10 @@ final class Closing
         // Advances taken or returned in cash are drawer money too, although they are not sales.
         $advances = Bookings::cashMovement($counter, $start, $end);
 
-        return ['in' => $query('payment') + $advances['in'], 'refunded' => $query('refund') + $advances['refunded']];
+        $drawer = fn (string $direction) => (int) DB::table('drawer_movements')->where('restaurant_id', $counter->staff->restaurant_id)->where('branch_id', $counter->branch->id)
+            ->where('direction', $direction)->where('created_at', '>=', $start)->where('created_at', '<', $end)->sum('amount_minor');
+
+        return ['in' => $query('payment') + $advances['in'], 'refunded' => $query('refund') + $advances['refunded'], 'paid_out' => $drawer('out') - $drawer('in')];
     }
 
     public static function openBills(Counter $counter): int
@@ -99,7 +102,7 @@ final class Closing
             throw ValidationException::withMessages(['checklist' => 'Tick every item on the checklist before closing the day.']);
         }
         $cash = self::cash($counter, $date);
-        $expected = (int) $row->opening_float_minor + $cash['in'] - $cash['refunded'];
+        $expected = (int) $row->opening_float_minor + $cash['in'] - $cash['refunded'] - $cash['paid_out'];
         $counter->rows('cash_closings')->where('id', $row->id)->update([
             'status' => 'closed', 'expected_minor' => $expected, 'variance_minor' => (int) $row->counted_minor - $expected,
             'closed_by' => $counter->staff->id, 'closed_at' => now(), 'updated_at' => now(),

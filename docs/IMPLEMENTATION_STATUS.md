@@ -123,6 +123,13 @@ Not built (later): customers linked to reservations, reminders by SMS or message
 - **Partial refunds.** The manager picks dishes and quantities (or refunds everything left). A dish's refund is its price less its share of the discount plus its share of the tax added on top; the last unit takes the exact remainder. Money goes back through the methods the bill was paid with, never more than each received. The bill becomes Refunded when nothing is left.
 - **Not yet:** tax rounding is per order (the owner asked for per bill); stock is not changed by a partial refund (D42 return-or-waste is a separate step); reports still count items sold before partial refunds; a bill-level discount refund share is proportional to dish price (suggested, to confirm).
 
+## Owner-decision build 2: money rules
+
+- **D46.** Goods arriving is now only a payable. Each supplier payment makes its own Ingredients expense for exactly what was paid, dated when it was paid. Older receipts keep their original expense.
+- **D26.** Cash paid out of the till for expenses reduces expected cash at closing (`drawer_movements`; nothing is rewritten, edits and voids add a movement back). The expense form has a "Paid by" choice: cash from the till, another method, or not from the till. Supplier payments in cash count the same way.
+- **D62.** A refund shows no more than the suggested amount; the manager may type a lower amount, with the suggested amount kept in the audit.
+- **D42.** Cancelling, voiding or refunding food the kitchen already started asks the manager to confirm and choose "put the stock back" or "wasted". A fully refunded started order has its kitchen ticket cancelled (unless already delivered). Stock moves per order, so it is only returned once every dish of that order is refunded.
+
 ## Phase 10 (integrations and ERP structure)
 
 - Area `operations` (module `operations`), owner only. A registry of connections (payment gateway, SMS or messaging, attendance device, accounting export, weather feed). Every connection starts switched off. No provider is chosen, no outside call is made and nothing is acted on.

@@ -59,4 +59,6 @@ Phase 10 tests (`tests/Feature/IntegrationsTest.php`): owner-only registry; off 
 
 Tax, split payment and refund tests (`tests/Feature/TaxSplitRefundTest.php`): exact tax order, inclusive and exclusive amounts and single rounding; end-to-end quote and order with discount after tax; split payment rules and change from cash only; partial refunds by dish with exact amounts, capacity per method and closing the bill; full refund across methods; owner-only and cross-restaurant tax setup.
 
+Money rule tests (`tests/Feature/MoneyRulesTest.php`, plus changes in `ProcurementTest`, `InventoryTest` and `TaxSplitRefundTest`): purchases become expenses only when paid, each payment its own expense; cash expenses, edits and voids move expected cash by the right amounts; refunds can be lowered but not raised; started food needs a confirmation and a stock choice; a fully refunded started order cancels its ticket.
+
 Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflows (`.github/workflows/ci.yml`, `release.yml`) are written but have not run on GitHub yet.

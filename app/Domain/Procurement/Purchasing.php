@@ -213,17 +213,17 @@ final class Purchasing
             $counter->rows('purchase_order_lines')->where('id', $line->id)->update(['received_milli' => $line->received_milli + $milli, 'updated_at' => now()]);
             $total += $amount;
         }
-        $expense = $total > 0 ? Expenses::accrue($counter, $counter->businessDate(), "{$po->number} receipt #{$receipt} from {$supplier->name}", $total, $key, $invoice) : null;
-        $counter->rows('purchase_receipts')->where('id', $receipt)->update(['total_minor' => $total, 'expense_id' => $expense]);
+        $counter->rows('purchase_receipts')->where('id', $receipt)->update(['total_minor' => $total]);   // owed to the supplier; the expense is recorded when it is paid (D46)
         $open = $counter->rows('purchase_order_lines')->where('purchase_order_id', $id)->whereColumn('received_milli', '<', 'ordered_milli')->exists();
         $counter->rows('purchase_orders')->where('id', $id)->update(['status' => $open ? 'partial' : 'received', 'updated_at' => now()]);
-        $counter->audit('purchase_order.received', ['purchase_order_id' => $id, 'receipt_id' => $receipt, 'total_minor' => $total, 'expense_id' => $expense]);
+        $counter->audit('purchase_order.received', ['purchase_order_id' => $id, 'receipt_id' => $receipt, 'total_minor' => $total]);
     }
 
     public static function receipts(Counter $counter, int $po)
     {
-        return DB::table('purchase_receipts as r')->leftJoin('expenses as e', fn ($j) => $j->on('e.restaurant_id', '=', 'r.restaurant_id')->on('e.id', '=', 'r.expense_id'))
-            ->where('r.restaurant_id', $counter->staff->restaurant_id)->where('r.branch_id', $counter->branch->id)->where('r.purchase_order_id', $po)->orderBy('r.id')->get(['r.*', 'e.paid_minor']);
+        return DB::table('purchase_receipts as r')
+            ->where('r.restaurant_id', $counter->staff->restaurant_id)->where('r.branch_id', $counter->branch->id)->where('r.purchase_order_id', $po)->orderBy('r.id')
+            ->select('r.*')->selectRaw('COALESCE((SELECT SUM(sp.amount_minor) FROM supplier_payments sp WHERE sp.restaurant_id = r.restaurant_id AND sp.receipt_id = r.id), 0) as paid_minor')->get();
     }
 
     public static function pay(Counter $counter, int $receipt, array $input): void
@@ -234,15 +234,19 @@ final class Purchasing
             return;
         }
         $row = $counter->rows('purchase_receipts')->where('id', $receipt)->lockForUpdate()->firstOrFail();
-        abort_if($row->expense_id === null, 409, 'This receipt has nothing to pay.');
-        $expense = $counter->rows('expenses')->where('id', $row->expense_id)->lockForUpdate()->firstOrFail();
+        $owed = (int) $row->total_minor - (int) $counter->rows('supplier_payments')->where('receipt_id', $receipt)->sum('amount_minor');
         $amount = Money::minor($input['amount']);
         $method = $input['method'];
-        if ($amount < 1 || $amount > $expense->amount_minor - $expense->paid_minor || ! in_array($method, $counter->methods(), true) || ($method !== 'cash' && blank($input['reference'] ?? null))) {
+        if ($amount < 1 || $amount > $owed || ! in_array($method, $counter->methods(), true) || ($method !== 'cash' && blank($input['reference'] ?? null))) {
             throw ValidationException::withMessages(['amount' => 'Enter an amount no bigger than what is still owed, choose an enabled method and add a reference for non-cash payments.']);
         }
-        DB::table('supplier_payments')->insert($counter->scope() + ['receipt_id' => $receipt, 'amount_minor' => $amount, 'method' => $method, 'reference' => $input['reference'] ?? null, 'request_key' => $key, 'paid_by' => $counter->staff->id, 'created_at' => now()]);
-        Expenses::addPayment($counter, (int) $row->expense_id, $amount, 'Supplier payment');
+        $supplier = DB::table('suppliers')->where('restaurant_id', $row->restaurant_id)->where('id', $row->supplier_id)->value('name');
+        // Older receipts already counted their expense when the goods arrived; newer ones count it now, for what is paid.
+        $expense = $row->expense_id === null ? Expenses::payout($counter, "Supplier payment · receipt #{$receipt} from {$supplier}", $amount, $key, $input['reference'] ?? null, $method) : null;
+        DB::table('supplier_payments')->insert($counter->scope() + ['receipt_id' => $receipt, 'amount_minor' => $amount, 'method' => $method, 'reference' => $input['reference'] ?? null, 'request_key' => $key, 'paid_by' => $counter->staff->id, 'expense_id' => $expense, 'created_at' => now()]);
+        if ($row->expense_id !== null) {
+            Expenses::addPayment($counter, (int) $row->expense_id, $amount, 'Supplier payment');
+        }
         $counter->audit('supplier.paid', ['receipt_id' => $receipt, 'amount_minor' => $amount, 'method' => $method]);
     }
 }

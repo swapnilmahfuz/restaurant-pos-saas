@@ -38,15 +38,49 @@ final class Expenses
         try {
             $id = DB::table('expenses')->insertGetId($counter->scope() + [
                 'expense_date' => $input['expense_date'], 'category' => $input['category'], 'description' => trim($input['description']),
-                'amount_minor' => $amount, 'paid_minor' => $paid, 'reference' => $input['reference'] ?? null, 'status' => 'active',
+                'amount_minor' => $amount, 'paid_minor' => $paid, 'reference' => $input['reference'] ?? null, 'status' => 'active', 'pay_method' => self::method($input),
                 'dedupe_hash' => $hash, 'request_key' => $key, 'created_by' => $counter->staff->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['description' => 'The same expense is already recorded.']);
         }
         self::event($counter, $id, 'created', null, self::snapshot($counter, $id), null);
+        if (self::method($input) === 'cash') {
+            self::drawer($counter, $id, 'out', $paid);
+        }
 
         return [$id, true];
+    }
+
+    /** Paid-by choice from the form: a method code, or nothing when the money did not come out of the business's own tills. */
+    private static function method(array $input): ?string
+    {
+        $method = $input['method'] ?? null;
+
+        return $method === null || $method === 'none' ? null : $method;
+    }
+
+    /** Cash that left the till (out) or came back (in) because of an expense. Closing subtracts the net from the expected cash. */
+    private static function drawer(Counter $counter, int $expense, string $direction, int $amount): void
+    {
+        if ($amount > 0) {
+            DB::table('drawer_movements')->insert($counter->scope() + ['expense_id' => $expense, 'direction' => $direction, 'amount_minor' => $amount, 'staff_id' => $counter->staff->id, 'created_at' => now()]);
+        }
+    }
+
+    /** A supplier payment: the purchase counts as an expense now, for exactly the amount paid (decision D46). */
+    public static function payout(Counter $counter, string $description, int $amount, string $key, ?string $reference, string $method, string $category = 'Ingredients'): int
+    {
+        $id = DB::table('expenses')->insertGetId($counter->scope() + [
+            'expense_date' => $counter->businessDate(), 'category' => $category, 'description' => $description, 'amount_minor' => $amount, 'paid_minor' => $amount, 'reference' => $reference,
+            'status' => 'active', 'pay_method' => $method, 'dedupe_hash' => hash('sha256', 'payout|'.$key), 'request_key' => $key, 'created_by' => $counter->staff->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        self::event($counter, $id, 'created', null, self::snapshot($counter, $id), 'Supplier payment');
+        if ($method === 'cash') {
+            self::drawer($counter, $id, 'out', $amount);
+        }
+
+        return $id;
     }
 
     private static function managed(Counter $counter, int $id): bool
@@ -55,10 +89,11 @@ final class Expenses
 
         return DB::table('purchase_receipts')->where('restaurant_id', $restaurant)->where('expense_id', $id)->exists()
             || DB::table('employee_advances')->where('restaurant_id', $restaurant)->where('expense_id', $id)->exists()
-            || DB::table('payroll_expenses')->where('restaurant_id', $restaurant)->where('expense_id', $id)->exists();
+            || DB::table('payroll_expenses')->where('restaurant_id', $restaurant)->where('expense_id', $id)->exists()
+            || DB::table('supplier_payments')->where('restaurant_id', $restaurant)->where('expense_id', $id)->exists();
     }
 
-    /** Used by purchasing: one expense per supplier receipt, counted in full when the goods arrive (payments only change "paid"). */
+    /** Older supplier receipts only: counted in full when the goods arrived. New purchases use payout() when the supplier is paid. */
     public static function accrue(Counter $counter, string $date, string $description, int $amount, string $key, ?string $reference, string $category = 'Ingredients'): int
     {
         $id = DB::table('expenses')->insertGetId($counter->scope() + [
@@ -95,6 +130,9 @@ final class Expenses
             'dedupe_hash' => $hash, 'updated_by' => $counter->staff->id, 'updated_at' => now(),
         ]);
         self::event($counter, $id, 'edited', $before, self::snapshot($counter, $id), $input['reason']);
+        if ($row->pay_method === 'cash' && $paid !== (int) $row->paid_minor) {
+            self::drawer($counter, $id, $paid > (int) $row->paid_minor ? 'out' : 'in', abs($paid - (int) $row->paid_minor));
+        }
     }
 
     public static function void(Counter $counter, int $id, string $reason): void
@@ -107,6 +145,9 @@ final class Expenses
         // the hash is freed so the same expense can be recorded correctly afterwards
         $counter->rows('expenses')->where('id', $id)->update(['status' => 'voided', 'void_reason' => $reason, 'dedupe_hash' => hash('sha256', 'void|'.$id), 'updated_by' => $counter->staff->id, 'updated_at' => now()]);
         self::event($counter, $id, 'voided', $before, self::snapshot($counter, $id), $reason);
+        if ($row->pay_method === 'cash') {
+            self::drawer($counter, $id, 'in', (int) $row->paid_minor);
+        }
     }
 
     private static function amounts(array $input): array
@@ -125,7 +166,7 @@ final class Expenses
 
     private static function snapshot(Counter $counter, int $id): array
     {
-        return (array) $counter->rows('expenses')->where('id', $id)->first(['expense_date', 'category', 'description', 'amount_minor', 'paid_minor', 'reference', 'status', 'void_reason']);
+        return (array) $counter->rows('expenses')->where('id', $id)->first(['expense_date', 'category', 'description', 'amount_minor', 'paid_minor', 'pay_method', 'reference', 'status', 'void_reason']);
     }
 
     private static function event(Counter $counter, int $id, string $event, ?array $before, ?array $after, ?string $reason): void

@@ -157,7 +157,8 @@ for (const form of operations) {
             bill_id: Number(form.dataset.bill),
             ...(form.dataset.order ? {order_id: Number(form.dataset.order)} : {}),
             ...(action === 'settle' ? {payments: collectPayments(form, form.dataset.amount)} : {}),
-            ...(action === 'refund' ? {method: values.get('method') || undefined, reference: values.get('reference'), ...(everything ? {} : {lines})} : {}),
+            ...(action === 'refund' ? {method: values.get('method') || undefined, reference: values.get('reference'), ...(values.get('amount') ? {amount: values.get('amount')} : {}), ...(everything ? {} : {lines})} : {}),
+            ...(values.has('kitchen_started') ? {kitchen_started: true, stock: values.get('stock') || undefined} : {}),
             reason: values.get('reason'),
             confirmed: values.has('confirmed'),
         });

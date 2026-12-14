@@ -150,6 +150,34 @@ class TaxSplitRefundTest extends TestCase
         $this->postJson($root.'/requests', ['action' => 'refund', 'key' => (string) Str::uuid(), 'bill_id' => $bill, 'reason' => 'x', 'confirmed' => true, 'reference' => 'R9'])->assertStatus(409);
     }
 
+    public function test_refund_amount_can_be_lowered_never_raised_and_started_food_needs_a_stock_choice(): void
+    {
+        [, $branch, $owner] = $this->fixture();
+        $this->as($owner);
+        $product = $this->product($branch, 'Pizza', '100.00');
+        $root = $this->root($branch);
+        $send = fn () => $this->postJson($root.'/requests', $this->order([[$product, 2]], '200.00'))->assertOk();
+        $send();
+        $bill = (int) DB::table('pos_bills')->value('id');
+        $order = (int) DB::table('pos_orders')->value('id');
+        $line = (int) DB::table('pos_order_lines')->value('id');
+        $refund = fn (array $extra) => $this->postJson($root.'/requests', ['action' => 'refund', 'key' => (string) Str::uuid(), 'bill_id' => $bill, 'reason' => 'Complaint', 'confirmed' => true, 'method' => 'cash'] + $extra);
+
+        $refund(['lines' => [['line_id' => $line, 'quantity' => 1]], 'amount' => '100.01'])->assertUnprocessable();    // more than the suggested 100.00
+        DB::table('pos_orders')->where('id', $order)->update(['preparation_status' => 'preparing']);
+        $refund(['lines' => [['line_id' => $line, 'quantity' => 1]], 'amount' => '60.00'])->assertUnprocessable();     // kitchen started: confirm and choose
+        $refund(['lines' => [['line_id' => $line, 'quantity' => 1]], 'amount' => '60.00', 'kitchen_started' => true, 'stock' => 'waste'])->assertOk();
+        $this->assertSame(6000, (int) DB::table('pos_payments')->where('kind', 'refund')->sum('amount_minor'));
+        $this->assertSame([1, 6000], [(int) DB::table('pos_order_lines')->value('refunded_qty'), (int) DB::table('pos_order_lines')->value('refunded_minor')]);
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'bill.refund']);
+        $this->assertStringContainsString('"suggested_minor":10000', DB::table('pos_audit_events')->where('event', 'bill.refund')->value('details'));
+        $this->assertSame('preparing', DB::table('pos_orders')->value('preparation_status'));                              // order not fully refunded yet
+
+        $refund(['lines' => [['line_id' => $line, 'quantity' => 1]], 'kitchen_started' => true, 'stock' => 'waste'])->assertOk();
+        $this->assertSame('cancelled', DB::table('pos_orders')->value('preparation_status'));                              // fully refunded: the ticket is cancelled
+        $this->assertSame('refunded', DB::table('pos_bills')->value('status'));
+    }
+
     public function test_tax_setup_is_owner_only_and_isolated(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

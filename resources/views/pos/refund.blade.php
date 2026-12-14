@@ -19,6 +19,15 @@
                     @foreach ($paidWith as $code)<option value="{{ $code }}">{{ $methods[$code] }}</option>@endforeach
                 </select>
             </label>
+            <label>Amount to give back (blank = the suggested amount: price, less discount share, plus tax) <input name="amount" inputmode="decimal" maxlength="12"></label>
+            <p><small>You may give back less than the suggested amount, never more.</small></p>
+            <fieldset>
+                <legend>If the kitchen already started this food</legend>
+                <label class="option"><input type="checkbox" name="kitchen_started"> I know the kitchen already started it</label>
+                <label>Stock
+                    <select name="stock"><option value="">Not needed</option><option value="return">Put the stock back</option><option value="waste">Food was wasted, keep stock used</option></select>
+                </label>
+            </fieldset>
             <label>Reason <input name="reason" required maxlength="250"></label>
             <label>Refund transaction reference (non-cash) <input name="reference" maxlength="120"></label>
             <label class="option"><input type="checkbox" name="confirmed" required>

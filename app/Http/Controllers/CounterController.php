@@ -190,7 +190,11 @@ class CounterController
                 'payments.*.reference' => ['nullable', 'string', 'max:120'], 'payments.*.tendered' => $money,
             ];
         }
+        if (in_array($action, ['refund', 'cancel', 'void'], true)) {
+            $rules += ['kitchen_started' => ['sometimes', 'boolean'], 'stock' => ['nullable', Rule::in(['return', 'waste'])]];
+        }
         if ($action === 'refund') {
+            $rules += ['amount' => $money];
             $rules += [
                 'lines' => ['sometimes', 'array', 'list', 'max:100'], 'lines.*' => ['required', 'array:line_id,quantity'],
                 'lines.*.line_id' => ['required', 'integer', 'min:1'], 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
