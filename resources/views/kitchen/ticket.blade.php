@@ -5,6 +5,7 @@
     <article class="ticket">
         <h2>#{{ $ticket->day_number }} @if ($ticket->table) · Table {{ $ticket->table }} @endif @if ($ticket->collection_token && (string) $ticket->collection_token !== (string) $ticket->day_number) · Token {{ $ticket->collection_token }} @endif</h2>
         @if ($ticket->additional)<p><span class="additional">ADDITIONAL ORDER</span></p>@endif
+        @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
         <p>{{ $counter->branch->name }} · {{ \Illuminate\Support\Carbon::parse($ticket->created_at)->timezone('Asia/Dhaka')->format('d M H:i') }}</p>
         <ul>
             @foreach ($ticket->lines as $line)

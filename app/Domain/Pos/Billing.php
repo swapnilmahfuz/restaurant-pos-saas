@@ -7,6 +7,7 @@ use App\Domain\Inventory\Consumption;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use App\Models\PosBill;
+use App\Models\Staff;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -119,6 +120,14 @@ final class Billing
             $bill = $bill ? $this->bill($counter, $bill->id) : null;
             abort_if($bill && $bill->status !== 'open', 409, 'The bill of this table visit is no longer open.');
         }
+        // The waiter shown in the order window: an active waiter of this branch. A waiter taking the order is the waiter.
+        $waiter = $counter->staff->role === 'waiter' ? $counter->staff->id : (isset($input['waiter_id']) ? (int) $input['waiter_id'] : null);
+        if ($waiter !== null) {
+            $eligible = Staff::query()->where('restaurant_id', $counter->staff->restaurant_id)->where('role', 'waiter')->where('is_active', true)
+                ->whereHas('branches', fn ($branches) => $branches->whereKey($counter->branch->id)->where('branches.is_active', true)->where('branches.approval_status', 'approved'))
+                ->whereKey($waiter)->exists();
+            abort_unless($eligible, 422, 'Choose an active waiter assigned to this branch.');
+        }
         if ($visit || $request) {
             abort_unless($counter->can('tables.order'), 403, 'You are not allowed to take table orders.');
             abort_unless($type === 'dine_in', 422, 'Table orders are Dine In.');
@@ -169,6 +178,7 @@ final class Billing
             'status' => 'accepted', 'preparation_status' => 'queued',
             'table_id' => $tableId, 'guest_request_id' => $request?->id,
             'staff_id' => $counter->staff->id, 'total_minor' => $total, 'rounding_minor' => $rounding,
+            'waiter_id' => $waiter, 'note' => filled($input['order_note'] ?? null) ? trim($input['order_note']) : null,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('pos_order_lines')->insert(array_map(
@@ -176,6 +186,9 @@ final class Billing
             $snapshots,
         ));
 
+        if ($waiter !== null && $visit && $visit->waiter_id === null && $counter->staff->role !== 'waiter' && $counter->can('tables.visits')) {
+            Floor::assignWaiter($counter, (int) $visit->id, $waiter);   // the table visit follows the waiter chosen on its first order
+        }
         if ($amounts['discount_minor'] > 0) {
             $counter->audit('discount.applied', ['bill_id' => $bill->id, 'order_id' => $order, 'discount_minor' => $amounts['discount_minor'], 'subtotal_minor' => $subtotal] + (filled($input['discount_percent'] ?? null) ? ['discount_percent' => $input['discount_percent']] : []) + (array_sum(array_column($input['lines'], 'discount')) + array_sum(array_column($input['lines'], 'discount_percent')) > 0 ? ['item_wise' => true] : []));
         }

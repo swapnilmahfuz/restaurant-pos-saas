@@ -11,6 +11,7 @@
     @forelse ($tickets as $ticket)
         <article class="ticket">
             <h2>#{{ $ticket->day_number }} @if ($ticket->table) · Table {{ $ticket->table }} @endif @if ($ticket->collection_token && (string) $ticket->collection_token !== (string) $ticket->day_number) · Token {{ $ticket->collection_token }} @endif</h2>
+            @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
             <ul>
                 @foreach ($ticket->lines as $line)
                     <li>{{ $line->quantity }} × {{ $line->product_name }}

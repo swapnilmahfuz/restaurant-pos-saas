@@ -56,6 +56,31 @@ class OrderTypesRoundingTest extends TestCase
         $this->get($root)->assertOk()->assertSee('name="collection_token"', false)->assertSee('Order details')->assertSee('Guest info');
     }
 
+    public function test_waiter_and_order_note_are_stored_and_the_note_reaches_the_kitchen(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture(tables: true);
+        $product = $this->product($branch, 'Latte', '100.00');
+        $root = $this->root($branch);
+        $waiter = $this->staff($tenant, $branch, 'waiter');
+        $stranger = $this->staff($tenant, $tenant->branches()->create(['name' => 'Other']), 'waiter', 'waiter2');
+        $this->as($owner);
+        $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'methods' => ['cash']])->assertRedirect();
+        $this->post('/staff/branches/'.$branch->id.'/tables', ['code' => 'T1', 'type' => 'four_seater', 'capacity' => 4, 'section' => 'Hall'])->assertRedirect();
+        $table = (int) DB::table('dining_tables')->value('id');
+
+        $this->get($root)->assertOk()->assertSee('name="waiter_id"', false)->assertSee('name="order_note"', false);
+        $order = ['action' => 'order', 'mode' => 'pay_later', 'expected_total' => '100.00', 'table_id' => $table, 'order_note' => 'No ice, allergy to nuts',
+            'lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 10000]]];
+        $this->postJson($root.'/requests', ['key' => (string) Str::uuid(), 'waiter_id' => $stranger->id] + $order)->assertStatus(422);   // not a waiter of this branch
+        $this->postJson($root.'/requests', ['key' => (string) Str::uuid(), 'waiter_id' => $owner->id] + $order)->assertStatus(422);        // not a waiter at all
+        $this->postJson($root.'/requests', ['key' => (string) Str::uuid(), 'waiter_id' => $waiter->id] + $order)->assertOk();
+        $row = DB::table('pos_orders')->sole();
+        $this->assertSame([$waiter->id, 'No ice, allergy to nuts'], [(int) $row->waiter_id, $row->note]);
+        $this->assertSame($waiter->id, (int) DB::table('table_visits')->value('waiter_id'));   // the table visit follows the first waiter
+        $this->get($root.'/bills/'.$row->bill_id)->assertOk()->assertSee('Waiter: Waiter')->assertSee('Note: No ice');
+        $this->get('/staff/branches/'.$branch->id.'/kitchen')->assertOk()->assertSee('Order note:')->assertSee('No ice, allergy to nuts');
+    }
+
     public function test_percent_discount_is_worked_out_by_the_server(): void
     {
         [, $branch] = $this->fixture();
@@ -248,7 +273,7 @@ class OrderTypesRoundingTest extends TestCase
         $tenant = Restaurant::create(['name' => $name, 'email' => strtolower($name).'@example.test']);
         $branch = $tenant->branches()->create(['name' => 'Main']);
         $branch->forceFill(['round_to_taka' => true])->save();
-        $codes = array_filter(['pos', $tables ? 'tables' : null, $receipts ? 'receipts' : null, 'reports']);
+        $codes = array_filter(['pos', $tables ? 'tables' : null, $receipts ? 'receipts' : null, 'reports', 'kitchen']);
         foreach ($codes as $code) {
             $module = DB::table('erp_modules')->where('code', $code)->value('id');
             DB::table('restaurant_entitlements')->insert(['restaurant_id' => $tenant->id, 'erp_module_id' => $module, 'is_enabled' => true]);
@@ -260,9 +285,9 @@ class OrderTypesRoundingTest extends TestCase
         return [$tenant, $branch, $owner];
     }
 
-    private function staff(Restaurant $tenant, Branch $branch, string $role): Staff
+    private function staff(Restaurant $tenant, Branch $branch, string $role, ?string $local = null): Staff
     {
-        $staff = $tenant->staff()->make(['name' => ucfirst($role), 'email' => $role.'@'.strtolower($tenant->name).'.test', 'password' => Hash::make('unused-secret')]);
+        $staff = $tenant->staff()->make(['name' => ucfirst($role), 'email' => ($local ?? $role).'@'.strtolower($tenant->name).'.test', 'password' => Hash::make('unused-secret')]);
         $staff->forceFill(['role' => $role])->save();
         $staff->branches()->attach($branch, ['restaurant_id' => $tenant->id]);
 

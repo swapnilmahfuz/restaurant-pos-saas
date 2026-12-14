@@ -13,6 +13,7 @@
                 @if ($ticket->table) · Table {{ $ticket->table }} @endif
                 @if ($ticket->collection_token && (string) $ticket->collection_token !== (string) $ticket->day_number) · Token {{ $ticket->collection_token }} @endif</h2>
             @if ($ticket->additional)<p><span class="additional">ADDITIONAL ORDER</span></p>@endif
+            @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
             <p>{{ ucfirst($ticket->preparation_status) }} · waiting {{ $minutes }} min</p>
             <ul>
                 @foreach ($ticket->lines as $line)

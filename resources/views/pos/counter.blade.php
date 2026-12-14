@@ -11,6 +11,7 @@
     <form id="counter-cart" @class(['sale-form' => $counter->staff->role !== 'waiter']) data-menu="{{ route('staff.pos.menu', $counter->branch) }}"
         data-mode="{{ $counter->branch->pos_billing_mode }}" data-visit="{{ $visit?->id }}"
         data-table-visit="{{ $tableVisit?->id }}" data-guest-request="{{ $guestRequest?->id }}"
+        data-advances="{{ json_encode($advanceByTable, JSON_THROW_ON_ERROR) }}" data-context-table="{{ $contextTable }}"
         @if ($prefill) data-prefill="{{ json_encode($prefill, JSON_THROW_ON_ERROR) }}" @endif>
         <fieldset disabled>
             <div class="pos-shell">
@@ -54,16 +55,32 @@
                                         </select>
                                     </label>
                                 @endif
+                                @if ($waiters)
+                                    <label>Waiter
+                                        <select name="waiter_id">
+                                            <option value="">No waiter</option>
+                                            @foreach ($waiters as $waiter)
+                                                <option value="{{ $waiter->id }}">{{ $waiter->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </label>
+                                @endif
                             @endunless
                             <label>Token <input name="collection_token" maxlength="40" placeholder="Auto" autocomplete="off" title="Leave blank to use the order number as the token"></label>
                         </div>
                         <div class="op-head"><span>Food items</span><button type="button" id="cart-clear" class="link">Clear all</button></div>
                         <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
+                        <details class="advance-box" id="advance-box">
+                            <summary>Advance <output id="advance-amount">None</output></summary>
+                            <p><small id="advance-note">A reservation advance held for the table shows here. It is taken off the bill when the bill is settled. Pick a table to see it.</small></p>
+                        </details>
                         @if ($counter->can('pos.discount'))
                             <div class="op-discount">
+                                <div class="op-discount-head">
                                 <span class="op-label">Discount</span>
                                 <label class="option scope"><input type="radio" name="discount_scope" value="full" checked> Full</label>
                                 <label class="option scope"><input type="radio" name="discount_scope" value="item"> Item wise</label>
+                                </div>
                                 <input name="discount_value" inputmode="decimal" placeholder="0" maxlength="12" autocomplete="off" aria-label="Discount value">
                                 <span class="unit-toggle" id="full-unit" role="radiogroup" aria-label="Discount type">
                                     <label><input type="radio" name="discount_unit" value="percent" checked><span>%</span></label>
@@ -81,6 +98,10 @@
                         @endif
                         <div id="cart-breakdown" class="totals"></div>
                         <p class="pos-total">Total <output id="cart-total">0.00</output></p>
+                        <details class="order-notes">
+                            <summary>Notes</summary>
+                            <textarea name="order_note" maxlength="250" rows="2" placeholder="A note for the whole order, shown to the kitchen" aria-label="Order note"></textarea>
+                        </details>
                     </div>
                     <div data-panel="guest" hidden>
                         @unless ($visit || $tableVisit || $guestRequest)

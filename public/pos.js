@@ -560,6 +560,16 @@ if (cart) {
         openPay();
     });
     cart.elements.category.addEventListener('change', () => refreshMenu(1));
+    const advances = JSON.parse(cart.dataset.advances || '{}');
+    const showAdvance = table => {
+        const held = advances[table];
+        document.querySelector('#advance-amount').textContent = held ? 'BDT ' + format(held) : 'None';
+        document.querySelector('#advance-note').textContent = held
+            ? 'BDT ' + format(held) + ' paid in advance for the reservation at this table. It is taken off the bill when the bill is settled.'
+            : 'No reservation advance is held for this table.';
+    };
+    showAdvance(cart.dataset.contextTable);
+    cart.elements.table_id?.addEventListener('change', () => showAdvance(cart.elements.table_id.value));
     cart.elements.order_type?.addEventListener('change', () => {
         const type = cart.elements.order_type.value;
         const pick = document.querySelector('#table-pick');
@@ -608,6 +618,8 @@ if (cart) {
         submit({
             action: 'order', mode: cart.dataset.mode,
             ...(type ? {order_type: type} : {}),
+            ...(data.get('waiter_id') ? {waiter_id: Number(data.get('waiter_id'))} : {}),
+            ...(data.get('order_note')?.trim() ? {order_note: data.get('order_note').trim()} : {}),
             ...(type === 'dine_in' && data.get('table_id') ? {table_id: Number(data.get('table_id'))} : {}),
             ...(type === 'delivery' ? {delivery_channel: data.get('delivery_channel'), delivery_phone: data.get('delivery_phone'), delivery_address: data.get('delivery_address')} : {}),
             bill_id: cart.dataset.visit ? Number(cart.dataset.visit) : null,

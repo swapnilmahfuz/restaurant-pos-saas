@@ -11,6 +11,7 @@ use App\Domain\Pos\Money;
 use App\Domain\Pos\Tax;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
+use App\Models\Staff;
 use App\Support\Device;
 use App\Support\Images;
 use Illuminate\Http\JsonResponse;
@@ -73,7 +74,17 @@ class CounterController
             ? $counter->rows('dining_tables')->where('is_active', true)->orderBy('code')->get(['id', 'code', 'capacity'])->all() : [];
         $busy = $tables ? ($counter->branch->pos_billing_mode === 'pay_later' ? $counter->rows('table_visits')->where('status', 'open')->pluck('table_id')->all() : []) : [];
 
+        // Waiters of this branch for the order window; and the reservation advance held for a table (information only: it is applied when the bill is settled).
+        $waiters = $counter->staff->role === 'waiter' ? [] : Staff::query()->where('restaurant_id', $counter->staff->restaurant_id)->where('role', 'waiter')->where('is_active', true)
+            ->whereHas('branches', fn ($branches) => $branches->whereKey($counter->branch->id)->where('branches.is_active', true)->where('branches.approval_status', 'approved'))
+            ->orderBy('name')->get(['id', 'name'])->all();
+        $advances = DB::table('table_visits as v')->join('reservations as r', fn ($join) => $join->on('r.restaurant_id', '=', 'v.restaurant_id')->on('r.table_visit_id', '=', 'v.id'))
+            ->join('reservation_advances as a', 'a.reservation_id', '=', 'r.id')->where('v.restaurant_id', $counter->staff->restaurant_id)->where('v.branch_id', $counter->branch->id)->where('v.status', 'open')
+            ->selectRaw('v.table_id, v.id as visit_id, a.amount_minor - a.applied_minor - a.refunded_minor - a.forfeited_minor as held')->get()->filter(fn ($row) => (int) $row->held > 0);
+        $contextTable = $table?->id ?? ($visit?->table_visit_id ? $counter->rows('table_visits')->where('id', $visit->table_visit_id)->value('table_id') : null);
+
         return view('pos.counter', [
+            'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
             'tables' => $tables, 'busyTables' => $busy, 'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
             'capture' => Customers::canCapture($counter), 'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
         ]);
@@ -163,6 +174,7 @@ class CounterController
             'payments' => $counter->rows('pos_payments')->where('bill_id', $record->id)->orderBy('id')->get(),
             'totals' => $totals, 'methods' => Counter::METHODS,
             'paidWith' => $counter->rows('pos_payments')->where('bill_id', $record->id)->where('kind', 'payment')->orderBy('id')->pluck('method')->unique()->values(),
+            'waiters' => DB::table('staff')->where('restaurant_id', $counter->staff->restaurant_id)->whereIn('id', $orders->pluck('waiter_id')->filter())->pluck('name', 'id')->all(),
             'customer' => $record->customer_id ? DB::table('customers')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $record->customer_id)->first() : null,
             'capture' => Customers::canCapture($counter),
         ]);
@@ -204,6 +216,7 @@ class CounterController
                 'vat' => $money, 'sd' => $money, 'service' => $money,
                 'order_type' => ['nullable', Rule::in(array_keys(Billing::ORDER_TYPES))], 'table_id' => ['nullable', 'integer', 'min:1'],
                 'delivery_channel' => ['nullable', Rule::in(array_keys(Billing::DELIVERY_CHANNELS))],
+                'waiter_id' => ['nullable', 'integer', 'min:1'], 'order_note' => ['nullable', 'string', 'max:250'],
                 'delivery_phone' => ['nullable', 'string', 'max:25'], 'delivery_address' => ['nullable', 'string', 'max:250'],
                 'expected_total' => ['required', 'string', Money::INPUT],
             ];
@@ -242,7 +255,7 @@ class CounterController
         }
 
         $validated = $request->validate($rules);
-        foreach (['table_visit_id', 'guest_request_id', 'bill_id', 'table_id', 'order_type', 'delivery_channel', 'delivery_phone', 'delivery_address', 'discount_percent'] as $optional) {
+        foreach (['table_visit_id', 'guest_request_id', 'bill_id', 'table_id', 'waiter_id', 'order_note', 'order_type', 'delivery_channel', 'delivery_phone', 'delivery_address', 'discount_percent'] as $optional) {
             if (array_key_exists($optional, $validated) && $validated[$optional] === null) {
                 unset($validated[$optional]);   // absent and null mean the same thing; keep the idempotency fingerprint stable
             }
