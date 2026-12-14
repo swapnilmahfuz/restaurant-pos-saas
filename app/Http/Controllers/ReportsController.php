@@ -64,7 +64,7 @@ class ReportsController
         return view('reports.pnl', [
             'counter' => $counter, 'rows' => $rows, 'from' => $from, 'to' => $to, 'label' => $label, 'by' => $by,
             'range' => $request->input('from') ? null : ($request->input('range', 'month')), 'all' => $this->all($request),
-            'totals' => ['net' => array_sum(array_column($rows, 'net_sales')), 'expenses' => array_sum(array_column($rows, 'expenses')), 'profit' => array_sum(array_column($rows, 'profit'))],
+            'totals' => ['net' => array_sum(array_column($rows, 'net_sales')), 'expenses' => array_sum(array_column($rows, 'expenses')), 'transfer_loss' => array_sum(array_column($rows, 'transfer_loss')), 'profit' => array_sum(array_column($rows, 'profit'))],
         ]);
     }
 

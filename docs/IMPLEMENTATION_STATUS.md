@@ -207,3 +207,5 @@ Everything from Phase 3 onward; kitchen module; receipts; permissions table; cus
 
 - Migrations `2026_12_28` (restaurants.paid_connection_cap_minor), `2026_12_29` (platform_secrets), `2026_12_30` (employees.device_user_id, attendance.source, nullable recorder), `2026_12_31` (inventory trigger default ready).
 - `Registry::toggle` checks the Super Admin limit; `Platform\Secrets` and `/central/settings`; `Payroll\DeviceCheckIn` called from `Integrations\Receiver` for attendance-device connections.
+
+- Transfer loss now reduces profit in the P&L report and export (`Reports\Sales::daily` / `profit`), charged to the receiving branch.

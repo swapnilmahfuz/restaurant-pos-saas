@@ -69,12 +69,12 @@ final class Sales
         return $out;
     }
 
-    /** @return array<string, array{gross:int, refunds:int, expenses:int}> per business date, ascending */
+    /** @return array<string, array{gross:int, refunds:int, expenses:int, transfer_loss:int}> per business date, ascending */
     public function daily(string $from, string $to): array
     {
         $days = [];
         $add = function (string $date, string $key, int $amount) use (&$days) {
-            $days[$date] ??= ['gross' => 0, 'refunds' => 0, 'expenses' => 0];
+            $days[$date] ??= ['gross' => 0, 'refunds' => 0, 'expenses' => 0, 'transfer_loss' => 0];
             $days[$date][$key] += $amount;
         };
         foreach ($this->branches as $branch) {
@@ -88,26 +88,34 @@ final class Sales
                 ->whereBetween('expense_date', [$from, $to])->get(['expense_date', 'amount_minor']) as $expense) {
                 $add(substr($expense->expense_date, 0, 10), 'expenses', (int) $expense->amount_minor);
             }
+            // stock lost in a transfer is a cost of the receiving branch, on the day it was counted in (owner decision)
+            [$start, $end] = Period::window($from, $to, $branch['cutoff']);
+            foreach (DB::table('transfers as t')->join('transfer_lines as l', fn ($join) => $join->on('l.restaurant_id', '=', 't.restaurant_id')->on('l.transfer_id', '=', 't.id'))
+                ->where('t.restaurant_id', $this->restaurant)->where('t.to_branch_id', $branch['id'])->where('t.status', 'received')->where('l.loss_minor', '>', 0)
+                ->where('t.received_at', '>=', $start)->where('t.received_at', '<', $end)->get(['t.received_at', 'l.loss_minor']) as $loss) {
+                $add(Period::businessDate($loss->received_at, $branch['cutoff']), 'transfer_loss', (int) $loss->loss_minor);
+            }
         }
         ksort($days);
 
         return $days;
     }
 
-    /** P&L rows grouped by day, week, month or year: net sales minus every recorded expense (paid or not). */
+    /** P&L rows grouped by day, week, month or year: net sales minus every recorded expense (paid or not) and transfer losses. */
     public function profit(string $from, string $to, string $by): array
     {
         $rows = [];
         foreach ($this->daily($from, $to) as $date => $day) {
             $key = Period::bucket($date, $by);
-            $rows[$key] ??= ['period' => $key, 'sales' => 0, 'refunds' => 0, 'expenses' => 0];
+            $rows[$key] ??= ['period' => $key, 'sales' => 0, 'refunds' => 0, 'expenses' => 0, 'transfer_loss' => 0];
             $rows[$key]['sales'] += $day['gross'];
             $rows[$key]['refunds'] += $day['refunds'];
             $rows[$key]['expenses'] += $day['expenses'];
+            $rows[$key]['transfer_loss'] += $day['transfer_loss'];
         }
         ksort($rows);
 
-        return array_values(array_map(fn ($row) => $row + ['net_sales' => $row['sales'] - $row['refunds'], 'profit' => $row['sales'] - $row['refunds'] - $row['expenses']], $rows));
+        return array_values(array_map(fn ($row) => $row + ['net_sales' => $row['sales'] - $row['refunds'], 'profit' => $row['sales'] - $row['refunds'] - $row['expenses'] - $row['transfer_loss']], $rows));
     }
 
     /** Paid bills with their table and waiter, for the waiter/table sales report. */

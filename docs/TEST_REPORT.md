@@ -68,3 +68,5 @@ Not run: MySQL 8, browser/end-to-end tests, load tests, HostninPanel. CI workflo
 Build 4 tests (`RetentionTest`, plus changes in `KitchenReceiptsTest` and `CrmTest`): idle customers anonymised in production only and recent visitors kept; trial data deleted only after its own retention days, only the central admin changes them, production tenants untouched; consent wording per restaurant, owner-only, length limit; cashier moves kitchen tickets while a revoked branch grant still blocks. SQLite 112 passed, 1 skipped; MariaDB 113 tests OK; migration rollback and re-apply OK.
 
 Build 5 tests (`IntegrationsTest` limit steps, `PlatformSecretsTest`, `DeviceCheckInTest`): paid connection blocked without or above the central limit and only the central admin sets it; keys encrypted, not shown, not audited, staff refused; device check-in/out, unknown and foreign-restaurant numbers, future and junk events, manual days and locked months. SQLite 114 passed, 1 skipped; MariaDB 115 tests OK; rollback and re-apply OK.
+
+Transfer loss in P&L: `ProcurementTest` checks the loss appears for the receiving branch, not the sender, and on the P&L page. SQLite 114 passed, 1 skipped.

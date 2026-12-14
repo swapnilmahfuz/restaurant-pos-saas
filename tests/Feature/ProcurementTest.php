@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Domain\Pos\Counter;
+use App\Domain\Pos\Money;
 use App\Domain\Procurement\Forecast;
 use App\Domain\Reports\Closing;
+use App\Domain\Reports\Scope;
 use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Models\Staff;
@@ -190,6 +192,15 @@ class ProcurementTest extends TestCase
         $line = DB::table('transfer_lines')->first();                                       // D47: the shortfall is written off as a visible, valued loss
         $this->assertSame([2_997_500, true], [(int) $line->loss_milli, $line->loss_minor > 0]);
         $this->get($this->pro($second).'/transfers/'.$transfer)->assertOk()->assertSee('transfer loss');
+        // the loss is a cost of the receiving branch in profit and loss, not of the sender
+        $today = now('Asia/Dhaka')->toDateString();
+        $pnl = fn (Branch $b) => $this->get('/staff/branches/'.$b->id.'/reports/pnl?range=today')->assertOk();
+        $lossText = Money::display((int) $line->loss_minor);
+        $this->assertSame((int) $line->loss_minor, collect(Scope::sales(Counter::reports($toManager->fresh(), (string) $second->id), false)->profit($today, $today, 'day'))->sum('transfer_loss'));
+        $pnl($second)->assertSee('Transfer loss')->assertSee($lossText);
+        $this->as($fromManager);
+        $this->assertSame(0, collect(Scope::sales(Counter::reports($fromManager->fresh(), (string) $branch->id), false)->profit($today, $today, 'day'))->sum('transfer_loss'));
+        $this->as($toManager);
         $this->assertSame(2500, (int) DB::table('stock_movements')->where('branch_id', $second->id)->sum('quantity_milli'));   // 2.5 g counted, as typed
         $this->post($this->pro($second).'/transfers/'.$transfer.'/receive', ['counted' => []])->assertStatus(409);
         $this->assertSame(1, DB::table('pos_audit_events')->where('event', 'transfer.received')->count());

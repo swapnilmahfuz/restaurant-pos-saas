@@ -84,8 +84,8 @@ final class Export
                         $r->amount_minor === null ? null : self::money($r->amount_minor - $r->applied_minor - $r->refunded_minor - $r->forfeited_minor), $r->status_reason]))->all(),
             ],
             'pnl' => [
-                ['Day', 'Sales', 'Refunds', 'Net sales', 'Expenses', 'Profit'],
-                array_map(fn ($row) => [$row['period'], self::money($row['sales']), self::money($row['refunds']), self::money($row['net_sales']), self::money($row['expenses']), self::money($row['profit'])], $sales->profit($from, $to, 'day')),
+                ['Day', 'Sales', 'Refunds', 'Net sales', 'Expenses', 'Transfer loss', 'Profit'],
+                array_map(fn ($row) => [$row['period'], self::money($row['sales']), self::money($row['refunds']), self::money($row['net_sales']), self::money($row['expenses']), self::money($row['transfer_loss']), self::money($row['profit'])], $sales->profit($from, $to, 'day')),
             ],
         };
     }

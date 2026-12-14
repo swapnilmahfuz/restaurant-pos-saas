@@ -12,10 +12,11 @@
         </label>
         <button type="submit">Group</button>
     </form>
-    <p><strong>Operational profit = total sales (including VAT, SD and service charge, after refunds) − all recorded expenses.</strong> {{ $label }}, {{ $from }} to {{ $to }}. This is not statutory accounting.</p>
+    <p><strong>Operational profit = total sales (including VAT, SD and service charge, after refunds) − all recorded expenses − transfer losses.</strong> {{ $label }}, {{ $from }} to {{ $to }}. This is not statutory accounting.</p>
     <dl class="cards">
         <div><dt>Net sales</dt><dd>{{ $m($totals['net']) }}</dd></div>
         <div><dt>Expenses</dt><dd>{{ $m($totals['expenses']) }}</dd></div>
+        <div><dt>Transfer loss</dt><dd>{{ $m($totals['transfer_loss']) }}</dd></div>
         <div><dt>Profit</dt><dd>{{ $totals['profit'] < 0 ? '-' : '' }}{{ $m(abs($totals['profit'])) }}</dd></div>
     </dl>
     @php($scale = max(1, ...array_map(fn ($row) => max($row['net_sales'], $row['expenses'], abs($row['profit'])), $rows ?: [['net_sales' => 1, 'expenses' => 0, 'profit' => 0]])))
@@ -35,12 +36,12 @@
     </svg>
     <p><small>Green: net sales. Red: expenses. Hover a pair for the figures.</small></p>
     <table>
-        <thead><tr><th>{{ ucfirst($by) }}</th><th>Sales</th><th>Refunds</th><th>Net sales</th><th>Expenses</th><th>Profit</th></tr></thead>
+        <thead><tr><th>{{ ucfirst($by) }}</th><th>Sales</th><th>Refunds</th><th>Net sales</th><th>Expenses</th><th>Transfer loss</th><th>Profit</th></tr></thead>
         <tbody>
             @forelse ($rows as $row)
-                <tr><td>{{ $row['period'] }}</td><td>{{ $m($row['sales']) }}</td><td>{{ $m($row['refunds']) }}</td><td>{{ $m($row['net_sales']) }}</td><td>{{ $m($row['expenses']) }}</td><td>{{ $row['profit'] < 0 ? '-' : '' }}{{ $m(abs($row['profit'])) }}</td></tr>
+                <tr><td>{{ $row['period'] }}</td><td>{{ $m($row['sales']) }}</td><td>{{ $m($row['refunds']) }}</td><td>{{ $m($row['net_sales']) }}</td><td>{{ $m($row['expenses']) }}</td><td>{{ $m($row['transfer_loss']) }}</td><td>{{ $row['profit'] < 0 ? '-' : '' }}{{ $m(abs($row['profit'])) }}</td></tr>
             @empty
-                <tr><td colspan="6">Nothing recorded in this period.</td></tr>
+                <tr><td colspan="7">Nothing recorded in this period.</td></tr>
             @endforelse
         </tbody>
     </table>
