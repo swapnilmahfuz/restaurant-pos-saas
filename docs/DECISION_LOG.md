@@ -103,3 +103,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Discount and tax answered.** Tax is worked out on the full price before any discount; the discount only reduces what the customer pays. Open detail for the build: for a partial refund, how much of a bill-level discount comes back with each refunded dish (suggested: in proportion to the dish's share of the bill, to be confirmed when building).
 - **D45 answered.** The forecast compares the same weekdays in past weeks, so busy days are planned for. **Code change still to do** (today: 14-day average). Open detail: how many past weeks to use.
 - **D44 answered.** Chef, procurement and HR permissions stay fixed. No code change.
+- **D48 answered.** Reorder status stays based on supplier lead time (current behaviour). No code change.
