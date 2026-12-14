@@ -254,14 +254,6 @@ body.has-sidebar main { max-width: 80rem; margin-inline: 0; padding-inline: 1.5r
 body.has-sidebar .wide-workspace { max-width: none; }
 body.has-sidebar:has(.wide-workspace) header { padding-inline: 1.5rem; }
 .pos-nav a[aria-current] , .pos-nav a:focus-visible { border-color: var(--brand); }
-@media (max-width: 900px) {
-    body.has-sidebar { display: block; }
-    .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-    .sidebar nav { padding: .3rem .7rem .7rem; }
-    .side-links { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
-    .side-user { display: none; }
-    body.has-sidebar main { padding-inline: 1rem; }
-}
 @media print { .sidebar { display: none !important; } body.has-sidebar { display: block; } }
 
 /* ---------- reports dashboard ---------- */
@@ -345,3 +337,83 @@ a.button.danger:hover { background: #fdf1f0; color: var(--danger); }
 .company-card small{color:#555}
 button.link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;cursor:pointer;box-shadow:none}
 .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+
+/* ---------- richer theme: shaded background, banner titles, dark sidebar ---------- */
+body {
+    background:
+        radial-gradient(60rem 26rem at 100% -4%, rgba(0, 112, 74, .17), transparent 62%),
+        radial-gradient(42rem 26rem at -6% 28%, rgba(203, 162, 88, .20), transparent 60%),
+        radial-gradient(52rem 30rem at 62% 112%, rgba(43, 154, 110, .14), transparent 60%),
+        #eff4ed;
+    background-attachment: fixed;
+}
+header { background: rgba(255, 255, 255, .86); border-bottom: 0; box-shadow: 0 1px 0 var(--line), 0 10px 30px rgba(30, 57, 50, .06); }
+main > h1 {
+    position: relative; overflow: hidden; margin: 0 0 1.3rem; padding: 1.25rem 1.5rem; color: #fff; border-radius: 22px;
+    background: linear-gradient(120deg, #1e3932 0%, #0a5d40 55%, #2b9a6e 100%);
+    box-shadow: 0 12px 30px rgba(30, 57, 50, .22);
+}
+main > h1::before { content: ""; position: absolute; right: -2.5rem; top: -3.5rem; width: 11rem; height: 11rem; border-radius: 50%; background: radial-gradient(circle, rgba(203, 162, 88, .55), transparent 68%); }
+main > h1::after { content: ""; position: absolute; right: 7rem; bottom: -4rem; width: 9rem; height: 9rem; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .16), transparent 68%); }
+section, .record, .card { background: linear-gradient(180deg, #fff, #f8fbf9); border-top: 3px solid var(--brand); }
+.cards div { background: linear-gradient(160deg, #fff 30%, #e8f4ee); border-top: 3px solid var(--brand); }
+.cards div:nth-child(3n+2) { border-top-color: var(--accent); background: linear-gradient(160deg, #fff 30%, #f7eed8); }
+.cards div:nth-child(3n) { border-top-color: #2b9a6e; }
+.cards dd { color: var(--brand-dark); }
+button { background: linear-gradient(180deg, #0a8157, #00704a); }
+button:hover { background: var(--brand-dark); }
+button.secondary, header nav button { background: #fff; }
+button.danger { background: var(--danger); }
+th { background: linear-gradient(180deg, #f1f7f3, #e7f1ea); }
+
+.sidebar { background: linear-gradient(185deg, #1e3932 0%, #17302a 55%, #0f221d 100%); border-right: 0; color: #d8e8e0; }
+.side-brand { color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.side-brand .logo { background: linear-gradient(135deg, #2b9a6e, #00704a); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.side-brand small, .side-user small { color: #9fb8ad; }
+.side-heading { color: #8fb1a2; }
+.side-links a, .side-modules > summary { color: #d8e8e0; }
+.side-links a:hover, .side-modules > summary:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.side-links a[aria-current="page"] { background: rgba(203, 162, 88, .2); color: #f5dca0; box-shadow: inset 3px 0 0 var(--accent); }
+.side-sub { border-left-color: rgba(255, 255, 255, .16); }
+.side-user { border-top: 1px solid rgba(255, 255, 255, .1); color: #fff; }
+.side-user .avatar { background: var(--accent); color: #1e3932; }
+
+.nav-toggle, .nav-scrim, .menu-btn { display: none; }
+.branch-menu .bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+
+@media (max-width: 900px) {
+    body.has-sidebar { display: block; }
+    .sidebar {
+        position: fixed; inset: 0 auto 0 0; z-index: 50; width: 17.5rem; max-width: 86vw; height: 100%;
+        transform: translateX(-105%); transition: transform .22s ease;
+    }
+    .nav-toggle { position: absolute; opacity: 0; pointer-events: none; display: block; }
+    .nav-toggle:checked ~ .sidebar { transform: none; box-shadow: 0 0 70px rgba(0, 0, 0, .45); }
+    .nav-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(16, 36, 31, .55); }
+    .nav-toggle:checked ~ .nav-scrim { display: block; }
+    .menu-btn {
+        display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 12px; cursor: pointer;
+        background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(0, 112, 74, .35);
+    }
+    .menu-btn svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+    body.has-sidebar header { justify-content: space-between; padding: .55rem .75rem; gap: .5rem; }
+    header nav { gap: .45rem; min-width: 0; }
+    .branch-menu > summary { padding: .4rem .6rem; font-size: .85rem; gap: .4rem; }
+    .branch-menu .bn { max-width: 7rem; }
+    header nav button { padding: .4rem .65rem; font-size: .85rem; }
+    .branch-list { position: fixed; left: .75rem; right: .75rem; top: 3.7rem; min-width: 0; }
+    body.has-sidebar main { padding: 1rem .75rem 4rem; }
+    main > h1 { padding: 1rem 1.1rem; border-radius: 18px; font-size: 1.35rem; }
+    section, .record, .card { padding: 1rem; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .cards div { padding: .8rem; }
+    .cards dd { font-size: 1.25rem; }
+    .pos-nav { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: .5rem; }
+    .pos-nav a { white-space: nowrap; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .filters button, .filters .export-box { grid-column: 1 / -1; }
+    .filters input, .filters select { max-width: none; }
+    .toolbar { align-items: stretch; }
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    .modal-box { padding: 1.1rem; }
+}

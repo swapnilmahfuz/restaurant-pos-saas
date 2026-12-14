@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="Operations">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     <a href="{{ route('staff.integrations.index', $counter->branch) }}">Connections</a>
     <a href="{{ route('staff.integrations.consolidated', $counter->branch) }}">All branches</a>
 </nav>

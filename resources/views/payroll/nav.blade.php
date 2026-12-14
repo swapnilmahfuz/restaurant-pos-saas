@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="HR workspace">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     <a href="{{ route('staff.payroll.index', $counter->branch) }}">Employees</a>
     <a href="{{ route('staff.payroll.roster', $counter->branch) }}">Roster and attendance</a>
     <a href="{{ route('staff.payroll.leaves', $counter->branch) }}">Leave</a>

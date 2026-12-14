@@ -1,5 +1,4 @@
 <nav class="pos-nav" aria-label="Tables workspace">
-    <a href="{{ route('staff.branches.show', $counter->branch) }}">{{ $counter->branch->name }}</a>
     <a href="{{ route('staff.tables.index', $counter->branch) }}">Tables</a>
     @if ($counter->can('tables.requests'))
         <a href="{{ route('staff.tables.requests', $counter->branch) }}">Guest requests <span id="pending-count" data-url="{{ route('staff.tables.pending', $counter->branch) }}">({{ \App\Domain\Tables\Floor::pendingCount($counter) }})</span></a>
