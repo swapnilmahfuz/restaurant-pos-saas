@@ -573,3 +573,21 @@ button.unit-flip { padding: .35rem .7rem; background: var(--brand-dark); color: 
 .token-row label { margin: 0; }
 .token-row .option { white-space: nowrap; padding-bottom: .6rem; }
 .pos-foot { text-align: center; margin: .4rem 0 0; color: var(--muted); }
+
+/* POS menu like the reference: category pills on top, photo cards with a + button */
+.pos-shell { grid-template-columns: minmax(0, 1fr) 23rem; }
+.pos-cats { position: static; background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0 0 .8rem; }
+#pos-categories { display: flex; flex-wrap: wrap; gap: .5rem; overflow: visible; padding: 0; }
+#pos-categories button { width: auto; padding: .5rem 1.1rem; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; font-size: .82rem; white-space: nowrap; }
+.product-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; }
+.pc-art { position: relative; height: 9rem; align-items: center; justify-items: center; }
+.pc-art .pc-name {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem .7rem .45rem; color: #fff; font-size: .95rem; text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .62));
+}
+.pc-foot { display: flex; justify-content: space-between; align-items: center; padding: .55rem .7rem .65rem; }
+.pc-price { font-weight: 800; color: var(--brand-dark); }
+.pc-plus { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 9px; background: var(--brand-soft); color: var(--brand-dark); font-size: 1.3rem; font-weight: 800; line-height: 1; }
+.product-card:hover .pc-plus { background: var(--brand); color: #fff; }
+@media (max-width: 1100px) { .pos-shell { grid-template-columns: minmax(0, 1fr); } }
+.pos-cats { margin-bottom: 1rem; }

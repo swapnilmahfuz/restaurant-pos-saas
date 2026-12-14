@@ -17,6 +17,10 @@
             <div class="pos-shell">
                 <section class="pos-menu" aria-label="Menu products">
                     <input class="pos-search" name="search" type="search" autocomplete="off" maxlength="120" placeholder="Search food items (F2)" aria-label="Search food items" autofocus>
+                    <nav class="pos-cats" aria-label="Categories">
+                        <select name="category" class="sr-only" tabindex="-1" aria-hidden="true"><option value="">All categories</option></select>
+                        <div id="pos-categories"></div>
+                    </nav>
                     <div class="product-grid" id="pos-products"></div>
                     <div class="pos-actions">
                         <button type="button" id="products-previous" class="secondary" hidden>Previous</button>
@@ -24,10 +28,6 @@
                         <button type="button" id="products-refresh" class="secondary">Refresh menu</button>
                     </div>
                 </section>
-                <nav class="pos-cats" aria-label="Categories">
-                    <select name="category" class="sr-only" tabindex="-1" aria-hidden="true"><option value="">All categories</option></select>
-                    <div id="pos-categories"></div>
-                </nav>
                 <section class="pos-order" aria-labelledby="cart-heading">
                     <h2 id="cart-heading" class="sr-only">Current order</h2>
                     <div class="op-tabs" role="group" aria-label="Order sections">
