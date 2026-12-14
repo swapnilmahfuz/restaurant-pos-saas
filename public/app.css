@@ -425,3 +425,9 @@ th { background: linear-gradient(180deg, #f1f7f3, #e7f1ea); }
     .phone-lock { display: block; }
     .sale-form, #pos-connection, #pos-feedback { display: none !important; }
 }
+
+/* ---------- food item form ---------- */
+.charge-row { display: grid; grid-template-columns: 9rem 1fr; gap: .6rem; align-items: end; }
+.charge-row label { margin-block: .4rem; }
+.charges legend { font-size: .95rem; }
+@media (max-width: 900px) { .charge-row { grid-template-columns: 1fr; } }

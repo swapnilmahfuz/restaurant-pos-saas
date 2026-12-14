@@ -26,7 +26,7 @@ class CounterPosTest extends TestCase
         $root = $this->root($branch);
         $product = $this->product($branch);
 
-        $this->get($root.'/manage')->assertOk()->assertSee('Flat white');
+        $this->get($root.'/manage/items')->assertOk()->assertSee('Flat white');
         $this->get($this->root($otherBranch).'/menu')->assertNotFound();
         $this->post($root.'/manage/availability', ['product_id' => $foreignProduct, 'available' => true])->assertNotFound();
         $owner->branches()->attach($otherBranch, ['restaurant_id' => $tenant->id]);
@@ -76,6 +76,33 @@ class CounterPosTest extends TestCase
             ->assertJsonMissing(['message' => 'Sales are taken on a tablet, computer or POS terminal, not on a phone.']);
     }
 
+    public function test_owner_adds_a_food_item_with_vat_sd_and_service_typed_on_the_item(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $this->actingAs($owner, 'staff');
+        $root = $this->root($branch);
+        $this->product($branch);
+        $category = DB::table('menu_categories')->where('restaurant_id', $tenant->id)->value('id');
+
+        $this->post($root.'/manage/products', ['category_id' => $category, 'name' => 'Club sandwich', 'price' => '100.00', 'active' => 1,
+            'vat_rate' => '5', 'vat_mode' => 'excl', 'sd_rate' => '10', 'sd_mode' => 'incl', 'service_rate' => '0', 'service_mode' => 'excl'])->assertRedirectToRoute('staff.pos.items', $branch);
+        $id = (int) DB::table('menu_products')->where('name', 'Club sandwich')->value('id');
+        $rows = DB::table('product_taxes as pt')->join('tax_rates as r', 'r.id', '=', 'pt.tax_rate_id')->where('pt.product_id', $id)->orderBy('r.kind')->get(['r.kind', 'r.rate_bp', 'pt.inclusive']);
+        $this->assertSame([['sd', 1000, 1], ['vat', 500, 0]], $rows->map(fn ($r) => [$r->kind, (int) $r->rate_bp, (int) $r->inclusive])->all());   // 0% service adds nothing
+
+        // a second item at the same VAT reuses the rate; "Not applicable" removes a charge on edit
+        $this->post($root.'/manage/products', ['id' => $id, 'category_id' => $category, 'name' => 'Club sandwich', 'price' => '100.00', 'active' => 1,
+            'vat_rate' => '5', 'vat_mode' => 'excl', 'sd_rate' => '10', 'sd_mode' => 'none', 'service_rate' => '0', 'service_mode' => 'excl'])->assertRedirect();
+        $this->assertSame(1, DB::table('product_taxes')->where('product_id', $id)->count());
+        $this->post($root.'/manage/products', ['category_id' => $category, 'name' => 'Tea', 'price' => '20.00', 'active' => 1, 'vat_rate' => '5', 'vat_mode' => 'excl'])->assertRedirect();
+        $this->assertSame(1, DB::table('tax_rates')->where('restaurant_id', $tenant->id)->where('kind', 'vat')->count());
+        $this->post($root.'/manage/products', ['category_id' => $category, 'name' => 'Bad', 'price' => '20.00', 'active' => 1, 'vat_rate' => '80', 'vat_mode' => 'excl'])->assertSessionHasErrors('vat_rate');
+
+        $this->get($root.'/manage/items')->assertOk()->assertSee('Club sandwich')->assertSee('VAT 5% excl.')->assertSee('Taxes and charges');
+        $this->get('/staff/branches/'.$branch->id.'/pos/manage')->assertOk()->assertDontSee('Club sandwich')->assertSee('Tax rates');
+        $this->get($root.'/manage/items')->assertSee('Food items')->assertSee('Categories');   // sidebar sub-menu
+    }
+
     public function test_owner_deletes_a_menu_item_it_leaves_the_menu_and_old_bills_keep_its_name(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();
@@ -91,7 +118,7 @@ class CounterPosTest extends TestCase
         $unsold = (int) DB::table('menu_products')->where('restaurant_id', $tenant->id)->where('name', 'Cold brew')->value('id');
         $receipt = $this->postJson($root.'/requests', $this->order($sold))->assertOk()->json('bill_url');
 
-        $this->get($root.'/manage')->assertOk()->assertSee('Delete this item?')->assertSee('edit-p'.$unsold, false);
+        $this->get($root.'/manage/items')->assertOk()->assertSee('Delete this item?')->assertSee('edit-p'.$unsold, false);
         $this->post($root.'/manage/products/'.$unsold.'/delete')->assertRedirect()->assertSessionHas('status');
         $this->assertSame(0, DB::table('menu_products')->where('id', $unsold)->count());      // never sold: removed completely
         $this->post($root.'/manage/products/'.$sold.'/delete')->assertRedirect()->assertSessionHas('status');
@@ -99,14 +126,14 @@ class CounterPosTest extends TestCase
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'menu.product_deleted']);
 
         $this->getJson($root.'/menu')->assertOk()->assertJsonCount(0, 'products');
-        $this->get($root.'/manage')->assertOk()->assertDontSee('Flat white');
+        $this->get($root.'/manage/items')->assertOk()->assertDontSee('Flat white');
         $this->get($receipt)->assertOk()->assertSee('Flat white')->assertSee('12.50');
         $this->post($root.'/manage/availability', ['product_id' => $sold, 'available' => true])->assertNotFound();
         $this->postJson($root.'/requests', array_replace($this->order($sold), ['key' => $this->key()]))->assertStatus(409);
 
         $this->post($root.'/manage/products/'.$foreignProduct.'/delete')->assertNotFound();
         $this->actingAs($manager, 'staff')->post($root.'/manage/products/'.$sold.'/delete')->assertForbidden();
-        $this->get($root.'/manage')->assertOk()->assertDontSee('Delete this item?');
+        $this->get($root.'/manage/items')->assertOk()->assertDontSee('Delete this item?');
     }
 
     public function test_pay_first_requires_explicit_payment_and_reused_tokens_create_distinct_orders(): void
@@ -184,6 +211,7 @@ class CounterPosTest extends TestCase
         $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'methods' => ['cash']])->assertRedirect();
         $this->actingAs($cashier, 'staff');
         $this->get($root.'/manage')->assertForbidden();
+        $this->get($root.'/manage/items')->assertForbidden();
         // D8: cashiers may give any discount by default; charges stay manager-only
         $this->postJson($root.'/requests', $this->unpaidOrder($product) + ['vat' => '1.00', 'expected_total' => '13.50'])->assertForbidden();
         $this->postJson($root.'/requests', $this->unpaidOrder($product))->assertOk();

@@ -76,9 +76,9 @@
         </section>
     @endif
     @if ($counter->staff->role === 'owner')
-        <section>
-            <h2>Taxes</h2>
-            <p>VAT is worked out on the price plus service charge and SD. Tax is worked out before any discount. Pick the rates for each item under Products.</p>
+        <section id="taxes">
+            <h2>Tax rates</h2>
+            <p>VAT is worked out on the price plus service charge and SD. Tax is worked out before any discount. Rates are created for you when you type VAT, SD or service charge on a food item (Menu management → Food items). Edit their names or switch them off here.</p>
             @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
             @foreach ($rates as $rate)
                 <details>
@@ -90,7 +90,7 @@
             @include('pos.tax-form', ['rate' => null])
         </section>
     @endif
-    <section>
+    <section id="categories">
         <h2>Categories</h2>
         <form method="POST" action="{{ route('staff.pos.categories', $counter->branch) }}">
             @csrf
@@ -115,79 +115,4 @@
             @endif
         @endforeach
     </section>
-    <section id="products">
-        <div class="toolbar">
-            <h2>Products</h2>
-            @if ($counter->staff->role === 'owner' && $categories->isNotEmpty())<a class="button" href="#add-product">+ Add product</a>@endif
-        </div>
-        @if ($categories->isEmpty())<p>Create a category first.</p>@endif
-        <table>
-            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-                @forelse ($products as $product)
-                    @php($option = $options->get($product->id))
-                    @php($live = $option?->available && $product->active && $categories->get($product->category_id)?->active)
-                    <tr>
-                        <td><strong>{{ $product->name }}</strong></td>
-                        <td>{{ $categories->get($product->category_id)?->name }}</td>
-                        <td>{{ $format($option?->price_minor ?? $product->price_minor) }}</td>
-                        <td><span class="pill {{ $live ? 'ok' : 'off' }}">{{ $live ? 'Available' : 'Unavailable' }}</span></td>
-                        <td class="row-actions">
-                            <a class="button small" href="#edit-p{{ $product->id }}">Edit</a>
-                            @if ($counter->staff->role === 'owner')<a class="button small danger" href="#delete-p{{ $product->id }}">Delete</a>@endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5">No menu products yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-        @include('pos.pages', ['pages' => $products])
-    </section>
-
-    @if ($counter->staff->role === 'owner' && $categories->isNotEmpty())
-        <div class="modal" id="add-product">
-            <a class="modal-backdrop" href="#" aria-label="Close"></a>
-            <div class="modal-box" role="dialog" aria-label="Add product">
-                <div class="modal-head"><h2>Add product</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
-                @include('pos.product-form', ['product' => null])
-            </div>
-        </div>
-    @endif
-    @foreach ($products as $product)
-        @php($option = $options->get($product->id))
-        <div class="modal" id="edit-p{{ $product->id }}">
-            <a class="modal-backdrop" href="#" aria-label="Close"></a>
-            <div class="modal-box" role="dialog" aria-label="Edit {{ $product->name }}">
-                <div class="modal-head"><h2>Edit {{ $product->name }}</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
-                @if ($counter->staff->role === 'owner')
-                    <h3>Restaurant product</h3>
-                    @include('pos.product-form', ['product' => $product])
-                @endif
-                <h3>Branch availability</h3>
-                <form method="POST" action="{{ route('staff.pos.availability', $counter->branch) }}">
-                    @csrf
-                    <input type="hidden" name="product_id" value="{{ $product->id }}">
-                    <label>Branch price (blank uses {{ $format($product->price_minor) }})
-                        <input name="price" inputmode="decimal" value="{{ $option?->price_minor !== null ? $format($option->price_minor) : '' }}" maxlength="12">
-                    </label>
-                    <label class="option"><input type="hidden" name="available" value="0"><input type="checkbox" name="available" value="1" @checked($option?->available)> Available at this branch</label>
-                    <button>Save branch availability</button>
-                </form>
-            </div>
-        </div>
-        @if ($counter->staff->role === 'owner')
-            <div class="modal" id="delete-p{{ $product->id }}">
-                <a class="modal-backdrop" href="#" aria-label="Close"></a>
-                <div class="modal-box" role="dialog" aria-label="Delete {{ $product->name }}">
-                    <div class="modal-head"><h2>Delete this item?</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
-                    <p>“{{ $product->name }}” will be deleted and cannot be brought back. It leaves the menu at once. Old bills and reports that already used it keep its name, marked as a deleted item. A short note of who deleted it and when stays in the audit log.</p>
-                    <form method="POST" action="{{ route('staff.pos.products.delete', [$counter->branch, $product->id]) }}">
-                        @csrf
-                        <div class="modal-actions"><a class="button" href="#">Cancel</a><button type="submit" class="danger">Delete for good</button></div>
-                    </form>
-                </div>
-            </div>
-        @endif
-    @endforeach
 @endsection

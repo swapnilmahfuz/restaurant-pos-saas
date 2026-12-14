@@ -22,7 +22,6 @@ class PosManagementController
     {
         $counter = $this->manager($request, $branch);
         $restaurant = $counter->staff->restaurant_id;
-        $products = MenuProduct::query()->where('restaurant_id', $restaurant)->orderBy('name')->orderBy('id')->simplePaginate(25);
 
         $permissions = [];
         foreach (Permissions::ROLES as $role) {
@@ -33,10 +32,23 @@ class PosManagementController
         }
 
         return view('pos.menu', [
-            'counter' => $counter, 'products' => $products, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
-            'productTaxes' => DB::table('product_taxes')->where('restaurant_id', $restaurant)->whereIn('product_id', $products->getCollection()->modelKeys())->get()->groupBy('product_id'),
+            'counter' => $counter, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
             'categories' => DB::table('menu_categories')->where('restaurant_id', $restaurant)->orderBy('name')->get()->keyBy('id'),
-            'options' => $counter->rows('branch_products')->whereIn('product_id', $products->getCollection()->modelKeys())->get()->keyBy('product_id'),
+        ]);
+    }
+
+    public function items(Request $request, string $branch): View
+    {
+        $counter = $this->manager($request, $branch);
+        $restaurant = $counter->staff->restaurant_id;
+        $products = MenuProduct::query()->where('restaurant_id', $restaurant)->orderBy('name')->orderBy('id')->simplePaginate(25);
+        $ids = $products->getCollection()->modelKeys();
+
+        return view('pos.items', [
+            'counter' => $counter, 'products' => $products, 'rates' => Tax::rates($restaurant),
+            'taxProfiles' => Tax::profiles($restaurant, $ids),
+            'categories' => DB::table('menu_categories')->where('restaurant_id', $restaurant)->orderBy('name')->get()->keyBy('id'),
+            'options' => $counter->rows('branch_products')->whereIn('product_id', $ids)->get()->keyBy('product_id'),
         ]);
     }
 
@@ -81,9 +93,24 @@ class PosManagementController
             'price' => ['required', 'string', Money::INPUT],
             'active' => ['required', 'boolean'],
             'taxes' => ['sometimes', 'array'], 'taxes.*' => ['nullable', Rule::in(['excl', 'incl'])],
+            'vat_rate' => ['nullable', 'string', 'regex:/\A\d{1,2}(\.\d{1,2})?\z/'], 'vat_mode' => ['nullable', Rule::in(['excl', 'incl', 'none'])],
+            'sd_rate' => ['nullable', 'string', 'regex:/\A\d{1,2}(\.\d{1,2})?\z/'], 'sd_mode' => ['nullable', Rule::in(['excl', 'incl', 'none'])],
+            'service_rate' => ['nullable', 'string', 'regex:/\A\d{1,2}(\.\d{1,2})?\z/'], 'service_mode' => ['nullable', Rule::in(['excl', 'incl', 'none'])],
         ]);
+        $charges = [];
+        foreach (array_keys(Tax::KINDS) as $kind) {
+            if (($input[$kind.'_mode'] ?? null) === null && ($input[$kind.'_rate'] ?? null) === null) {
+                continue;
+            }
+            [$whole, $fraction] = array_pad(explode('.', $input[$kind.'_rate'] ?? '0', 2), 2, '');
+            $bp = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+            if ($bp > 5000) {
+                throw ValidationException::withMessages([$kind.'_rate' => 'A rate cannot be above 50%.']);
+            }
+            $charges[$kind] = ['bp' => $bp, 'mode' => $input[$kind.'_mode'] ?? 'excl'];
+        }
 
-        $counter->locked(function (Counter $counter) use ($input) {
+        $counter->locked(function (Counter $counter) use ($input, $charges) {
             abort_unless($counter->can('pos.menu'), 403);
             $restaurant = $counter->staff->restaurant_id;
             $category = DB::table('menu_categories')->where('restaurant_id', $restaurant)->where('id', $input['category_id'])->firstOrFail();
@@ -99,12 +126,20 @@ class PosManagementController
                 $product = MenuProduct::create($values + ['restaurant_id' => $restaurant]);
                 DB::table('branch_products')->insert($counter->scope() + ['product_id' => $product->id, 'available' => true]);
             }
-            if ($counter->staff->role === 'owner' && isset($input['taxes'])) {
+            if ($counter->staff->role === 'owner' && $charges !== []) {
+                $assigned = [];
+                foreach ($charges as $kind => $charge) {
+                    if ($charge['bp'] > 0 && $charge['mode'] !== 'none') {
+                        $assigned[Tax::rateFor($restaurant, $kind, $charge['bp'])] = $charge['mode'] === 'incl';
+                    }
+                }
+                Tax::assign($restaurant, $product->id, $assigned);
+            } elseif ($counter->staff->role === 'owner' && isset($input['taxes'])) {
                 Tax::assign($restaurant, $product->id, collect($input['taxes'])->filter()->map(fn ($mode) => $mode === 'incl')->mapWithKeys(fn ($incl, $rate) => [(int) $rate => $incl])->all());
             }
         });
 
-        return to_route('staff.pos.manage', $branch);
+        return to_route('staff.pos.items', $branch)->with('status', 'Food item saved.');
     }
 
     /**
@@ -136,7 +171,7 @@ class PosManagementController
             return null;
         });
 
-        return $error ? to_route('staff.pos.manage', $branch)->withErrors(['product' => $error]) : to_route('staff.pos.manage', $branch)->with('status', 'Menu item deleted.');
+        return $error ? to_route('staff.pos.items', $branch)->withErrors(['product' => $error]) : to_route('staff.pos.items', $branch)->with('status', 'Menu item deleted.');
     }
 
     public function taxRate(Request $request, string $branch): RedirectResponse
@@ -178,7 +213,7 @@ class PosManagementController
             ]);
         });
 
-        return to_route('staff.pos.manage', $branch);
+        return to_route('staff.pos.items', $branch);
     }
 
     public function settings(Request $request, string $branch): RedirectResponse

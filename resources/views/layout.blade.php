@@ -21,7 +21,18 @@
                 <p class="side-heading">{{ $group['heading'] }}</p>
                 <ul class="side-links">
                     @foreach ($group['items'] as $item)
-                        <li><a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}</a></li>
+                        @if (! empty($item['children']))
+                            <li><details class="side-modules" @if ($item['active']) open @endif>
+                                <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                                <ul class="side-links side-sub">
+                                    @foreach ($item['children'] as $child)
+                                        <li><a href="{{ $child['url'] }}" @if ($child['active']) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $child['icon'] }}"/></svg>{{ $child['label'] }}</a></li>
+                                    @endforeach
+                                </ul>
+                            </details></li>
+                        @else
+                            <li><a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}</a></li>
+                        @endif
                     @endforeach
                 </ul>
             @endforeach

@@ -173,3 +173,9 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - On phones, for every role except waiter: the New sale and table-order counter pages return a "not available on a phone" page (403), placing or settling an order is refused by the server, and "New sale" is hidden from the menu. A narrow-screen CSS fallback hides the sale form for those roles on phone-sized windows.
 - A phone that requests the desktop site is allowed (owner decision). The check uses the browser's device headers and screen width, so it is a guard, not a security boundary.
 - Waiters are unchanged on phones. Cancel, void and refund are not blocked on phones.
+
+## Food items page and per-item taxes
+- Menu management in the sidebar opens a sub-menu: Food items (list, add, edit, delete), Categories and Tax rates. Printing and settings stays separate.
+- Adding or editing a food item takes the price and, for the owner, VAT %, SD % and Service / other % (default 0%), each "Added on top", "Already in the price" or "Not applicable". 0% or Not applicable charges nothing. Rates cannot exceed 50%.
+- A rate typed on an item reuses an active rate of the same kind and percentage, or creates one named like "VAT 5%". The tax calculation (service and SD first, then VAT on the total, before any discount) is unchanged. Typing any rate turns on automatic tax for the restaurant, as before (open: a restaurant with no rates still types charges by hand).
+- Managers may add and edit items but cannot set taxes (owner only), as before. Photos, add-ons and extra item options are not built (open product requirement).

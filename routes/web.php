@@ -83,6 +83,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('bills/{bill}/receipt-revoke', [ReceiptController::class, 'revoke'])->whereNumber('bill')->name('receipt.revoke');
             Route::get('bills/{bill}/receipt-qr.png', [ReceiptController::class, 'qr'])->whereNumber('bill')->name('receipt.qr');
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
+            Route::get('manage/items', [PosManagementController::class, 'items'])->name('items');
             Route::post('manage/categories', [PosManagementController::class, 'category'])->name('categories');
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
             Route::post('manage/products/{product}/delete', [PosManagementController::class, 'deleteProduct'])->whereNumber('product')->name('products.delete');

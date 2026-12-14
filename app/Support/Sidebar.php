@@ -112,7 +112,13 @@ final class Sidebar
             $setup = [];
             $manager = $pos ? self::counter(fn () => Counter::open($staff, (string) $branch->id)) : null;
             if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
-                $setup[] = self::item($request, 'Menu management', route('staff.pos.manage', $branch), 'menu', [], null, $request->routeIs('staff.pos.manage') && ! $request->fullUrlIs('*#*'));
+                $menu = self::item($request, 'Menu management', route('staff.pos.items', $branch), 'menu', [], null, $request->routeIs('staff.pos.items', 'staff.pos.manage'));
+                $menu['children'] = [
+                    self::item($request, 'Food items', route('staff.pos.items', $branch), 'orders', ['staff.pos.items']),
+                    self::item($request, 'Categories', route('staff.pos.manage', $branch).'#categories', 'menu', [], null, false),
+                    self::item($request, 'Tax rates', route('staff.pos.manage', $branch).'#taxes', 'rep', [], null, false),
+                ];
+                $setup[] = $menu;
                 $setup[] = self::item($request, 'Printing and settings', route('staff.pos.manage', $branch).'#settings', 'set', [], null, false);
             }
             if ($role === 'owner') {
