@@ -116,3 +116,4 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D37 confirmed.** `reservation_minutes` is already editable in POS settings (30 to 480). No code change.
 - **Refund while preparing answered.** Warn clearly and ask the manager to confirm; the kitchen ticket is marked cancelled. **Code change still to do**, together with the D42 return-or-waste choice.
 - **Consent wording answered.** Each restaurant writes its own consent text in settings. **Not built yet** (needs a settings field and showing it where customer details are saved). Marketing opt-in is not decided.
+- **D60 answered.** Tax is rounded per order (as built). A multi-order bill may differ by a few paisa from rounding once on the whole bill. No code change.
