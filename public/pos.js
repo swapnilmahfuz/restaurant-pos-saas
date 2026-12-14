@@ -47,6 +47,12 @@ function accepted(response) {
     result.href = url.href;
     result.hidden = false;
     closePay();
+    const big = document.querySelector('#token-big');
+    if (big && cart && cart.dataset.mode === 'pay_first' && response.token) {
+        big.querySelector('strong').textContent = response.token;
+        big.hidden = false;
+        big.scrollIntoView({block: 'center'});
+    }
     notice(cart ? 'Order confirmed by the server.' : 'Change confirmed by the server. Open the updated bill to continue.');
     if (cart) {
         lines.length = 0;
@@ -108,6 +114,8 @@ function submit(body) {
     }
     const key = crypto.randomUUID();
     result.hidden = true;
+    const shown = document.querySelector('#token-big');
+    if (shown) shown.hidden = true;
     pending = {key, body: {...body, key}, unknown: false};
     notice('Waiting for the server…');
     requestWork();

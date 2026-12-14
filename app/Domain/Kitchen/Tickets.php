@@ -83,6 +83,22 @@ final class Tickets
         return self::withDetails($counter, $orders);
     }
 
+    /**
+     * Today's orders with this token, in any state, so staff can tell a customer where their order is and hand it over.
+     * Waiters only see their own tables' orders.
+     */
+    public static function byToken(Counter $counter, string $token): Collection
+    {
+        $orders = $counter->rows('pos_orders')->where('business_date', $counter->businessDate())->whereRaw('LOWER(collection_token) = ?', [mb_strtolower(trim($token))])
+            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'status', 'preparation_status', 'delivered_at', 'created_at', 'ready_at')->orderBy('id')->limit(20)->get();
+        if ($counter->staff->role === 'waiter') {
+            $mine = $counter->rows('table_visits')->where('status', 'open')->where('waiter_id', $counter->staff->id)->pluck('table_id');
+            $orders = $orders->filter(fn ($order) => $mine->contains($order->table_id))->values();
+        }
+
+        return self::withDetails($counter, $orders);
+    }
+
     /** Mark one item (line) or, without a line, every remaining item of the order as served. */
     public static function serve(Counter $counter, int $id, ?int $line): void
     {

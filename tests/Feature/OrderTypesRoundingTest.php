@@ -81,6 +81,38 @@ class OrderTypesRoundingTest extends TestCase
         $this->get('/staff/branches/'.$branch->id.'/kitchen')->assertOk()->assertSee('Order note:')->assertSee('No ice, allergy to nuts');
     }
 
+    public function test_pay_first_token_is_shown_to_the_customer_and_tracks_the_order_to_handover(): void
+    {
+        [, $branch] = $this->fixture(receipts: true);
+        $product = $this->product($branch, 'Latte', '100.00');
+        $root = $this->root($branch);
+
+        // the owner's settings: a Pay first tick
+        $this->get($root.'/manage')->assertOk()->assertSee('name="mode" value="pay_first" checked', false);
+        $this->get($root)->assertOk()->assertSee('name="collection_token"', false)->assertSee('Next: 1');
+
+        $first = $this->postJson($root.'/requests', $this->order($product, '100.00'))->assertOk()->assertJsonPath('token', '1');
+        $this->postJson($root.'/requests', $this->order($product, '100.00') + ['collection_token' => 'B-12'])->assertOk()->assertJsonPath('token', 'B-12');
+        $this->get($root)->assertOk()->assertSee('Next: 3');
+        $this->get($first->json('bill_url'))->assertOk();
+        $this->get($root.'/bills/'.DB::table('pos_bills')->orderBy('id')->value('id').'/receipt')->assertOk()->assertSee('receipt-token', false)->assertSee('TOKEN');
+
+        // finding the order by the token the customer shows, and handing it over
+        $this->get($root.'/ready?token=b-12')->assertOk()->assertSee('Queued')->assertSee('not ready yet');
+        $order = (int) DB::table('pos_orders')->where('collection_token', 'B-12')->value('id');
+        DB::table('pos_orders')->where('id', $order)->update(['preparation_status' => 'ready']);
+        $this->get($root.'/ready?token=B-12')->assertOk()->assertSee('waiting to be handed over')->assertSee('Hand over the whole order');
+        $this->get($root.'/ready')->assertOk()->assertSee('Token B-12');
+        $this->post($root.'/orders/'.$order.'/serve')->assertRedirect();
+        $this->get($root.'/ready?token=B-12')->assertOk()->assertSee('Handed over');
+        $this->get($root.'/ready?token=nope')->assertOk()->assertSee('No order with this token today.');
+
+        // Pay Later: unticked, no token field in the order window
+        $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'methods' => ['cash']])->assertRedirect();
+        $this->get($root.'/manage')->assertOk()->assertDontSee('name="mode" value="pay_first" checked', false);
+        $this->get($root)->assertOk()->assertDontSee('name="collection_token"', false);
+    }
+
     public function test_percent_discount_is_worked_out_by_the_server(): void
     {
         [, $branch] = $this->fixture();

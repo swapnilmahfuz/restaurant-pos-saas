@@ -66,7 +66,6 @@
                                     </label>
                                 @endif
                             @endunless
-                            <label>Token <input name="collection_token" maxlength="40" placeholder="Auto" autocomplete="off" title="Leave blank to use the order number as the token"></label>
                         </div>
                         <div class="op-head"><span>Food items</span><button type="button" id="cart-clear" class="link">Clear all</button></div>
                         <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
@@ -98,6 +97,12 @@
                         @endif
                         <div id="cart-breakdown" class="totals"></div>
                         <p class="pos-total">Total <output id="cart-total">0.00</output></p>
+                        @if ($payFirst)
+                            <div class="token-box">
+                                <label>Token number <input name="collection_token" maxlength="40" placeholder="Next: {{ $nextToken }}" autocomplete="off" aria-describedby="token-help"></label>
+                                <p id="token-help"><small>Give this number to the customer. Leave blank to use <strong>{{ $nextToken }}</strong>. The same number is on the receipt and the kitchen and ready screens, and is used to hand over the food.</small></p>
+                            </div>
+                        @endif
                         <details class="order-notes">
                             <summary>Notes</summary>
                             <textarea name="order_note" maxlength="250" rows="2" placeholder="A note for the whole order, shown to the kitchen" aria-label="Order note"></textarea>

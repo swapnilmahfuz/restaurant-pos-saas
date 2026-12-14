@@ -83,8 +83,10 @@ class CounterController
             ->selectRaw('v.table_id, v.id as visit_id, a.amount_minor - a.applied_minor - a.refunded_minor - a.forfeited_minor as held')->get()->filter(fn ($row) => (int) $row->held > 0);
         $contextTable = $table?->id ?? ($visit?->table_visit_id ? $counter->rows('table_visits')->where('id', $visit->table_visit_id)->value('table_id') : null);
 
+        $nextToken = 1 + (int) $counter->rows('pos_order_counters')->where('business_date', $counter->businessDate())->value('last_number');
+
         return view('pos.counter', [
-            'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
+            'nextToken' => $nextToken, 'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
             'tables' => $tables, 'busyTables' => $busy, 'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
             'capture' => Customers::canCapture($counter), 'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
         ]);
@@ -123,7 +125,9 @@ class CounterController
         $counter = Counter::open($request->user('staff'), $branch, $request->user('staff')->role === 'waiter');
         abort_unless($counter->can('orders.deliver'), 403);
 
-        return view('pos.ready', ['counter' => $counter, 'tickets' => Tickets::toServe($counter)]);
+        $token = trim((string) $request->query('token', ''));
+
+        return view('pos.ready', ['counter' => $counter, 'tickets' => Tickets::toServe($counter), 'token' => $token, 'found' => $token !== '' ? Tickets::byToken($counter, mb_substr($token, 0, 40)) : null]);
     }
 
     public function serve(Request $request, string $branch, string $order): RedirectResponse
@@ -185,7 +189,7 @@ class CounterController
         $counter = $this->counter($request, $branch);
         $record = $counter->rows('pos_requests')->where('request_key', strtolower($key))->where('staff_id', $counter->staff->id)->firstOrFail();
 
-        return $this->result($branch, $record->bill_id);
+        return $this->result($branch, $record->bill_id, $counter);
     }
 
     public function submit(Request $request, string $branch, Billing $billing): JsonResponse
@@ -261,7 +265,7 @@ class CounterController
             }
         }
 
-        return $this->result($branch, $billing->execute($counter, $validated));
+        return $this->result($branch, $billing->execute($counter, $validated), $counter);
     }
 
     /** Live price check for the cart: the server works out discount, taxes and total so the counter never guesses. */
@@ -281,8 +285,11 @@ class CounterController
         return response()->json($amounts + $included + ['rounding_minor' => $rounding, 'total_minor' => $total, 'automatic' => Tax::configured($counter->staff->restaurant_id)]);
     }
 
-    private function result(string $branch, int $bill): JsonResponse
+    private function result(string $branch, int $bill, Counter $counter): JsonResponse
     {
-        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill])]);
+        // the token of the latest order on the bill: the number the customer is given
+        $token = $counter->rows('pos_orders')->where('bill_id', $bill)->orderByDesc('id')->value('collection_token');
+
+        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill]), 'token' => $token]);
     }
 }

@@ -100,7 +100,7 @@ final class Receipt
         $width = $data['width'];
         $rows = 27 + count($data['payments']) * 2 + ($data['logo'] ? 5 : 0);
         foreach ($data['orders'] as $order) {
-            $rows += 3 + count($data['lines']->get($order->id, []));
+            $rows += 6 + count($data['lines']->get($order->id, []));
         }
         $pdf = new FPDF('P', 'mm', [$width, max(80, $rows * 5 + 20)]);
         $pdf->SetMargins(3, 3, 3);
@@ -135,6 +135,9 @@ final class Receipt
         $centre(Billing::ORDER_TYPES[$data['order_type']].($data['delivery_channel'] ? ' - '.Billing::DELIVERY_CHANNELS[$data['delivery_channel']] : ''), 8);
         $centre('Bill #'.$data['bill']->id.($data['table'] ? ' - Table '.$data['table'] : '').' - '.$data['bill']->created_at, 8);
         foreach ($data['orders'] as $order) {
+            if ($data['bill']->mode === 'pay_first' && $order->collection_token) {
+                $centre('TOKEN '.$order->collection_token, 16, 'B');
+            }
             $centre('Order #'.$order->day_number.($order->collection_token && (string) $order->collection_token !== (string) $order->day_number ? ' - Token '.$order->collection_token : ''), 8, 'B');
             foreach ($data['lines']->get($order->id, []) as $line) {
                 $pair($line->quantity.' x '.$line->product_name, Money::display($line->quantity * $line->unit_price_minor));
