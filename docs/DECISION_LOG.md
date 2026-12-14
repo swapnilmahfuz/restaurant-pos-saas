@@ -1,0 +1,153 @@
+# Decision log
+
+Owner decisions and deferred issues. Add a numbered row for every business decision. Unclear rules are asked, never invented.
+
+| # | Date | Decision | Notes |
+| --- | --- | --- | --- |
+| D1 | 2026-12-13 | Target hosting is Hostnin Web Hosting Starter: own panel (not cPanel), LiteSpeed, PHP 8.3, MariaDB 10.11, no SSH/Composer/Node/Redis/workers, one cron per minute, outgoing HTTPS allowed. | Source: Owner, from Hostnin support. Hosting is not yet purchased or configured. |
+| D2 | 2026-12-13 | Code reaches the host as a release zip (vendor included) plus a web installer (`install.php`) with an install key. Updates: upload zip, enter key, Update. Same approach as Khulna Turf. | Reference: `swapnilmahfuz/khulna-turf-demo`, `production/`. Built 2026-12-13 with backup, maintenance mode, rollback, stale-file removal and key lockout. See DEPLOYMENT_GUIDE.md. |
+| D3 | 2026-12-13 | PHP floor lowered to ^8.3 (Symfony 7.4 LTS). | Done in this branch. See `DEPLOYMENT_GUIDE.md`. |
+| D4 | 2026-12-13 | The client never edits server files. Configurable items (mail, SMS, payment keys) go in a Settings page, secrets encrypted and never shown again. `.env` is written once by the installer. | |
+| D5 | 2026-12-13 | Café Rimjhim is a separate, finished product (plain PHP, SQLite). It is a feature reference only. This SaaS is built first; Rimjhim-style ERP features are added to it afterwards. | Do not copy its stack or its offline POS. This SaaS stays Laravel and online-only. |
+| D6 | 2026-12-13 | Rimjhim features to bring into the SaaS ERP (phases 7 and 8): Chef and Supply Chain Manager roles; chefs request, Supply Chain adds suppliers and ingredients; chef-finalized recipes; calculated stock from sales times recipe at day close, optional chef count and variance; 30-day forecast with Khulna weather; system and chef daily orders, Supply Chain finalizes and prints vendor reports; stock rises only on "Inhoused"; daily cron plus "Run now". | Details are reference only until each phase is authorized. |
+| D7 | 2026-12-13 | Build per-action permissions (owner switches actions on or off per role) before Phase 2. | Audit finding A1. |
+| D8 | 2026-12-13 | Cashiers may give any discount; every discount is recorded in the audit trail. | Audit finding A2. Becomes a permission switch (D7). Charges (VAT, SD, service) still wait for the tax decision. |
+| D9 | 2026-12-13 | Short order number: a daily counter per branch, restarting at 1 each business day. The long unique code stays as the internal ID. | Audit finding A3. Business-day cut-off time is still to be confirmed. |
+| D10 | 2026-12-13 | A full refund marks the bill's orders as refunded. | Audit finding A5. |
+| D11 | 2026-12-13 | Restaurant owner can reset any staff password; staff can change their own. Staff password minimum is 6 characters (Owner's choice). Central admin passwords keep their existing minimum. | Audit finding A9. Risk noted: 6 characters is weak. Login throttling stays; consider a longer minimum or a common-password check later. |
+| D12 | 2026-12-13 | Technical fixes approved by default (no policy involved): database CHECK constraints on status columns, branch-price bug check, hardening the flaky race test. | Findings A4, A7, A11. |
+| D13 | 2026-12-13 | The business-day cut-off time is set by the owner for each branch (not fixed at midnight). Order-number counters and day-based reports use it. | Time zone Asia/Dhaka. Default when unset: midnight. Applies to D9. |
+| D14 | 2026-12-15 | Guest QR submissions are requests only. Staff must confirm they checked at the table before accepting. Pay First requests are accepted only by taking payment at the counter. | Per handover rules; decided by Claude within them. Owner may change. |
+| D15 | 2026-12-15 | Waiters have no settlement authority by default; the owner can grant `pos.settle` (and other actions) to waiters. A waiter orders only for tables assigned to them. | Per handover E4. |
+| D16 | 2026-12-15 | QR codes are random tokens (no ids in the URL). Regenerating replaces the old code at once; revoking switches the table's QR off. Guest ordering is off until the owner turns it on for the branch. | Decided by Claude (security default). |
+| D17 | 2026-12-15 | Table types and default seats: single 1, 2-seater 2, 4-seater 4, family 6; seats editable. A table can have one open visit; a visit gets one bill. Billing mode cannot change while a table is open. | Decided by Claude; owner to confirm the type list. |
+| D18 | 2026-12-15 | Guests see an estimated total only; the final amount (discounts, charges) is set by staff. Guest requests have no payment, customer name or phone. | Customer capture stays for a later phase. |
+| D19 | 2026-12-16 | A kitchen ticket is an accepted order. A refunded, voided or cancelled order leaves the kitchen board at once, even if already being prepared. | Closes the open item from the hardening pass. Owner may want a "prepared but refunded" warning later. |
+| D20 | 2026-12-16 | Preparation (queued, preparing, ready), serving and payment are three independent states. Serving is allowed only after the kitchen marks ready. | Handover rule. |
+| D21 | 2026-12-16 | Kitchen access is by module role (owner, manager, chef) with no per-action switches. The `orders.deliver` permission is switchable (default: manager, cashier, waiter on own tables). | Decided by Claude. |
+| D22 | 2026-12-16 | Receipts are per branch: printed, digital or hybrid, 58 or 80 mm. Digital receipts are a staff-created, revocable secure link with QR and PDF. An unpaid bill prints a payment slip marked NOT A RECEIPT. | Handover rule; SMS and WhatsApp wait for a later integration. |
+| D23 | 2026-12-16 | Station routing and hardware printer drivers are not built. Printing uses the browser print dialog. | Hosting has no workers; hardware is chosen separately. |
+| D24 | 2026-12-17 | The week starts on Saturday for "This week" and "Last week" and for weekly grouping. | Default chosen by Claude. Owner to confirm (one constant, `Period::WEEK_START`). |
+| D25 | 2026-12-17 | Profit and loss uses net sales (gross paid sales minus refunds, a refund counted on the day it is recorded) minus all recorded expenses in full, paid or unpaid. | From the finalized scope; refund timing decided by Claude. |
+| D26 | 2026-12-17 | Expected cash at closing = opening float + cash payments - cash refunds of the business day. Cash expenses are not subtracted. | Decided by Claude; owner to confirm whether cash expenses paid from the drawer should reduce it. |
+| D27 | 2026-12-17 | Top-item amounts are quantity times price before discounts and charges. Discounts are shown separately as one card. | Discount allocation per item is an owner policy not yet given. |
+| D28 | 2026-12-17 | Only the owner edits or voids expenses (reason required, before/after kept, never deleted) and reopens a closed cash day. A duplicate expense is refused. | Per the finalized scope: audited owner edits. |
+| D29 | 2026-12-17 | Sandbox and trial sales never appear in production reports, and the reverse. A single-branch owner or manager lands on the sales dashboard after sign-in. | Handover rule on demo/trial separation. |
+| D30 | 2026-12-17 | Excel reports use OpenSpout (needs PHP zip, xmlwriter and libxml extensions, already required by the installer). Reservation and payroll workbooks wait for their phases. | |
+| D31 | 2026-12-18 | Customer name and phone are optional everywhere (counter, bill, table, guest QR) and never needed to order or pay. | Finalized scope. |
+| D32 | 2026-12-18 | Marketing consent is a separate tick box, off by default, changed only on purpose (never silently withdrawn by a till entry), and every change is logged. Receipt links do not depend on it. | Finalized scope. |
+| D33 | 2026-12-18 | One customer per phone per restaurant. Owners see all customers; other staff see customers who visited their own branches and only those visits. | Decided by Claude (privacy). Owner may widen. |
+| D34 | 2026-12-18 | The customer export is owner-only by default (it contains phones) and audited. Anonymising a customer is owner-only and permanent; sales stay. | Decided by Claude. |
+| D35 | 2026-12-18 | Guest name, phone and consent live on the request only while it waits; they are erased on reject or table deactivation and moved to the customer on accept. | Decided by Claude. |
+| D36 | 2026-12-18 | Open for owner: how long to keep customer data, and the consent wording (English and Bangla) shown to guests and staff. Messaging customers (SMS, WhatsApp) waits for an approved provider. | Not decided. |
+| D37 | 2026-12-19 | A reservation holds its table for a branch setting (default 90 minutes, 30 to 480). Overlap, capacity, inactive table and past time are refused. Open for owner: is 90 minutes right, and should the table be held earlier or released after a late arrival? | Claude |
+| D38 | 2026-12-19 | An advance is guest money, not a sale. Sales are recognised once at settlement at the full bill total; the advance is applied against it and only the rest is a payment. | Claude |
+| D39 | 2026-12-19 | Advance cash counts in the day's expected cash when received and when refunded in cash. Applying it to a bill moves no cash. | Claude |
+| D40 | 2026-12-19 | OPEN for owner: advance refund and keep policy (no automatic refund or forfeit; staff decide with a reason), and refunds of bills that used an advance (blocked for now). Also open: whether a no-show should keep the advance by default. | Owner |
+| D41 | 2026-12-20 | OPEN for owner: the inventory posting trigger. Built as a per-branch owner setting (none, kitchen starts, kitchen ready, bill paid) and left at none until chosen. | Owner |
+| D42 | 2026-12-20 | Cancelled orders, voided bills and refunds before the kitchen starts reverse consumed stock; a refund after preparation started does not. OPEN for owner to confirm. | Owner |
+| D43 | 2026-12-20 | Quantities are exact integers in thousandths of g, ml or pc. Recipe waste allowance is extra quantity on top of the listed amounts (listed x (100% + waste)). Costs use the standard ingredient cost; receipts keep their own price as history. Open for owner: weighted-average or last-price costing instead. | Claude |
+| D44 | 2026-12-20 | Chef and procurement permissions are fixed defaults; only manager, cashier and waiter are owner-configurable for now. Open: does the owner want to configure them? | Owner |
+| D45 | 2026-12-21 | Forecast baseline is average recorded use over up to 28 days with a weekday pattern after 14 days; promotions, seasons and weather are typed-in notes. OPEN for owner: is this simple method acceptable, and which extra inputs matter. | Owner |
+| D46 | 2026-12-21 | Purchases are counted as an expense when goods are received (accrual), and payments change only the paid amount. OPEN for owner: confirm accrual (vs counting at payment). | Owner |
+| D47 | 2026-12-21 | A transfer difference (sent minus counted) is only recorded, not booked as loss. OPEN for owner: who bears it and how it is written off. | Owner |
+| D48 | 2026-12-21 | Reorder statuses: Stockout risk = stock below the demand during the lead time; Order now = stock plus ordered below lead-time demand plus buffer; Reorder soon = same with 3 more days. OPEN for owner to adjust the cut-offs. | Owner |
+
+## Open questions (carried from the Rimjhim reference, still to ask for the SaaS)
+
+- Is a menu item made in one specific kitchen, or can several kitchens make it?
+- Are there batch prep items (sauce, gravy, dough) that need sub-recipes?
+- Unit conversion (stock in kg, recipe in grams).
+- Link sales to recipes by menu item ID, not by name (the SaaS already stores product IDs).
+- Plus the unresolved items listed in the handover (tax, rounding, split tender, refunds, inventory trigger, payroll rules, demo retention, pricing, providers).
+
+## Phase 9 decisions (open for the owner)
+
+- **D49. Payroll policy.** Left empty until the owner sets it: days in a month for one day's pay (20 to 31), whether absent days and unpaid leave reduce pay, and whether the joining or leaving month is prorated by calendar days. No payroll preview works until these are set.
+- **D50. Advances.** Expensed once when given; payroll expenses only the net payable. No advance limit is enforced. Recovery is an even split over the chosen months, capped by the pay available.
+- **D51. Who sees and does what.** HR sees all employees; a manager only employees of their own branches. HR can pay payroll by default; only the owner approves and corrects.
+- **D52. Attendance.** Manual only. Unmarked days count as present and are flagged. No device integration.
+- **D53. Payslip and statutory items.** No tax, provident fund, overtime or bonus rules are built; only signed owner corrections.
+
+## Build 1 notes (menu taxes, split payment, partial refunds)
+
+- **D60.** Tax rounding is per order, not per bill. A Pay Later bill with several orders can differ by a few paisa from rounding once on the whole bill. Owner to confirm this is acceptable or ask for bill-level rounding.
+- **D61.** Typed VAT, SD and service charge remain only for restaurants that have no tax rate yet. Existing historical orders keep their amounts; their lines were given proportional shares so they can be partly refunded.
+- **D62.** A bill-level discount comes back with a refunded dish in proportion to the dish's price (largest-remainder so parts add up). Tax is not reduced by the discount, as decided.
+- **D63.** Refunds of bills that used a reservation advance are still blocked (D40).
+- **D64.** A partial refund does not touch stock or the kitchen ticket. Return-or-waste (D42) and the refund-while-cooking warning are still to build.
+
+## Phase 10 decisions (open for the owner)
+
+- **D54. Providers.** No payment gateway, SMS provider, attendance device, accounting package or weather source is chosen. The registry accepts any provider name as text.
+- **D55. Paid connections.** Owner approval of the monthly cost is required before switching on; no spending cap or billing report is built.
+- **D56. Secrets.** Signing secrets are stored encrypted with the application key and shown once. Provider API keys have no home yet (the Settings page, D4); they must never be put in Git.
+- **D57. Inbound events.** Signature window is 5 minutes, body limit 16 KB, replays refused by event id. What each event type should do (for example mark attendance or confirm a payment) is undecided.
+- **D58. Consolidation.** The all-branches view is sales less refunds and expenses only. Whether to add tax, transfers between branches or a statutory ledger is undecided.
+- **D59. Backups.** How often to test a restore, who does it and how long backups are kept are undecided (see `docs/RESTORE_TEST_CHECKLIST.md`).
+
+## Owner answers (after Phase 10)
+
+- **D41 answered.** The owner chose to reduce ingredient stock when the dish is ready (`ready`). Existing branches keep their own setting (default `none`); the owner can set `ready` per branch in POS settings. Making `ready` the default for new branches is a follow-up code change, not yet done.
+- **D40 answered.** Reservation advance on cancel: the owner decides each time (refund or keep). No automatic rule.
+- **D49 answered.** The owner chooses the payroll policy (day divisor, absence and unpaid-leave deduction, proration) in the payroll policy form; nothing is fixed in code. This is already how Phase 9 works.
+- **D46 answered.** Purchases count as an expense when the supplier is paid, not when goods arrive. **Code change still to do:** today a purchase receipt creates its expense at receipt (accrual). It must change so each supplier payment records the expense, and the unpaid balance is shown as a payable only.
+- **D24 answered.** The week starts on Saturday (already how rosters work).
+- **D26 answered.** Cash expenses paid from the drawer reduce expected cash at closing. **Code change still to do** in `Closing::cash` (today they are not subtracted). Open detail: an expense needs a "paid in cash from the till" marker on its payments.
+- **Tax answered (new requirement).** VAT, service charge and SD (supplementary duty) are set by the owner in menu management, each can be inclusive or exclusive of the price, and each can be chosen per menu item. **Not built yet.** Still open: rates per item vs per category, calculation order (does VAT apply on top of service charge or SD), rounding, how discounts reduce the taxable amount, how receipts and reports show each tax, and how refunds reverse tax.
+- **D42 answered.** After cooking has started, the manager chooses "return stock" or "wasted" each time an order is cancelled or refunded. **Code change still to do** (today: no return after preparation starts).
+- **D43 answered (cost part).** Ingredient cost stays a standard cost typed by the owner. No code change.
+- **D47 answered.** Transfer quantity difference: the receiving branch counts what arrived and the difference is written off as a transfer loss. **Code change to check** against the current transfer receive flow.
+- **D36 answered (retention).** Customers with no visit for 2 years are anonymised. **Not built yet** (needs a scheduled job or manual run; hosting allows one cron per minute). Consent wording is still open.
+- **Split tender answered.** A bill can be paid with any mix of methods until fully paid. **Not built yet** (today one method per bill). Open detail: how change is given on the cash part, and how a refund is split across methods.
+- **Partial refunds answered.** A manager can refund part of a bill. **Not built yet** (today refunds are whole-bill). Open detail: by dish or free amount, and how tax and stock follow a partial refund.
+- **Trial retention answered.** After a trial ends its data is kept 10 days by default; Super Admin can change that per trial. **Not built yet** (needs a setting plus a cleanup run).
+- **Cashier kitchen access answered.** Cashiers get full access to the kitchen ticket screen (view and mark). **Code change still to do** (kitchen area currently owner, manager, chef).
+- **Tax order answered.** VAT is charged on price + service charge + SD (service charge and SD first, then VAT on the total).
+- **Tax rounding answered.** Each tax is calculated on the whole bill and rounded once (to the paisa, half up). Rounding the payable total to whole taka was not chosen.
+- **Split-payment change answered.** Change is given only from the cash part. Cash received is entered, change is returned, and only the kept amount counts as cash paid. Non-cash parts must be exact.
+- **Partial refund method answered.** The manager picks dishes and quantities; tax and stock follow automatically. No free-amount refunds.
+- **Tax rate setup answered.** The owner creates named tax rates once (for example "VAT 15%", "Service charge 10%", "SD") in menu management. Each menu item picks which rates apply and whether each is inclusive or exclusive. Still open: discount allocation across items.
+- **Discount and tax answered.** Tax is worked out on the full price before any discount; the discount only reduces what the customer pays. Open detail for the build: for a partial refund, how much of a bill-level discount comes back with each refunded dish (suggested: in proportion to the dish's share of the bill, to be confirmed when building).
+- **D45 answered.** The forecast compares the same weekdays in past weeks, so busy days are planned for. **Code change still to do** (today: 14-day average). Open detail: how many past weeks to use.
+- **D44 answered.** Chef, procurement and HR permissions stay fixed. No code change.
+- **D48 answered.** Reorder status stays based on supplier lead time (current behaviour). No code change.
+- **D37 answered.** Each branch sets its own table hold time (default 90 minutes). The `branches.reservation_minutes` column exists; confirm it is editable in settings.
+- **D37 confirmed.** `reservation_minutes` is already editable in POS settings (30 to 480). No code change.
+- **Refund while preparing answered.** Warn clearly and ask the manager to confirm; the kitchen ticket is marked cancelled. **Code change still to do**, together with the D42 return-or-waste choice.
+- **Consent wording answered.** Each restaurant writes its own consent text in settings. **Not built yet** (needs a settings field and showing it where customer details are saved). Marketing opt-in is not decided.
+- **D60 answered.** Tax is rounded per order (as built). A multi-order bill may differ by a few paisa from rounding once on the whole bill. No code change.
+- **D62 answered.** For a refund of dishes, the system suggests the amount (price less discount share plus tax). The manager can type a lower amount, never a higher one (the limit is what the customer paid for those dishes). **Code change still to do:** an optional typed amount per refund, capped at the suggested amount, with the reason kept in the audit.
+- **D45 detail answered.** The weekday forecast looks at the last 8 weeks of the same weekday.
+- **Marketing consent answered.** One consent only, covering saving details and contact. Note: the customer module already has a separate marketing flag (`marketing_consent`); it needs review against this answer before any messaging feature is built.
+- **D59 answered (frequency).** Test a backup restore before every big update, using `docs/RESTORE_TEST_CHECKLIST.md`. Who does it and how long backups are kept are still open.
+- **D59 answered (retention).** Backup retention follows whatever the hosting plan keeps. Revisit once hosting is confirmed.
+- **D55 answered.** Super Admin sets a monthly limit on paid connections per restaurant. A paid connection cannot be switched on if it would pass the limit. **Not built yet** (needs a field on the central restaurant page, a check in `Registry::toggle`, and a test).
+- **D4 / D56 answered.** Service keys (SMS, email, payment gateway) are entered by Super Admin on a central settings page and stored encrypted; restaurant owners never see them. **Not built yet.**
+- **D54 answered.** Payment gateway: not decided yet (payments stay manual). SMS: a local Bangladesh provider, name to be given later. Attendance device: wanted later, brand and model to be given later. Nothing is built or called for any of them.
+- **D57 answered (devices).** A signed device check-in marks the employee present automatically; corrections stay audited and the month lock still applies. **Not built yet** (needs an employee-to-device-ID mapping and a handler for `attendance_device` events). For a payment gateway callback, what the event should do is still open until a gateway is chosen.
+
+## Built from owner answers (build 2)
+
+- D46, D26, D62 and D42 are built (see the status document). D42 note: for a partly refunded order the stock cannot be returned in parts; it is returned when the last dish of that order is refunded.
+- D47 and D45 are built (see the status document). Not decided: whether a transfer loss should also appear in profit and loss as a cost (today it is only shown on the transfer and in its audit event).
+
+## Built from owner answers (build 4: customers and trials)
+
+- **D65 (cashier kitchen access).** Cashiers get the full Kitchen module on branches where the POS and Kitchen grants are on: they see the board and move tickets (no prices shown). Waiters still have none.
+- **D36 built.** `php artisan ops:retention` (scheduled daily 03:10 through `schedule:run`, so the one cron line is enough) anonymises production customers with no settled visit for two years (never-visited customers count from the day they were saved). Name and phone are removed, consent is withdrawn with a `system` consent record, bills and totals stay. Trial and demo customers are not touched.
+- **Trial retention built.** A trial's data is deleted 10 days after its access ends by default. The Super Admin changes the days per trial when creating it or on its central page (0 to 365). The restaurant row stays with `purged_at` so the central audit keeps its references; all rows carrying that `restaurant_id` are deleted and the logins stop working.
+- **Consent wording built.** Each restaurant owner writes one consent sentence (customers page); it replaces the old fixed labels at the till, on the guest QR form and on the customer page. Still one tick only, off by default, never assumed. Until the owner writes one the default is "I agree to receive offers and news."
+
+## Built from owner answers (build 5: connections, keys, attendance devices)
+
+- **D55 built.** The Super Admin sets a monthly limit per restaurant on its central page. Enabling a paid connection is refused when it would push the total monthly cost of enabled paid connections above that limit. **Owner confirmed:** if the Super Admin sets no limit, no paid connection can be enabled. Lowering the limit does not switch off connections already enabled; it only blocks new ones (owner confirmed).
+- **D4/D56 built.** Central page `/central/settings` lets the Super Admin save, replace or remove one key per service slot (messaging, payment gateway, weather, accounting, attendance device). Keys are encrypted in `platform_secrets`, never shown again, never put in audit details. Nothing calls a provider yet.
+- **D57 built.** Employees can have an attendance-device number. A signed event on an enabled attendance-device connection with `{"device_user_id","at"}` marks attendance: first scan of a day = check-in, later scans = check-out. It never overwrites a day a person recorded, ignores unknown numbers, employees not assigned to the branch, times in the future or older than a day, and locked payroll months. The outcome is written on the integration event. A person can still correct a device row (reason required, and the row becomes manual). Device format is my assumption until the device is chosen.
+- **D41 default.** New branches now start with stock posted when the kitchen marks a dish ready; existing branches keep their setting.
+
+- **Transfer loss in P&L (owner answered yes).** The valued transfer loss is a cost in Profit and Loss, shown as its own "Transfer loss" column and card (and in the P&L export), subtracted from profit. **Owner confirmed:** it is charged to the receiving branch, on the day the transfer was counted in. The branch consolidated margin view does not include it yet.
+
+- **D59 answered (who).** Claude runs the restore test before every big update, on its own spare test database with the release zip. Claude does not touch the live hosting or the live database. Because Claude cannot reach the hosting, the owner (or whoever manages the hosting) still downloads a real backup from the control panel and hands it over for the test; the result is written in this log.
+
+- **Payment gateway callback answered (log only).** A verified gateway callback is only logged on the connection's event list. It never changes a bill, payment or stock. Staff check the payment and mark it by hand. This is what the system does today, so nothing was built. Revisit when the gateway is chosen.

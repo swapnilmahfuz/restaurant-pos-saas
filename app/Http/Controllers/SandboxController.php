@@ -68,15 +68,20 @@ class SandboxController
 
     public function expiration(Request $request, Restaurant $restaurant): RedirectResponse
     {
-        $input = $request->validate(['access_days' => ['present', 'nullable', 'integer', 'min:1', 'max:366']]);
+        $input = $request->validate(['access_days' => ['present', 'nullable', 'integer', 'min:1', 'max:366'], 'retention_days' => ['nullable', 'integer', 'min:0', 'max:365']]);
         DB::transaction(function () use ($request, $restaurant, $input) {
             $tenant = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
             $days = $input['access_days'];
             abort_if($tenant->retired_at || $tenant->tenant_type === 'demo' || $tenant->approval_status !== 'approved', 409);
             abort_if($tenant->tenant_type === 'trial' && $days === null, 422);
-            $tenant->forceFill(['access_expires_at' => $days === null ? null : now()->addDays((int) $days)])->save();
+            $tenant->forceFill(['access_expires_at' => $days === null ? null : now()->addDays((int) $days)]);
+            if ($tenant->tenant_type === 'trial' && $input['retention_days'] !== null) {
+                $tenant->trial_retention_days = (int) $input['retention_days'];
+            }
+            $tenant->save();
             CommercialAudit::record('access.expiry', $request->user('central'), $tenant, details: [
                 'expires_at' => $tenant->access_expires_at?->toIso8601String(),
+                'retention_days' => $tenant->tenant_type === 'trial' ? $tenant->trial_retention_days : null,
             ]);
         }, 3);
 
@@ -92,6 +97,7 @@ class SandboxController
             'owner_email' => ['required', 'email', 'max:254'],
             'password' => ['required', 'string', 'min:15', 'regex:/\A[^\x00]{1,72}\z/s', 'confirmed'],
             'access_days' => $type === 'trial' ? ['required', 'integer', 'min:1', 'max:90'] : ['exclude'],
+            'retention_days' => $type === 'trial' ? ['nullable', 'integer', 'min:0', 'max:365'] : ['exclude'],
             'modules' => $type === 'trial' ? ['sometimes', 'array', 'list'] : ['exclude'],
             'modules.*' => ['distinct', Rule::in(array_keys(ModuleCatalog::MODULES))],
         ]);
@@ -134,6 +140,7 @@ class SandboxController
                 'trial' => now()->addDays((int) $input['access_days']),
                 default => null,
             },
+            'trial_retention_days' => $type === 'trial' ? (int) ($input['retention_days'] ?? 10) : 10,
         ])->save();
         if ($actor) {
             CommercialAudit::record('restaurant.approved', $actor, $restaurant, details: ['source' => $type]);

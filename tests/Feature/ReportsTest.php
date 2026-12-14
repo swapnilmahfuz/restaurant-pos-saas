@@ -1,0 +1,332 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Pos\Permissions;
+use App\Domain\Reports\Closing;
+use App\Domain\Reports\Export;
+use App\Domain\Reports\Period;
+use App\Domain\Reports\Sales;
+use App\Models\Branch;
+use App\Models\Restaurant;
+use App\Models\Staff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+/** Phase 4: sales dashboard, expenses, profit and loss, cash closing and Excel exports. */
+class ReportsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_periods_use_dhaka_business_days_a_saturday_week_and_the_branch_cutoff(): void
+    {
+        Carbon::setTestNow('2026-12-16 21:30:00');   // Wed 17 Dec 03:30 in Dhaka
+        $this->assertSame(['2026-12-17', '2026-12-17'], array_slice(Period::resolve('today', null, null, '00:00'), 0, 2));
+        $this->assertSame(['2026-12-16', '2026-12-16'], array_slice(Period::resolve('today', null, null, '04:00'), 0, 2));   // before the 04:00 start
+        $this->assertSame(['2026-12-16', '2026-12-16'], array_slice(Period::resolve('yesterday', null, null, '00:00'), 0, 2));
+        $this->assertSame(['2026-12-12', '2026-12-17'], array_slice(Period::resolve('week', null, null, '00:00'), 0, 2));          // Saturday start
+        $this->assertSame(['2026-12-05', '2026-12-11'], array_slice(Period::resolve('last_week', null, null, '00:00'), 0, 2));
+        $this->assertSame(['2026-12-01', '2026-12-17'], array_slice(Period::resolve('month', null, null, '00:00'), 0, 2));
+        $this->assertSame('2026-12-16', Period::businessDate('2026-12-16 21:30:00', '04:00'));
+        $this->assertSame('2026-12-17', Period::businessDate('2026-12-16 21:30:00', '00:00'));
+        $this->expectException(ValidationException::class);
+        Period::resolve(null, '2026-12-10', '2026-12-01', '00:00');
+    }
+
+    public function test_dashboard_counts_paid_sales_once_and_leaves_out_voids_unpaid_and_other_restaurants(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');   // 14:30 in Dhaka
+        [$tenant, $branch, $owner] = $this->fixture();
+        [$other, $otherBranch, $otherOwner] = $this->fixture('Other');
+        $product = $this->product($branch, $owner);
+        $otherProduct = $this->product($otherBranch, $otherOwner);
+        $this->as($otherOwner)->postJson($this->pos($otherBranch).'/requests', $this->first($otherProduct))->assertOk();
+
+        $this->as($owner);
+        $this->postJson($this->pos($branch).'/requests', $this->first($product, ['discount' => '2.50', 'expected_total' => '10.00', 'paid_amount' => '10.00']))->assertOk();   // sold, 10.00
+        $this->postJson($this->pos($branch).'/requests', $this->first($product, ['quantity' => 2, 'expected_total' => '25.00', 'paid_amount' => '25.00']))->assertOk();       // sold, 25.00
+        $refunded = DB::table('pos_bills')->orderByDesc('id')->value('id');
+        $this->postJson($this->pos($branch).'/requests', ['action' => 'refund', 'key' => (string) Str::uuid(), 'bill_id' => $refunded, 'reason' => 'x', 'confirmed' => true, 'method' => 'cash'])->assertOk();
+        $this->settings($owner, $branch, ['mode' => 'pay_later']);
+        $this->postJson($this->pos($branch).'/requests', $this->later($product))->assertOk();                                      // unpaid
+        $voided = $this->postJson($this->pos($branch).'/requests', $this->later($product))->assertOk();
+        $unpaid = DB::table('pos_bills')->where('status', 'open')->orderBy('id')->pluck('id')->all();
+        $this->postJson($this->pos($branch).'/requests', ['action' => 'void', 'key' => (string) Str::uuid(), 'bill_id' => $unpaid[1], 'reason' => 'x'])->assertOk();
+
+        $page = $this->get($this->reports($branch))->assertOk();
+        $page->assertSee('Gross total sales')->assertSee('35.00')->assertSee('Net sales')->assertSee('10.00');   // gross 35.00, refunds 25.00, net 10.00
+        $summary = (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->summary('2026-12-17', '2026-12-17');
+        $this->assertSame(3500, $summary['gross']);
+        $this->assertSame(2500, $summary['refunds']);
+        $this->assertSame(1000, $summary['net']);
+        $this->assertSame(250, $summary['discount']);
+        $this->assertSame(2, $summary['orders']);
+        $this->assertSame(3, $summary['items']);
+        $this->assertSame(1750, $summary['average']);
+        $this->assertSame(3500, $summary['hours'][14]);
+        $this->assertSame([['name' => 'Flat white', 'quantity' => 3, 'amount' => 3750]], $summary['top']);
+        $page->assertSee('14:00–14:59');
+
+        // other days and ranges
+        $this->get($this->reports($branch).'?range=yesterday')->assertOk()->assertSee('No sales in this period');
+        $this->get($this->reports($branch).'?from=2026-12-01&to=2026-12-31')->assertOk()->assertSee('35.00');
+        $this->get($this->reports($branch).'?from=2026-12-20&to=2026-12-01')->assertSessionHasErrors('from');
+        $this->get($this->reports($branch).'?range=bogus')->assertSessionHasErrors('range');
+        $this->assertStringContainsString('no-store', $this->get($this->reports($branch))->headers->get('Cache-Control'));
+    }
+
+    public function test_sandbox_sales_never_mix_with_production_reports(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $product = $this->product($branch, $owner);
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->first($product))->assertOk();
+        DB::table('pos_bills')->update(['simulated' => true]);   // such a bill was made while the account was a trial
+        $this->get($this->reports($branch))->assertOk()->assertSee('No sales in this period');
+        DB::table('restaurants')->where('id', $tenant->id)->update(['tenant_type' => 'trial', 'access_expires_at' => now()->addDay()]);
+        $this->as($owner->refresh())->get($this->reports($branch))->assertOk()->assertSee('Sandbox')->assertSee('12.50');
+    }
+
+    public function test_expenses_are_recorded_once_edited_only_by_the_owner_and_shape_the_profit(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $manager = $this->staff($tenant, $branch, 'manager');
+        $product = $this->product($branch, $owner);
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->first($product, ['quantity' => 4, 'expected_total' => '50.00', 'paid_amount' => '50.00']))->assertOk();
+
+        $key = (string) Str::uuid();
+        $body = ['key' => $key, 'expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => 'Milk', 'amount' => '20.00', 'paid' => '5.00'];
+        $this->as($manager)->post($this->reports($branch).'/expenses', $body)->assertRedirect();
+        $this->post($this->reports($branch).'/expenses', $body)->assertRedirect();                                                         // same form again
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid()] + $body)->assertSessionHasErrors('description');  // duplicate
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'category' => 'Bogus', 'description' => 'x', 'amount' => '1'])->assertSessionHasErrors('category');
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'category' => 'Rent', 'description' => 'x', 'amount' => '1', 'paid' => '2'])->assertSessionHasErrors('paid');
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2027-01-01', 'category' => 'Rent', 'description' => 'x', 'amount' => '1'])->assertSessionHasErrors('expense_date');
+        $this->assertSame(1, DB::table('expenses')->count());
+        $expense = DB::table('expenses')->sole();
+
+        // the unpaid part still counts: profit = 50.00 - 20.00
+        $this->get($this->reports($branch).'/pnl?range=today')->assertOk()->assertSee('30.00');
+        $this->get($this->reports($branch).'/expenses?range=today')->assertSee('unpaid 15.00');
+
+        $change = ['expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => 'Milk and eggs', 'amount' => '25.00', 'paid' => '25.00', 'reason' => 'Added eggs'];
+        $this->post($this->reports($branch).'/expenses/'.$expense->id.'/update', $change)->assertForbidden();
+        $this->post($this->reports($branch).'/expenses/'.$expense->id.'/void', ['reason' => 'x'])->assertForbidden();
+        $this->as($owner)->post($this->reports($branch).'/expenses/'.$expense->id.'/update', array_diff_key($change, ['reason' => 1]))->assertSessionHasErrors('reason');
+        $this->post($this->reports($branch).'/expenses/'.$expense->id.'/update', $change)->assertRedirect();
+        $this->assertSame(2500, (int) DB::table('expenses')->value('amount_minor'));
+        $event = DB::table('expense_events')->where('event', 'edited')->sole();
+        $this->assertSame(2000, json_decode($event->before, true)['amount_minor']);
+        $this->assertSame(2500, json_decode($event->after, true)['amount_minor']);
+        $this->assertSame('Added eggs', $event->reason);
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'expense.edited']);
+
+        $this->post($this->reports($branch).'/expenses/'.$expense->id.'/void', ['reason' => 'Wrong branch'])->assertRedirect();
+        $this->get($this->reports($branch).'/pnl?range=today')->assertSee('50.00');
+        $this->post($this->reports($branch).'/expenses/'.$expense->id.'/update', $change)->assertStatus(409);
+        $this->assertSame(1, DB::table('expenses')->count());   // nothing is ever deleted
+        // a voided expense can be recorded again correctly
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => 'Milk', 'amount' => '20.00'])->assertRedirect();
+    }
+
+    public function test_cash_closing_saves_drafts_fixes_expected_cash_and_reopening_is_owner_only(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $manager = $this->staff($tenant, $branch, 'manager');
+        $product = $this->product($branch, $owner);
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->first($product, ['quantity' => 4, 'expected_total' => '50.00', 'paid_amount' => '50.00']))->assertOk();
+        $this->postJson($this->pos($branch).'/requests', $this->first($product, ['method' => 'bkash', 'reference' => 'TX1']))->assertStatus(422);   // bKash not enabled: nothing to count
+        $root = $this->reports($branch).'/cash';
+
+        $draft = ['date' => '2026-12-17', 'opening_float' => '10.00', 'denominations' => ['50' => 1, '10' => 1, '1' => 0], 'handover_to' => 'Evening', 'notes' => 'All good'];
+        $this->as($manager)->get($root)->assertOk()->assertSee('Not started');
+        $this->postJson($root, $draft)->assertOk()->assertJson(['saved' => true]);
+        $this->assertSame(6000, (int) DB::table('cash_closings')->value('counted_minor'));   // the server counts: 50 + 10
+        $this->postJson($root, $draft + ['checklist' => ['bills']])->assertOk();
+        $this->post($root.'/close', ['date' => '2026-12-17'])->assertSessionHasErrors('checklist');
+        $this->post($root, $draft + ['checklist' => array_keys(Closing::CHECKLIST)])->assertRedirect();
+        $this->post($root.'/close', ['date' => '2026-12-17'])->assertRedirect();
+        $closing = DB::table('cash_closings')->sole();
+        $this->assertSame('closed', $closing->status);
+        $this->assertSame(6000, (int) $closing->expected_minor);      // float 10.00 + cash 50.00
+        $this->assertSame(0, (int) $closing->variance_minor);
+
+        $this->post($root, $draft)->assertStatus(409);                  // closed days do not take edits
+        $this->post($root.'/reopen', ['date' => '2026-12-17', 'reason' => 'miscount'])->assertForbidden();
+        $this->as($owner)->post($root.'/reopen', ['date' => '2026-12-17', 'reason' => 'miscount'])->assertRedirect();
+        $this->assertSame('draft', DB::table('cash_closings')->value('status'));
+        $this->assertSame(1, (int) DB::table('cash_closings')->value('reopened_count'));
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'cash.reopened']);
+        $this->post($root, ['date' => '2099-01-01'] + $draft)->assertStatus(422);   // not the future
+        $this->assertSame(1, DB::table('cash_closings')->count());
+    }
+
+    public function test_excel_reports_are_permissioned_server_side_workbooks(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $manager = $this->staff($tenant, $branch, 'manager');
+        $product = $this->product($branch, $owner);
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->first($product))->assertOk();
+        $range = '?from=2026-12-01&to=2026-12-31';
+
+        foreach (array_keys(Export::TYPES) as $type) {
+            $response = $this->get($this->reports($branch).'/export/'.$type.'.xlsx'.$range)->assertOk();
+            $this->assertStringContainsString('spreadsheetml', $response->headers->get('Content-Type'));
+            $file = $response->baseResponse->getFile()->getPathname();
+            $zip = new \ZipArchive;
+            $this->assertTrue($zip->open($file));
+            $this->assertNotFalse($zip->getFromName('xl/worksheets/sheet1.xml'), $type);
+            $zip->close();
+        }
+        $this->get($this->reports($branch).'/export/nonsense.xlsx'.$range)->assertNotFound();
+        $this->get($this->reports($branch).'/export/orders.xlsx')->assertSessionHasErrors('from');
+        $this->assertSame(9, DB::table('pos_audit_events')->where('event', 'report.exported')->count());
+
+        // the owner can switch exports off for managers; only owners may span branches
+        $this->post($this->pos($branch).'/manage/permissions', ['allow' => ['manager' => array_values(array_diff(array_keys(Permissions::ACTIONS), ['reports.export']))]])->assertRedirect();
+        $this->as($manager)->get($this->reports($branch).'/export/orders.xlsx'.$range)->assertForbidden();
+        $this->get($this->reports($branch).'/export')->assertForbidden();
+        $this->post($this->pos($branch).'/manage/permissions', [])->assertForbidden();
+        $this->as($owner)->post($this->pos($branch).'/manage/permissions', ['allow' => ['manager' => array_keys(Permissions::ACTIONS)]])->assertRedirect();
+        $this->as($manager)->get($this->reports($branch).'/export/orders.xlsx'.$range.'&all=1')->assertForbidden();
+    }
+
+    public function test_consolidated_view_is_owner_only_and_covers_only_their_restaurant(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        [$other, $otherBranch, $otherOwner] = $this->fixture('Other');
+        $second = $tenant->branches()->create(['name' => 'Second']);
+        $this->grant($tenant, $second);
+        $owner->branches()->attach($second, ['restaurant_id' => $tenant->id]);
+        $product = $this->product($branch, $owner);
+        $this->as($otherOwner)->postJson($this->pos($otherBranch).'/requests', $this->first($this->product($otherBranch, $otherOwner)))->assertOk();
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->first($product))->assertOk();
+        $manager = $this->staff($tenant, $branch, 'manager');
+
+        $this->as($owner)->get($this->reports($branch).'?all=1')->assertOk()->assertSee('12.50')->assertDontSee('25.00');
+        $this->as($manager)->get($this->reports($branch).'?all=1')->assertForbidden();
+        $this->get($this->reports($branch))->assertOk()->assertDontSee('All my branches');
+    }
+
+    public function test_access_follows_role_module_and_the_single_branch_landing_page(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $cashier = $this->staff($tenant, $branch, 'cashier');
+        $chef = $this->staff($tenant, $branch, 'chef');
+
+        $this->as($cashier)->get($this->reports($branch))->assertForbidden();
+        $this->as($chef)->get($this->reports($branch))->assertForbidden();
+        $this->as($owner)->get('/staff')->assertRedirect($this->reports($branch));
+        $this->get('/staff?workspace=1')->assertOk();
+        $this->get($this->reports($branch).'/cash')->assertOk();
+
+        DB::table('branch_entitlements')->where('branch_id', $branch->id)->where('erp_module_id', $this->module('reports'))->update(['is_enabled' => false]);
+        $this->as($owner)->get($this->reports($branch))->assertForbidden();
+        $this->get('/staff')->assertOk();   // no landing redirect without the module
+        DB::table('branch_entitlements')->where('branch_id', $branch->id)->where('erp_module_id', $this->module('reports'))->update(['is_enabled' => true]);
+        DB::table('staff')->where('id', $owner->id)->update(['is_active' => false]);
+        $this->as($owner->refresh())->get($this->reports($branch))->assertStatus(403);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private function settings(Staff $owner, Branch $branch, array $extra): void
+    {
+        $current = DB::table('branches')->where('id', $branch->id)->first();
+        $this->as($owner)->post($this->pos($branch).'/manage/settings', $extra + ['mode' => $current->pos_billing_mode, 'cutoff' => $current->business_day_cutoff, 'methods' => ['cash']])->assertRedirect();
+    }
+
+    private function first(int $product, array $extra = []): array
+    {
+        $quantity = $extra['quantity'] ?? 1;
+        unset($extra['quantity']);
+
+        return $extra + [
+            'action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_first', 'expected_total' => '12.50', 'confirmed' => true, 'method' => 'cash', 'paid_amount' => '12.50',
+            'lines' => [['product_id' => $product, 'quantity' => $quantity, 'unit_price_minor' => 1250]],
+        ];
+    }
+
+    private function later(int $product): array
+    {
+        return ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_later', 'expected_total' => '12.50', 'lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 1250]]];
+    }
+
+    private function as(Staff $staff): static
+    {
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+
+        return $this->actingAs($staff, 'staff');
+    }
+
+    private function module(string $code): int
+    {
+        return DB::table('erp_modules')->where('code', $code)->value('id');
+    }
+
+    private function grant(Restaurant $tenant, Branch $branch): void
+    {
+        foreach (['pos', 'reports'] as $code) {
+            DB::table('branch_entitlements')->insert(['restaurant_id' => $tenant->id, 'branch_id' => $branch->id, 'erp_module_id' => $this->module($code), 'is_enabled' => true]);
+        }
+    }
+
+    private function fixture(string $name = 'Bistro'): array
+    {
+        $tenant = Restaurant::create(['name' => $name, 'email' => strtolower($name).'@example.test']);
+        $branch = $tenant->branches()->create(['name' => 'Main']);
+        foreach (['pos', 'reports'] as $code) {
+            DB::table('restaurant_entitlements')->insert(['restaurant_id' => $tenant->id, 'erp_module_id' => $this->module($code), 'is_enabled' => true]);
+        }
+        $this->grant($tenant, $branch);
+
+        return [$tenant, $branch, $this->staff($tenant, $branch, 'owner')];
+    }
+
+    private static ?string $hash = null;
+
+    private function staff(Restaurant $tenant, Branch $branch, string $role): Staff
+    {
+        $staff = $tenant->staff()->make(['name' => ucfirst($role), 'email' => $role.'@'.strtolower($tenant->name).'.test', 'password' => self::$hash ??= Hash::make('unused-secret')]);
+        $staff->forceFill(['role' => $role])->save();
+        $staff->branches()->attach($branch, ['restaurant_id' => $tenant->id]);
+
+        return $staff->refresh();
+    }
+
+    private function pos(Branch $branch): string
+    {
+        return '/staff/branches/'.$branch->id.'/pos';
+    }
+
+    private function reports(Branch $branch): string
+    {
+        return '/staff/branches/'.$branch->id.'/reports';
+    }
+
+    private function product(Branch $branch, Staff $owner): int
+    {
+        $this->as($owner);
+        $this->post($this->pos($branch).'/manage/categories', ['name' => 'Coffee', 'active' => true])->assertRedirect();
+        $category = DB::table('menu_categories')->where('restaurant_id', $branch->restaurant_id)->value('id');
+        $this->post($this->pos($branch).'/manage/products', ['category_id' => $category, 'name' => 'Flat white', 'price' => '12.50', 'active' => true])->assertRedirect();
+
+        return DB::table('menu_products')->where('restaurant_id', $branch->restaurant_id)->value('id');
+    }
+}

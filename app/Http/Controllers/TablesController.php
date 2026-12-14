@@ -1,0 +1,201 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Crm\Customers;
+use App\Domain\Pos\Counter;
+use App\Domain\Tables\Floor;
+use App\Domain\Tables\Qr;
+use App\Models\Staff;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class TablesController
+{
+    private function counter(Request $request, string $branch): Counter
+    {
+        return Counter::tables($request->user('staff'), $branch);
+    }
+
+    private function back(string $branch, string $message): RedirectResponse
+    {
+        return redirect()->route('staff.tables.index', $branch)->with('status', $message);
+    }
+
+    public function index(Request $request, string $branch): View
+    {
+        $counter = $this->counter($request, $branch);
+        $tables = $counter->rows('dining_tables')->orderBy('section')->orderBy('code')->get();
+        $visits = $counter->rows('table_visits')->where('status', 'open')->get()->keyBy('table_id');
+        $waiters = Staff::query()->where('restaurant_id', $counter->staff->restaurant_id)->where('role', 'waiter')->where('is_active', true)
+            ->whereHas('branches', fn ($query) => $query->whereKey($counter->branch->id))->orderBy('name')->get(['id', 'name']);
+        $bills = $counter->rows('pos_bills')->whereIn('table_visit_id', $visits->pluck('id'))->pluck('id', 'table_visit_id');
+
+        return view('tables.index', [
+            'counter' => $counter, 'tables' => $tables, 'visits' => $visits, 'bills' => $bills, 'waiters' => $waiters->keyBy('id'),
+            'capture' => Customers::canCapture($counter), 'types' => Floor::TYPES, 'pending' => Floor::pendingCount($counter),
+        ]);
+    }
+
+    public function save(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $input = $request->validate([
+            'id' => ['nullable', 'integer', 'min:1'],
+            'code' => ['required', 'string', 'max:20', 'regex:/\A[\pL\pN][\pL\pN \-_.#]*\z/u'],
+            'type' => ['required', Rule::in(array_keys(Floor::TYPES))],
+            'capacity' => ['required', 'integer', 'min:1', 'max:50'],
+            'section' => ['nullable', 'string', 'max:40'],
+        ]);
+        $input['code'] = trim($input['code']);
+        $counter->locked(fn (Counter $locked) => Floor::save($locked, $input['id'] ?? null, $input));
+
+        return $this->back($branch, 'Table saved.');
+    }
+
+    public function status(Request $request, string $branch, string $table): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $active = $request->validate(['active' => ['required', 'boolean']])['active'];
+        $counter->locked(fn (Counter $locked) => Floor::setActive($locked, (int) $table, (bool) $active));
+
+        return $this->back($branch, $active ? 'Table activated.' : 'Table deactivated.');
+    }
+
+    public function guestOrdering(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $enabled = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        $counter->locked(fn (Counter $locked) => Floor::setGuestOrdering($locked, (bool) $enabled));
+
+        return $this->back($branch, $enabled ? 'Guest QR ordering is on.' : 'Guest QR ordering is off.');
+    }
+
+    public function qr(Request $request, string $branch, string $table): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $action = $request->validate(['action' => ['required', Rule::in(['regenerate', 'revoke'])]])['action'];
+        $counter->locked(fn (Counter $locked) => $action === 'revoke' ? Floor::revokeQr($locked, (int) $table) : Floor::regenerateQr($locked, (int) $table));
+
+        return $this->back($branch, $action === 'revoke' ? 'QR code revoked. The printed code no longer works.' : 'New QR code created. Print it and discard the old one.');
+    }
+
+    public function png(Request $request, string $branch, string $table): Response
+    {
+        $counter = $this->counter($request, $branch);
+        abort_unless($counter->can('tables.manage'), 403);
+        $row = Floor::table($counter, $table);
+        abort_if($row->public_token === null || ! $row->is_active, 404);
+
+        return response(Qr::png(Floor::guestUrl($row->public_token)), 200, ['Content-Type' => 'image/png', 'Content-Disposition' => 'inline; filename="table-'.$row->id.'.png"']);
+    }
+
+    public function pdf(Request $request, string $branch, ?string $table = null): Response
+    {
+        $counter = $this->counter($request, $branch);
+        abort_unless($counter->can('tables.manage'), 403);
+        $rows = $counter->rows('dining_tables')->where('is_active', true)->when($table, fn ($query) => $query->where('id', $table))->orderBy('section')->orderBy('code')->get();
+        abort_if($table && $rows->isEmpty(), 404);
+        $counter->audit('tables.qr_printed', ['table_id' => $table, 'count' => $rows->count()]);
+
+        return response(Qr::pdf($counter->staff->restaurant->name, $counter->branch->name, $rows), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="table-qr.pdf"']);
+    }
+
+    // ---- visits and waiters
+
+    public function openVisit(Request $request, string $branch, string $table): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $guests = $request->validate(['guests' => ['nullable', 'integer', 'min:1', 'max:200']])['guests'] ?? null;
+        $counter->locked(fn (Counter $locked) => Floor::openVisit($locked, (int) $table, $guests));
+
+        return $this->back($branch, 'Table opened.');
+    }
+
+    public function closeVisit(Request $request, string $branch, string $visit): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $counter->locked(fn (Counter $locked) => Floor::closeVisit($locked, (int) $visit));
+
+        return $this->back($branch, 'Table closed.');
+    }
+
+    public function assign(Request $request, string $branch, string $visit): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $waiter = $request->validate(['waiter_id' => ['nullable', 'integer', 'min:1']])['waiter_id'] ?? null;
+        $counter->locked(fn (Counter $locked) => Floor::assignWaiter($locked, (int) $visit, $waiter));
+
+        return $this->back($branch, 'Waiter updated.');
+    }
+
+    public function customer(Request $request, string $branch, string $visit): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $input = $request->validate(['customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean']]);
+        $counter->locked(fn (Counter $locked) => Customers::attachToVisit($locked, (int) $visit, $input));
+
+        return $this->back($branch, 'Customer saved on this table.');
+    }
+
+    public function claim(Request $request, string $branch, string $visit): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $counter->locked(fn (Counter $locked) => Floor::claimVisit($locked, (int) $visit));
+
+        return $this->back($branch, 'You are now serving this table.');
+    }
+
+    // ---- guest requests
+
+    public function requests(Request $request, string $branch): View
+    {
+        $counter = $this->counter($request, $branch);
+        abort_unless($counter->can('tables.requests'), 403);
+        $list = $counter->rows('guest_requests')->orderByRaw("status = 'pending' desc")->latest('id')->simplePaginate(30);
+        $ids = collect($list->items())->pluck('id');
+
+        return view('tables.requests', [
+            'counter' => $counter, 'list' => $list,
+            'tables' => $counter->rows('dining_tables')->pluck('code', 'id'),
+            'lines' => $counter->rows('guest_request_lines')->whereIn('request_id', $ids)->orderBy('id')->get()->groupBy('request_id'),
+        ]);
+    }
+
+    public function pending(Request $request, string $branch): JsonResponse
+    {
+        $counter = $this->counter($request, $branch);
+        abort_unless($counter->can('tables.requests'), 403);
+
+        return response()->json(['pending' => Floor::pendingCount($counter)]);
+    }
+
+    public function verify(Request $request, string $branch, string $guestRequest): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $counter->locked(fn (Counter $locked) => Floor::verify($locked, (int) $guestRequest));
+
+        return redirect()->route('staff.tables.requests', $branch)->with('status', 'Marked as checked at the table.');
+    }
+
+    public function reject(Request $request, string $branch, string $guestRequest): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $reason = $request->validate(['reason' => ['nullable', 'string', 'max:250']])['reason'] ?? null;
+        $counter->locked(fn (Counter $locked) => Floor::reject($locked, (int) $guestRequest, $reason));
+
+        return redirect()->route('staff.tables.requests', $branch)->with('status', 'Request rejected.');
+    }
+
+    public function accept(Request $request, string $branch, string $guestRequest): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $bill = $counter->locked(fn (Counter $locked) => Floor::accept($locked, (int) $guestRequest));
+
+        return redirect()->route('staff.tables.requests', $branch)->with('status', 'Request accepted and sent for preparation (bill #'.$bill.').');
+    }
+}

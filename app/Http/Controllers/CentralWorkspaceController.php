@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Commercial\CommercialAudit;
 use App\Domain\Commercial\ModuleCatalog;
+use App\Domain\Pos\Money;
 use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Models\Staff;
@@ -94,7 +95,7 @@ class CentralWorkspaceController
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:254'],
             'role' => ['sometimes', Rule::in(ModuleCatalog::ROLES)],
-            'password' => ['required', 'string', 'min:15', 'regex:/\A[^\x00]{1,72}\z/s'],
+            'password' => StaffAccountController::PASSWORD,
         ]);
         $input['email'] = Str::lower($input['email']);
         $branchIds = $this->branchIds($request, $restaurant);
@@ -132,6 +133,20 @@ class CentralWorkspaceController
         }, 3);
 
         return to_route('central.restaurants.show', $restaurant);
+    }
+
+    public function updateConnectionCap(Request $request, Restaurant $restaurant): RedirectResponse
+    {
+        $input = $request->validate(['cap' => ['nullable', 'string', Money::INPUT]]);
+        DB::transaction(function () use ($request, $restaurant, $input) {
+            $tenant = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
+            abort_if($tenant->retired_at || $tenant->tenant_type === 'demo', 409);
+            $cap = filled($input['cap'] ?? null) ? Money::minor($input['cap']) : null;
+            $tenant->forceFill(['paid_connection_cap_minor' => $cap])->save();
+            CommercialAudit::record('connections.cap', $request->user('central'), $tenant, details: ['cap_minor' => $cap]);
+        }, 3);
+
+        return to_route('central.restaurants.show', $restaurant)->with('status', 'Paid connection limit saved.');
     }
 
     public function updateRestaurantStatus(Request $request, Restaurant $restaurant): RedirectResponse

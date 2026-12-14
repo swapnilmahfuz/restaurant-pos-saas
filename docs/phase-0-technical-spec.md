@@ -2,7 +2,7 @@
 
 ## Development stack
 
-Laravel 13 on PHP 8.4 with Composer-locked dependencies, Blade, and SQLite for local development and tests. The application uses a shared relational database with explicit tenant keys. Framework tables support server-side sessions, cache and throttling, and future background jobs.
+Laravel 13 on PHP 8.3 or later with Composer-locked dependencies, Blade, and SQLite for local development and tests. The application uses a shared relational database with explicit tenant keys. Framework tables support server-side sessions, cache and throttling, and future background jobs.
 
 ## Data ownership
 

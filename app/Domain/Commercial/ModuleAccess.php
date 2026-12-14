@@ -36,6 +36,23 @@ final class ModuleAccess
         return $this->forRestaurant($staff)->whereIn('id', $enabled);
     }
 
+    /** Public pages have no staff member: the branch must be live and the module granted at all three levels. */
+    public function branchHasModule(int $restaurant, int $branch, string $code): bool
+    {
+        $live = DB::table('restaurants')->where('id', $restaurant)
+            ->where('is_active', true)->where('approval_status', 'approved')->whereNull('retired_at')
+            ->where(fn ($access) => $access
+                ->where(fn ($production) => $production->where('tenant_type', 'production')->whereNull('access_expires_at'))
+                ->orWhere('access_expires_at', '>', now()))
+            ->exists()
+            && DB::table('branches')->where('restaurant_id', $restaurant)->where('id', $branch)->where('is_active', true)->where('approval_status', 'approved')->exists();
+
+        return $live && DB::table('erp_modules')->where('erp_modules.code', $code)->where('erp_modules.is_enabled', true)
+            ->join('restaurant_entitlements as r', fn ($join) => $join->on('r.erp_module_id', '=', 'erp_modules.id')->where('r.restaurant_id', $restaurant)->where('r.is_enabled', true))
+            ->join('branch_entitlements as b', fn ($join) => $join->on('b.erp_module_id', '=', 'erp_modules.id')->where('b.restaurant_id', $restaurant)->where('b.branch_id', $branch)->where('b.is_enabled', true))
+            ->exists();
+    }
+
     public function authorizeExternalActivity(Staff $staff): void
     {
         abort_unless($staff->is_active && $staff->restaurant()->operational()->where('tenant_type', 'production')->exists(), 403);

@@ -15,12 +15,26 @@
             'label' => 'restaurant',
         ])
         @unless ($restaurant->tenant_type === 'demo')
+            <form method="POST" action="{{ route('central.restaurants.connection-cap', $restaurant) }}">
+                @csrf
+                @method('PATCH')
+                <label>Monthly limit for paid connections (all enabled ones together)
+                    <input name="cap" value="{{ $restaurant->paid_connection_cap_minor === null ? '' : \App\Domain\Pos\Money::display($restaurant->paid_connection_cap_minor) }}" inputmode="decimal">
+                </label>
+                <p><small>Blank means no paid connection may be enabled.</small></p>
+                <button type="submit">Save limit</button>
+            </form>
             <form method="POST" action="{{ route('central.restaurants.expiration', $restaurant) }}">
                 @csrf
                 @method('PATCH')
                 <label>Access days from today
                     <input type="number" name="access_days" min="1" max="366" @required($restaurant->tenant_type === 'trial')>
                 </label>
+                @if ($restaurant->tenant_type === 'trial')
+                    <label>Keep trial data for days after it ends
+                        <input type="number" name="retention_days" min="0" max="365" value="{{ $restaurant->trial_retention_days }}">
+                    </label>
+                @endif
                 @if ($restaurant->access_expires_at)
                     <p>Current expiry: {{ $restaurant->access_expires_at->toIso8601String() }}</p>
                 @endif
@@ -121,7 +135,7 @@
             @include('central.role-options', ['selectedRole' => 'cashier'])
             <label>Initial password
                 <input type="password" name="password" autocomplete="new-password" minlength="15" required>
-                <small>Use at least 15 characters and at most 72 bytes.</small>
+                <small>Use at least 6 characters and at most 72 bytes.</small>
             </label>
             @include('central.branch-options', ['selected' => []])
             <button type="submit">Add staff account</button>

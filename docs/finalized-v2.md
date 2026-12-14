@@ -49,4 +49,4 @@ Owner and authorized HR/manager handle employee profiles independent of POS logi
 
 ## Portability
 
-Use the existing Laravel 13, PHP 8.4 dependency floor, relational migrations, and MySQL/MariaDB-compatible schema. Start with five customers and size indexes and transaction boundaries around tenant/branch access. Keep environment settings portable. Production hosting, payment gateways, messaging, and hardware are selected separately. Backups, restore tests, and shared session/cache configuration belong to deployment validation.
+Use the existing Laravel 13, PHP 8.3 dependency floor (Symfony 7.4 LTS; see DEPLOYMENT_GUIDE.md), relational migrations, and MySQL/MariaDB-compatible schema. Start with five customers and size indexes and transaction boundaries around tenant/branch access. Keep environment settings portable. Production hosting, payment gateways, messaging, and hardware are selected separately. Backups, restore tests, and shared session/cache configuration belong to deployment validation.

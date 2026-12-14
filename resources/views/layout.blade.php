@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') · Restaurant POS</title>
     <link rel="stylesheet" href="{{ asset('app.css') }}">
+    @stack('head')
 </head>
 <body>
     <header>
-        <a href="{{ route(auth('central')->check() ? 'central.home' : 'staff.home') }}">Restaurant POS</a>
+        <a href="{{ auth('central')->check() ? route('central.home') : route('staff.home', ['workspace' => 1]) }}">Restaurant POS</a>
         <nav aria-label="Main navigation">
             @if (auth('staff')->check() || auth('central')->check())
                 <form method="POST" action="{{ route('logout') }}">

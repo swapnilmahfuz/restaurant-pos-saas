@@ -9,11 +9,17 @@ final class Menu
 {
     public static function available(Counter $counter): Builder
     {
+        return self::forBranch($counter->staff->restaurant_id, $counter->branch->id);
+    }
+
+    /** Products a branch can sell right now (active product and category, available at the branch, branch price applied). */
+    public static function forBranch(int $restaurant, int $branch): Builder
+    {
         return DB::table('menu_products as p')
             ->join('menu_categories as c', fn ($join) => $join->on('c.restaurant_id', '=', 'p.restaurant_id')->on('c.id', '=', 'p.category_id'))
             ->join('branch_products as b', fn ($join) => $join->on('b.restaurant_id', '=', 'p.restaurant_id')->on('b.product_id', '=', 'p.id'))
-            ->where('p.restaurant_id', $counter->staff->restaurant_id)
-            ->where('b.branch_id', $counter->branch->id)
+            ->where('p.restaurant_id', $restaurant)
+            ->where('b.branch_id', $branch)
             ->where('b.available', true)->where('p.active', true)->where('c.active', true)
             ->select('p.id', 'p.name', 'p.description', 'p.category_id', 'c.name as category')
             ->selectRaw('COALESCE(b.price_minor, p.price_minor) as price_minor');

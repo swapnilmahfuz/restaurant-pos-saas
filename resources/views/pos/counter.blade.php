@@ -1,12 +1,14 @@
 @extends('layout')
-@section('title', $visit ? 'Add order to visit #'.$visit->id : 'New sale')
+@section('title', $tableVisit ? 'Table '.$table->code.' order' : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Add order to visit #'.$visit->id : 'New sale')))
 @section('content')
     @include('pos.navigation')
     @include('pos.connection')
     <p>{{ $counter->branch->pos_billing_mode === 'pay_first' ? 'Pay First' : 'Pay Later' }}</p>
     <noscript><p>Enable JavaScript to use the live counter.</p></noscript>
     <form id="counter-cart" data-menu="{{ route('staff.pos.menu', $counter->branch) }}"
-        data-mode="{{ $counter->branch->pos_billing_mode }}" data-visit="{{ $visit?->id }}">
+        data-mode="{{ $counter->branch->pos_billing_mode }}" data-visit="{{ $visit?->id }}"
+        data-table-visit="{{ $tableVisit?->id }}" data-guest-request="{{ $guestRequest?->id }}"
+        @if ($prefill) data-prefill="{{ json_encode($prefill, JSON_THROW_ON_ERROR) }}" @endif>
         <fieldset disabled>
             <div class="pos-grid">
                 <section aria-label="Menu products">
@@ -22,14 +24,21 @@
                 <section aria-labelledby="cart-heading">
                     <h2 id="cart-heading">Cart</h2>
                     <div id="cart-lines"><p>Your cart is empty.</p></div>
-                    @if ($counter->manages())
+                    @if ($counter->can('pos.discount') || ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id)))
                         <details>
                             <summary>Discount and charges</summary>
-                            <label>Discount <input name="discount" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                            <label>VAT amount <input name="vat" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                            <label>SD amount <input name="sd" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
-                            <label>Service charge <input name="service" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                            @if ($counter->can('pos.discount'))
+                                <label>Discount <input name="discount" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                            @endif
+                            @if ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id))
+                                <label>VAT amount <input name="vat" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                                <label>SD amount <input name="sd" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                                <label>Service charge <input name="service" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                            @endif
                         </details>
+                    @endif
+                    @if ($capture && ! $visit && ! $tableVisit)
+                        <details><summary>Customer (optional)</summary>@include('pos.customer-fields')</details>
                     @endif
                     <p id="cart-breakdown"></p>
                     <p class="pos-total">Total <output id="cart-total">0.00</output></p>
@@ -38,7 +47,7 @@
                         @include('pos.payment-fields')
                         <button type="submit">Confirm payment and order</button>
                     @else
-                        @unless ($visit)
+                        @unless ($visit || $tableVisit)
                             <label>Visit label (optional) <input name="visit_label" maxlength="80"></label>
                         @endunless
                         <button type="submit">Send unpaid order for preparation</button>

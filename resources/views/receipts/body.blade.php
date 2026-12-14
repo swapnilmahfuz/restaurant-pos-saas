@@ -1,0 +1,35 @@
+@php($money = \App\Domain\Pos\Money::display(...))
+<h2>{{ $data['restaurant'] }}</h2>
+<h3>{{ $data['branch'] }}</h3>
+<h3>
+    @if ($data['kind'] === 'slip') PAYMENT SLIP — NOT A RECEIPT (UNPAID)
+    @elseif ($data['refunded']) RECEIPT — REFUNDED
+    @else PAID RECEIPT @endif
+</h3>
+@if ($data['sandbox'])<p>SANDBOX — not a real sale</p>@endif
+<p>Bill #{{ $data['bill']->id }} @if ($data['table']) · Table {{ $data['table'] }} @endif</p>
+<p>{{ \Illuminate\Support\Carbon::parse($data['bill']->created_at)->timezone('Asia/Dhaka')->format('d M Y H:i') }}</p>
+<hr>
+@foreach ($data['orders'] as $order)
+    <p><strong>Order #{{ $order->day_number }}@if ($order->collection_token) · Token {{ $order->collection_token }}@endif</strong></p>
+    @foreach ($data['lines']->get($order->id, []) as $line)
+        <div class="row"><span>{{ $line->quantity }} × {{ $line->product_name }}</span><span>{{ $money($line->quantity * $line->unit_price_minor) }}</span></div>
+    @endforeach
+@endforeach
+<hr>
+<div class="row"><span>Subtotal</span><span>{{ $money($data['totals']['subtotal_minor']) }}</span></div>
+@foreach (['discount' => 'Discount', 'vat' => 'VAT', 'sd' => 'SD', 'service' => 'Service charge'] as $key => $label)
+    @if ($data['totals'][$key.'_minor'] > 0)
+        <div class="row"><span>{{ $label }}</span><span>{{ $key === 'discount' ? '-' : '' }}{{ $money($data['totals'][$key.'_minor']) }}</span></div>
+    @endif
+@endforeach
+<div class="row"><strong>TOTAL</strong><strong>{{ $money($data['totals']['total_minor']) }}</strong></div>
+@foreach (['vat_incl' => 'VAT', 'sd_incl' => 'SD', 'service_incl' => 'Service charge'] as $key => $label)
+    @if ($data['totals'][$key.'_minor'] > 0)
+        <div class="row"><span>incl. {{ $label }}</span><span>{{ $money($data['totals'][$key.'_minor']) }}</span></div>
+    @endif
+@endforeach
+@foreach ($data['payments'] as $payment)
+    <div class="row"><span>{{ ucfirst($payment->kind) }} ({{ \App\Domain\Pos\Counter::METHODS[$payment->method] ?? $payment->method }})</span><span>{{ $money($payment->amount_minor) }}</span></div>
+@endforeach
+@if ($data['footer'])<hr><p>{{ $data['footer'] }}</p>@endif

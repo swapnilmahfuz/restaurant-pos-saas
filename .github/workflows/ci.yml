@@ -1,0 +1,50 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: pos_test
+          MARIADB_USER: pos
+          MARIADB_PASSWORD: pos
+          MARIADB_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, zip, intl
+          tools: composer:v2
+      - run: composer validate --no-check-publish
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: vendor/bin/pint --test
+      - name: Tests on SQLite
+        run: composer test
+      - name: Tests on MariaDB
+        run: vendor/bin/phpunit -c phpunit.mariadb.xml
+  release-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, zip
+          tools: composer:v2
+      - name: Build and check the release zip
+        run: |
+          mkdir -p /tmp/out
+          bin/make-release.sh v0.0.0-ci /tmp/out
+          bash bin/check-release.sh /tmp/out/restaurant-pos-v0.0.0-ci.zip

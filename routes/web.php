@@ -3,15 +3,29 @@
 use App\Domain\Commercial\ModuleCatalog;
 use App\Http\Controllers\CentralWorkspaceController;
 use App\Http\Controllers\CounterController;
+use App\Http\Controllers\CrmController;
+use App\Http\Controllers\GuestController;
+use App\Http\Controllers\IntegrationsController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\KitchenController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\PlatformSettingsController;
 use App\Http\Controllers\PosManagementController;
+use App\Http\Controllers\ProcurementController;
+use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReservationsController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\StaffAccountController;
 use App\Http\Controllers\StaffWorkspaceController;
+use App\Http\Controllers\TablesController;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
-foreach (['restaurant', 'branch', 'staff'] as $parameter) {
+foreach (['restaurant', 'branch', 'staff', 'member'] as $parameter) {
     Route::pattern($parameter, '[1-9][0-9]{0,17}');
 }
 
@@ -21,13 +35,28 @@ Route::view('register/received', 'auth.registration-received')->name('registrati
 Route::post('register', [OnboardingController::class, 'register'])->middleware('throttle:registration');
 Route::post('demo', [SandboxController::class, 'demo'])->middleware('throttle:public-demo')->name('demo.start');
 
+Route::prefix('t/{token}')->name('guest.')->where(['token' => '[A-Za-z0-9]{1,64}'])->group(function (): void {
+    Route::get('/', [GuestController::class, 'show'])->middleware('throttle:guest-view')->name('table');
+    Route::post('requests', [GuestController::class, 'submit'])->middleware('throttle:guest-order')->name('submit');
+    Route::get('requests/{key}', [GuestController::class, 'status'])->whereUuid('key')->middleware('throttle:guest-view')->name('status');
+});
+
+Route::get('r/{token}', [ReceiptController::class, 'show'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.show');
+Route::get('r/{token}/download', [ReceiptController::class, 'download'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.download');
+
 Route::post('logout', [SessionController::class, 'logout'])->name('logout');
+
+Route::post('hooks/{publicId}', [IntegrationsController::class, 'receive'])->where('publicId', '[a-z0-9]{32}')->middleware('throttle:120,1')->name('hooks.receive');
 
 Route::prefix('staff')->name('staff.')->group(function (): void {
     Route::view('login', 'auth.login', ['central' => false])->name('login');
     Route::post('login', [SessionController::class, 'staff'])->middleware('throttle:staff-login');
 
-    Route::middleware(['auth:staff', 'active:staff'])->group(function (): void {
+    Route::middleware(['auth:staff', AuthenticateSession::class, 'active:staff'])->group(function (): void {
+        Route::get('team', [StaffAccountController::class, 'team'])->name('team');
+        Route::post('team/{member}/password', [StaffAccountController::class, 'reset'])->middleware('throttle:20,1')->name('team.password');
+        Route::get('password', [StaffAccountController::class, 'form'])->name('password');
+        Route::post('password', [StaffAccountController::class, 'change'])->middleware('throttle:6,1')->name('password.update');
         Route::get('/', [StaffWorkspaceController::class, 'index'])->name('home');
         Route::post('branch-requests', [OnboardingController::class, 'requestBranch'])->name('branches.request');
         Route::get('branches/{branch}/modules/{module}', [StaffWorkspaceController::class, 'module'])->name('branches.module');
@@ -35,15 +64,160 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
         Route::prefix('branches/{branch}/pos')->name('pos.')->group(function (): void {
             Route::get('/', [CounterController::class, 'index'])->name('counter');
             Route::get('menu', [CounterController::class, 'menu'])->name('menu');
+            Route::post('quote', [CounterController::class, 'quote'])->middleware('throttle:240,1')->name('quote');
             Route::get('history', [CounterController::class, 'history'])->name('history');
             Route::get('bills/{bill}', [CounterController::class, 'show'])->whereNumber('bill')->name('bill');
             Route::get('requests/{key}', [CounterController::class, 'status'])->whereUuid('key')->name('status');
             Route::post('requests', [CounterController::class, 'submit'])->name('submit');
+            Route::post('bills/{bill}/customer', [CounterController::class, 'customer'])->whereNumber('bill')->name('customer');
+            Route::get('ready', [CounterController::class, 'ready'])->name('ready');
+            Route::post('orders/{order}/serve', [CounterController::class, 'serve'])->whereNumber('order')->name('serve');
+            Route::get('bills/{bill}/receipt', [ReceiptController::class, 'print'])->whereNumber('bill')->name('receipt');
+            Route::post('bills/{bill}/receipt-link', [ReceiptController::class, 'link'])->whereNumber('bill')->name('receipt.link');
+            Route::post('bills/{bill}/receipt-revoke', [ReceiptController::class, 'revoke'])->whereNumber('bill')->name('receipt.revoke');
+            Route::get('bills/{bill}/receipt-qr.png', [ReceiptController::class, 'qr'])->whereNumber('bill')->name('receipt.qr');
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
             Route::post('manage/categories', [PosManagementController::class, 'category'])->name('categories');
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
+            Route::post('manage/taxes', [PosManagementController::class, 'taxRate'])->name('taxes');
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
+            Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
+        });
+        Route::prefix('branches/{branch}/customers')->name('crm.')->group(function (): void {
+            Route::get('/', [CrmController::class, 'index'])->name('index');
+            Route::post('consent-text', [CrmController::class, 'consentText'])->name('consent-text');
+            Route::get('export.xlsx', [CrmController::class, 'export'])->middleware('throttle:10,1')->name('export');
+            Route::get('{customer}', [CrmController::class, 'show'])->whereNumber('customer')->name('show');
+            Route::post('{customer}', [CrmController::class, 'update'])->whereNumber('customer')->name('update');
+            Route::post('{customer}/anonymize', [CrmController::class, 'anonymize'])->whereNumber('customer')->name('anonymize');
+        });
+        Route::prefix('branches/{branch}/reservations')->name('reservations.')->group(function (): void {
+            Route::get('/', [ReservationsController::class, 'index'])->name('index');
+            Route::post('/', [ReservationsController::class, 'store'])->name('store');
+            Route::get('{reservation}', [ReservationsController::class, 'show'])->whereNumber('reservation')->name('show');
+            Route::post('{reservation}', [ReservationsController::class, 'update'])->whereNumber('reservation')->name('update');
+            Route::post('{reservation}/seat', [ReservationsController::class, 'seat'])->whereNumber('reservation')->name('seat');
+            Route::post('{reservation}/advance', [ReservationsController::class, 'advance'])->whereNumber('reservation')->name('advance');
+            Route::post('{reservation}/advance/{kind}', [ReservationsController::class, 'release'])->whereNumber('reservation')->whereIn('kind', ['refund', 'keep'])->name('release');
+            Route::post('{reservation}/{action}', [ReservationsController::class, 'move'])->whereNumber('reservation')->whereIn('action', ['confirm', 'arrive', 'cancel', 'no_show'])->name('move');
+        });
+        Route::prefix('branches/{branch}/inventory')->name('inventory.')->group(function (): void {
+            Route::get('/', [InventoryController::class, 'index'])->name('index');
+            Route::get('ingredients', [InventoryController::class, 'ingredients'])->name('ingredients');
+            Route::post('ingredients', [InventoryController::class, 'saveIngredient'])->name('ingredients.save');
+            Route::post('receive', [InventoryController::class, 'receive'])->name('receive');
+            Route::post('waste', [InventoryController::class, 'waste'])->name('waste');
+            Route::post('count', [InventoryController::class, 'count'])->name('count');
+            Route::get('ledger', [InventoryController::class, 'ledger'])->name('ledger');
+            Route::get('export/{type}.xlsx', [InventoryController::class, 'export'])->middleware('throttle:20,1')->name('export');
+            Route::get('recipes', [InventoryController::class, 'recipes'])->name('recipes');
+            Route::post('recipes', [InventoryController::class, 'storeRecipe'])->name('recipes.store');
+            Route::get('recipes/{recipe}', [InventoryController::class, 'recipe'])->whereNumber('recipe')->name('recipe');
+            Route::post('recipes/{recipe}/versions', [InventoryController::class, 'newVersion'])->whereNumber('recipe')->name('versions.new');
+            Route::post('recipes/{recipe}/versions/{version}', [InventoryController::class, 'saveVersion'])->whereNumber(['recipe', 'version'])->name('versions.save');
+            Route::post('recipes/{recipe}/versions/{version}/lines', [InventoryController::class, 'addLine'])->whereNumber(['recipe', 'version'])->name('lines.add');
+            Route::post('recipes/{recipe}/versions/{version}/lines/{line}/remove', [InventoryController::class, 'removeLine'])->whereNumber(['recipe', 'version', 'line'])->name('lines.remove');
+            Route::post('recipes/{recipe}/versions/{version}/{action}', [InventoryController::class, 'step'])->whereNumber(['recipe', 'version'])->whereIn('action', ['submit', 'approve', 'reject'])->name('versions.step');
+        });
+        Route::prefix('branches/{branch}/procurement')->name('procurement.')->group(function (): void {
+            Route::get('/', [ProcurementController::class, 'index'])->name('index');
+            Route::post('safety', [ProcurementController::class, 'safety'])->name('safety');
+            Route::get('suppliers', [ProcurementController::class, 'suppliers'])->name('suppliers');
+            Route::post('suppliers', [ProcurementController::class, 'saveSupplier'])->name('suppliers.save');
+            Route::get('suppliers/{supplier}', [ProcurementController::class, 'supplier'])->whereNumber('supplier')->name('supplier');
+            Route::post('suppliers/{supplier}/items', [ProcurementController::class, 'saveItem'])->whereNumber('supplier')->name('items.save');
+            Route::get('requisitions', [ProcurementController::class, 'requisitions'])->name('requisitions');
+            Route::post('requisitions', [ProcurementController::class, 'storeRequisition'])->name('requisitions.store');
+            Route::get('requisitions/{requisition}', [ProcurementController::class, 'requisition'])->whereNumber('requisition')->name('requisition');
+            Route::post('requisitions/{requisition}/lines', [ProcurementController::class, 'addLine'])->whereNumber('requisition')->name('lines.add');
+            Route::post('requisitions/{requisition}/lines/{line}/remove', [ProcurementController::class, 'removeLine'])->whereNumber(['requisition', 'line'])->name('lines.remove');
+            Route::post('requisitions/{requisition}/{action}', [ProcurementController::class, 'step'])->whereNumber('requisition')->whereIn('action', ['submit', 'approve', 'reject'])->name('requisition.step');
+            Route::get('orders', [ProcurementController::class, 'orders'])->name('orders');
+            Route::get('orders/{order}', [ProcurementController::class, 'order'])->whereNumber('order')->name('order');
+            Route::post('orders/{order}/receive', [ProcurementController::class, 'receive'])->whereNumber('order')->name('order.receive');
+            Route::post('orders/{order}/receipts/{receipt}/pay', [ProcurementController::class, 'pay'])->whereNumber(['order', 'receipt'])->name('order.pay');
+            Route::post('orders/{order}/{action}', [ProcurementController::class, 'orderStep'])->whereNumber('order')->whereIn('action', ['place', 'cancel'])->name('order.step');
+            Route::get('transfers', [ProcurementController::class, 'transfers'])->name('transfers');
+            Route::post('transfers', [ProcurementController::class, 'sendTransfer'])->name('transfers.send');
+            Route::get('transfers/{transfer}', [ProcurementController::class, 'transfer'])->whereNumber('transfer')->name('transfer');
+            Route::post('transfers/{transfer}/{action}', [ProcurementController::class, 'transferStep'])->whereNumber('transfer')->whereIn('action', ['receive', 'cancel'])->name('transfer.step');
+            Route::get('demand', [ProcurementController::class, 'demand'])->name('demand');
+            Route::post('demand', [ProcurementController::class, 'addDemand'])->name('demand.add');
+            Route::post('demand/{event}/toggle', [ProcurementController::class, 'toggleDemand'])->whereNumber('event')->name('demand.toggle');
+        });
+        Route::prefix('branches/{branch}/operations')->name('integrations.')->group(function (): void {
+            Route::get('/', [IntegrationsController::class, 'index'])->name('index');
+            Route::post('/', [IntegrationsController::class, 'store'])->name('store');
+            Route::get('consolidated', [IntegrationsController::class, 'consolidated'])->name('consolidated');
+            Route::get('{integration}', [IntegrationsController::class, 'show'])->whereNumber('integration')->name('show');
+            Route::post('{integration}/cost', [IntegrationsController::class, 'cost'])->whereNumber('integration')->name('cost');
+            Route::post('{integration}/approve-cost', [IntegrationsController::class, 'approveCost'])->whereNumber('integration')->name('approve');
+            Route::post('{integration}/{action}', [IntegrationsController::class, 'toggle'])->whereNumber('integration')->whereIn('action', ['enable', 'disable'])->name('toggle');
+            Route::post('{integration}/rotate', [IntegrationsController::class, 'rotate'])->whereNumber('integration')->name('rotate');
+        });
+        Route::prefix('branches/{branch}/hr')->name('payroll.')->group(function (): void {
+            Route::get('/', [PayrollController::class, 'index'])->name('index');
+            Route::get('employees/new', [PayrollController::class, 'employee'])->name('employee.new');
+            Route::get('employees/{employee}', [PayrollController::class, 'employee'])->whereNumber('employee')->name('employee');
+            Route::post('employees', [PayrollController::class, 'saveEmployee'])->name('employee.save');
+            Route::post('employees/{employee}/advances', [PayrollController::class, 'advance'])->whereNumber('employee')->name('advance');
+            Route::get('roster', [PayrollController::class, 'roster'])->name('roster');
+            Route::post('roster', [PayrollController::class, 'setRoster'])->name('roster.set');
+            Route::post('shifts', [PayrollController::class, 'shift'])->name('shift');
+            Route::post('attendance', [PayrollController::class, 'mark'])->name('attendance');
+            Route::post('holidays', [PayrollController::class, 'holiday'])->name('holiday');
+            Route::get('leaves', [PayrollController::class, 'leaves'])->name('leaves');
+            Route::post('leaves', [PayrollController::class, 'requestLeave'])->name('leaves.request');
+            Route::post('leaves/{leave}/{to}', [PayrollController::class, 'decideLeave'])->whereNumber('leave')->whereIn('to', ['approved', 'rejected', 'cancelled'])->name('leaves.decide');
+            Route::get('payroll', [PayrollController::class, 'runs'])->name('runs');
+            Route::post('payroll/policy', [PayrollController::class, 'savePolicy'])->name('policy');
+            Route::post('payroll/preview', [PayrollController::class, 'preview'])->name('preview');
+            Route::get('payroll/{run}', [PayrollController::class, 'run'])->whereNumber('run')->name('run');
+            Route::post('payroll/{run}/{action}', [PayrollController::class, 'runStep'])->whereNumber('run')->whereIn('action', ['approve', 'finalize'])->name('run.step');
+            Route::post('payroll/{run}/lines/{line}/pay', [PayrollController::class, 'pay'])->whereNumber(['run', 'line'])->name('pay');
+            Route::post('payroll/{run}/lines/{line}/adjust', [PayrollController::class, 'adjust'])->whereNumber(['run', 'line'])->name('adjust');
+            Route::get('payroll/{run}/lines/{line}/payslip.pdf', [PayrollController::class, 'payslip'])->whereNumber(['run', 'line'])->name('payslip');
+            Route::get('export/{type}.xlsx', [PayrollController::class, 'export'])->middleware('throttle:20,1')->name('export');
+        });
+        Route::prefix('branches/{branch}/reports')->name('reports.')->group(function (): void {
+            Route::get('/', [ReportsController::class, 'dashboard'])->name('dashboard');
+            Route::get('pnl', [ReportsController::class, 'pnl'])->name('pnl');
+            Route::get('expenses', [ReportsController::class, 'expenses'])->name('expenses');
+            Route::post('expenses', [ReportsController::class, 'storeExpense'])->name('expenses.store');
+            Route::post('expenses/{expense}/update', [ReportsController::class, 'updateExpense'])->whereNumber('expense')->name('expenses.update');
+            Route::post('expenses/{expense}/void', [ReportsController::class, 'voidExpense'])->whereNumber('expense')->name('expenses.void');
+            Route::get('cash', [ReportsController::class, 'cash'])->name('cash');
+            Route::post('cash', [ReportsController::class, 'saveCash'])->middleware('throttle:60,1')->name('cash.save');
+            Route::post('cash/close', [ReportsController::class, 'closeCash'])->name('cash.close');
+            Route::post('cash/reopen', [ReportsController::class, 'reopenCash'])->name('cash.reopen');
+            Route::get('export', [ReportsController::class, 'exports'])->name('export');
+            Route::get('export/{type}.xlsx', [ReportsController::class, 'download'])->middleware('throttle:20,1')->name('download');
+        });
+        Route::prefix('branches/{branch}/kitchen')->name('kitchen.')->group(function (): void {
+            Route::get('/', [KitchenController::class, 'index'])->name('index');
+            Route::post('orders/{order}/{to}', [KitchenController::class, 'advance'])->whereNumber('order')->whereIn('to', ['preparing', 'ready'])->name('advance');
+            Route::get('orders/{order}/ticket', [KitchenController::class, 'ticket'])->whereNumber('order')->name('ticket');
+        });
+        Route::prefix('branches/{branch}/tables')->name('tables.')->group(function (): void {
+            Route::get('/', [TablesController::class, 'index'])->name('index');
+            Route::post('/', [TablesController::class, 'save'])->name('save');
+            Route::post('guest-ordering', [TablesController::class, 'guestOrdering'])->name('guest');
+            Route::get('qr.pdf', [TablesController::class, 'pdf'])->name('pdf.all');
+            Route::get('requests', [TablesController::class, 'requests'])->name('requests');
+            Route::get('requests/pending', [TablesController::class, 'pending'])->name('pending');
+            Route::post('requests/{guestRequest}/verify', [TablesController::class, 'verify'])->whereNumber('guestRequest')->name('verify');
+            Route::post('requests/{guestRequest}/accept', [TablesController::class, 'accept'])->whereNumber('guestRequest')->name('accept');
+            Route::post('requests/{guestRequest}/reject', [TablesController::class, 'reject'])->whereNumber('guestRequest')->name('reject');
+            Route::post('visits/{visit}/close', [TablesController::class, 'closeVisit'])->whereNumber('visit')->name('visit.close');
+            Route::post('visits/{visit}/waiter', [TablesController::class, 'assign'])->whereNumber('visit')->name('visit.waiter');
+            Route::post('visits/{visit}/customer', [TablesController::class, 'customer'])->whereNumber('visit')->name('visit.customer');
+            Route::post('visits/{visit}/claim', [TablesController::class, 'claim'])->whereNumber('visit')->name('visit.claim');
+            Route::post('{table}/status', [TablesController::class, 'status'])->whereNumber('table')->name('status');
+            Route::post('{table}/qr', [TablesController::class, 'qr'])->whereNumber('table')->name('qr');
+            Route::post('{table}/visit', [TablesController::class, 'openVisit'])->whereNumber('table')->name('visit.open');
+            Route::get('{table}/qr.png', [TablesController::class, 'png'])->whereNumber('table')->name('png');
+            Route::get('{table}/qr.pdf', [TablesController::class, 'pdf'])->whereNumber('table')->name('pdf');
         });
 
     });
@@ -57,6 +231,8 @@ Route::prefix('central')->name('central.')->group(function (): void {
         Route::get('/', [CentralWorkspaceController::class, 'index'])->name('home');
         Route::get('modules', [LicensingController::class, 'index'])->name('modules.index');
         Route::patch('modules/{module}', [LicensingController::class, 'platform'])->name('modules.update');
+        Route::get('settings', [PlatformSettingsController::class, 'index'])->name('settings');
+        Route::put('settings/{slot}', [PlatformSettingsController::class, 'update'])->name('settings.update');
         Route::get('trials/new', fn () => view('central.trial', ['modules' => ModuleCatalog::MODULES]))->name('trials.new');
         Route::post('trials', [SandboxController::class, 'trial'])->name('trials.store');
         Route::post('restaurants', [CentralWorkspaceController::class, 'createRestaurant'])->name('restaurants.store');
@@ -71,6 +247,7 @@ Route::prefix('central')->name('central.')->group(function (): void {
             Route::patch('branches/{branch}/licenses/{module}', [LicensingController::class, 'branch'])->name('branches.licenses');
             Route::patch('staff/{staff}/role', [CentralWorkspaceController::class, 'updateRole'])->name('staff.role');
             Route::patch('status', [CentralWorkspaceController::class, 'updateRestaurantStatus'])->name('status');
+            Route::patch('connection-cap', [CentralWorkspaceController::class, 'updateConnectionCap'])->name('connection-cap');
             Route::post('branches', [CentralWorkspaceController::class, 'createBranch'])->name('branches.store');
             Route::patch('branches/{branch}/status', [CentralWorkspaceController::class, 'updateBranchStatus'])->name('branches.status');
             Route::post('staff', [CentralWorkspaceController::class, 'createStaff'])->name('staff.store');
