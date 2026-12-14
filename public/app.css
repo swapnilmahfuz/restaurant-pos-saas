@@ -212,3 +212,12 @@ form[action$="/status"] button:hover, form[action*="/licenses/"] button:hover, f
 }
 form[action*="/licenses/"] { display: inline-flex; align-items: center; gap: .5rem; margin: .25rem 1.2rem .25rem 0; }
 form[action*="/licenses/"] + span, form[action*="/licenses/"] ~ small { margin-right: 1rem; }
+
+/* ---------- license forms ---------- */
+.license-form { margin: .5rem 0 1rem; }
+.license-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .1rem 1.2rem; margin: .4rem 0; }
+.license-all { padding-bottom: .5rem; border-bottom: 1px solid var(--line); margin-bottom: .3rem; }
+.license-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.license-actions button { margin: 0; }
+html { scroll-behavior: smooth; }
+#licenses, .record[id^="branch-"] { scroll-margin-top: 5rem; }

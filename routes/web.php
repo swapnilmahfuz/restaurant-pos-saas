@@ -243,7 +243,9 @@ Route::prefix('central')->name('central.')->group(function (): void {
             Route::patch('branches/{branch}/approval', [OnboardingController::class, 'decideBranch'])->name('branches.approval');
             Route::patch('expiration', [SandboxController::class, 'expiration'])->name('expiration');
             Route::post('replacement', [SandboxController::class, 'replaceTrial'])->name('replacement');
+            Route::put('licenses', [LicensingController::class, 'restaurantBulk'])->name('licenses.bulk');
             Route::patch('licenses/{module}', [LicensingController::class, 'restaurant'])->name('licenses');
+            Route::put('branches/{branch}/licenses', [LicensingController::class, 'branchBulk'])->name('branches.licenses.bulk');
             Route::patch('branches/{branch}/licenses/{module}', [LicensingController::class, 'branch'])->name('branches.licenses');
             Route::patch('staff/{staff}/role', [CentralWorkspaceController::class, 'updateRole'])->name('staff.role');
             Route::patch('status', [CentralWorkspaceController::class, 'updateRestaurantStatus'])->name('status');

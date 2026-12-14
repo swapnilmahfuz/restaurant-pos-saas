@@ -44,21 +44,19 @@
                 <button type="submit">Save access expiry</button>
             </form>
         @endunless
-        <section>
+        <section id="licenses">
             <h2>Restaurant licenses</h2>
-            @foreach ($modules as $module)
-                @include('central.module-toggle', [
-                    'action' => route('central.restaurants.licenses', [$restaurant, $module->code]),
-                    'enabled' => (bool) $restaurantGrants->get($module->id),
-                ])
-            @endforeach
+            @include('central.license-form', [
+                'action' => route('central.restaurants.licenses.bulk', $restaurant), 'scope' => 'restaurant',
+                'granted' => $restaurantGrants->map(fn ($v) => (bool) $v),
+            ])
         </section>
     @endif
 
     <section>
         <h2>Branches</h2>
         @forelse ($branches as $branch)
-            <div class="record">
+            <div class="record" id="branch-{{ $branch->id }}">
                 <strong>{{ $branch->name }}</strong>
                 <span>{{ ucfirst($branch->approval_status) }} · {{ $branch->is_active ? 'Active' : 'Inactive' }}</span>
                 @if (! $restaurant->retired_at && $restaurant->approval_status === 'approved')
@@ -70,14 +68,12 @@
                             'isActive' => $branch->is_active,
                             'label' => 'branch',
                         ])
-                        <details>
+                        <details open>
                             <summary>Branch licenses</summary>
-                            @foreach ($modules as $module)
-                                @include('central.module-toggle', [
-                                    'action' => route('central.restaurants.branches.licenses', [$restaurant, $branch, $module->code]),
-                                    'enabled' => (bool) ($branchGrants->get($branch->id)?->firstWhere('erp_module_id', $module->id)?->is_enabled),
-                                ])
-                            @endforeach
+                            @include('central.license-form', [
+                                'action' => route('central.restaurants.branches.licenses.bulk', [$restaurant, $branch]), 'scope' => 'branch-'.$branch->id,
+                                'granted' => ($branchGrants->get($branch->id) ?? collect())->mapWithKeys(fn ($g) => [$g->erp_module_id => (bool) $g->is_enabled]),
+                            ])
                         </details>
                     @endif
                 @endif
@@ -178,3 +174,4 @@
         </ul>
     </section>
 @endsection
+@push('scripts')<script src="{{ asset('licenses.js') }}"></script>@endpush
