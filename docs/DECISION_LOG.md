@@ -105,3 +105,5 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **D44 answered.** Chef, procurement and HR permissions stay fixed. No code change.
 - **D48 answered.** Reorder status stays based on supplier lead time (current behaviour). No code change.
 - **D37 answered.** Each branch sets its own table hold time (default 90 minutes). The `branches.reservation_minutes` column exists; confirm it is editable in settings.
+- **D37 confirmed.** `reservation_minutes` is already editable in POS settings (30 to 480). No code change.
+- **Refund while preparing answered.** Warn clearly and ask the manager to confirm; the kitchen ticket is marked cancelled. **Code change still to do**, together with the D42 return-or-waste choice.
