@@ -51,7 +51,7 @@ class ReportsController
         $summary = $sales->summary($from, $to);
 
         return view('reports.dashboard', [
-            'counter' => $counter, 'summary' => $summary, 'daily' => $sales->daily($from, $to), 'mix' => $sales->paymentMix($from, $to), 'methods' => $sales->paymentBreakdown($from, $to), 'from' => $from, 'to' => $to, 'label' => $label,
+            'counter' => $counter, 'summary' => $summary, 'daily' => $sales->daily($from, $to), 'mix' => $sales->paymentMix($from, $to), 'methods' => $sales->paymentBreakdown($from, $to), 'types' => $sales->typeBreakdown($from, $to)[0], 'channels' => $sales->typeBreakdown($from, $to)[1], 'from' => $from, 'to' => $to, 'label' => $label,
             'range' => $request->input('from') ? null : ($request->input('range', 'today')), 'all' => $this->all($request),
         ]);
     }

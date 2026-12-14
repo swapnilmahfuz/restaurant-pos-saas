@@ -219,13 +219,15 @@ const lines = [];
 let menuPage = 1;
 let searchTimer;
 let menuRequest;
-const moneyKeys = ['discount', 'vat', 'sd', 'service'];
+const moneyKeys = ['discount', 'discount_percent', 'vat', 'sd', 'service'];
 let quote = null;
 let quoteTimer;
 let quoteRun = 0;
 
 function format(minor) {
-    return Math.floor(minor / 100) + '.' + String(minor % 100).padStart(2, '0');
+    const sign = minor < 0 ? '-' : '';
+    const value = Math.abs(minor);
+    return sign + Math.floor(value / 100) + '.' + String(value % 100).padStart(2, '0');
 }
 
 function minor(value) {
@@ -263,6 +265,7 @@ function renderTotals() {
     }
     const q = totals.quote;
     const rows = [['Subtotal', q.subtotal_minor], ['Discount', q.discount_minor]];
+    if (q.rounding_minor) rows.push(['Rounding', q.rounding_minor]);
     for (const [label, key] of [['VAT', 'vat'], ['SD', 'sd'], ['Service charge', 'service']]) {
         if (q[key + '_minor']) rows.push([label, q[key + '_minor']]);
         if (q[key + '_incl_minor']) rows.push([label + ' (already in price)', q[key + '_incl_minor']]);
@@ -443,7 +446,15 @@ async function refreshMenu(page = menuPage) {
                 card.className = 'product-card';
                 const art = document.createElement('span');
                 art.className = 'pc-art tint-' + (Number(product.category_id) % 6);
-                art.textContent = String(product.name).trim().charAt(0).toUpperCase();
+                if (product.photo) {
+                    const picture = document.createElement('img');
+                    picture.src = product.photo;
+                    picture.alt = '';
+                    picture.loading = 'lazy';
+                    art.append(picture);
+                } else {
+                    art.textContent = String(product.name).trim().charAt(0).toUpperCase();
+                }
                 const name = document.createElement('span');
                 name.className = 'pc-name';
                 name.textContent = product.name;
@@ -497,6 +508,14 @@ if (cart) {
         openPay();
     });
     cart.elements.category.addEventListener('change', () => refreshMenu(1));
+    for (const radio of cart.querySelectorAll('[name=order_type]')) {
+        radio.addEventListener('change', () => {
+            const type = cart.querySelector('[name=order_type]:checked').value;
+            const pick = document.querySelector('#table-pick');
+            if (pick) pick.hidden = type !== 'dine_in';
+            document.querySelector('#delivery-fields').hidden = type !== 'delivery';
+        });
+    }
     document.querySelector('#products-previous').addEventListener('click', () => refreshMenu(menuPage - 1));
     document.querySelector('#products-next').addEventListener('click', () => refreshMenu(menuPage + 1));
     document.querySelector('#products-refresh').addEventListener('click', () => refreshMenu(1));
@@ -520,8 +539,12 @@ if (cart) {
             return;
         }
         const data = new FormData(cart);
+        const type = data.get('order_type');
         submit({
             action: 'order', mode: cart.dataset.mode,
+            ...(type ? {order_type: type} : {}),
+            ...(type === 'dine_in' && data.get('table_id') ? {table_id: Number(data.get('table_id'))} : {}),
+            ...(type === 'delivery' ? {delivery_channel: data.get('delivery_channel'), delivery_phone: data.get('delivery_phone'), delivery_address: data.get('delivery_address')} : {}),
             bill_id: cart.dataset.visit ? Number(cart.dataset.visit) : null,
             ...(cart.dataset.tableVisit ? {table_visit_id: Number(cart.dataset.tableVisit)} : {}),
             ...(cart.dataset.guestRequest ? {guest_request_id: Number(cart.dataset.guestRequest)} : {}),

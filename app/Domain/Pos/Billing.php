@@ -13,6 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 final class Billing
 {
+    public const ORDER_TYPES = ['dine_in' => 'Dine In', 'takeaway' => 'Takeaway', 'delivery' => 'Delivery'];
+
+    /** Where a delivery order came from. The owner has not asked for an editable list yet, so the choices are fixed. */
+    public const DELIVERY_CHANNELS = ['own' => 'Own delivery', 'foodpanda' => 'Foodpanda', 'pathao' => 'Pathao Food', 'hungrynaki' => 'HungryNaki', 'other' => 'Other app or phone'];
+
     public function execute(Counter $counter, array $input): int
     {
         $key = strtolower($input['key']);
@@ -48,7 +53,7 @@ final class Billing
 
     public function totals(Counter $counter, int $bill): array
     {
-        $columns = ['subtotal', 'discount', 'vat', 'sd', 'service', 'total', 'vat_incl', 'sd_incl', 'service_incl'];
+        $columns = ['subtotal', 'discount', 'vat', 'sd', 'service', 'rounding', 'total', 'vat_incl', 'sd_incl', 'service_incl'];
         $select = implode(', ', array_map(fn ($column) => "COALESCE(SUM({$column}_minor), 0) as {$column}_minor", $columns));
 
         return array_map('intval', (array) $counter->rows('pos_orders')
@@ -62,10 +67,32 @@ final class Billing
         $bill = isset($input['bill_id']) ? $this->bill($counter, $input['bill_id']) : null;
         abort_if($bill && ($bill->status !== 'open' || $bill->mode !== 'pay_later' || $mode !== 'pay_later'), 409, 'This visit is no longer open.');
 
+        $type = $bill ? $bill->order_type : ($input['order_type'] ?? 'dine_in');
+        abort_unless(array_key_exists($type, self::ORDER_TYPES), 422, 'Choose Dine In, Takeaway or Delivery.');
+        $delivery = ['delivery_channel' => null, 'delivery_phone' => null, 'delivery_address' => null];
+        if ($type === 'delivery' && ! $bill) {
+            $delivery = ['delivery_channel' => $input['delivery_channel'] ?? null, 'delivery_phone' => trim((string) ($input['delivery_phone'] ?? '')), 'delivery_address' => trim((string) ($input['delivery_address'] ?? ''))];
+            if (! array_key_exists((string) $delivery['delivery_channel'], self::DELIVERY_CHANNELS) || $delivery['delivery_phone'] === '' || $delivery['delivery_address'] === '') {
+                throw ValidationException::withMessages(['delivery' => 'Delivery orders need the channel, the customer phone and the address.']);
+            }
+        }
+        $tableId = null;
+        if (isset($input['table_id']) && ! isset($input['table_visit_id']) && ! isset($input['guest_request_id'])) {
+            // Dine In at the counter: the cashier picks the table in the order window.
+            abort_unless($type === 'dine_in' && ! $bill && $counter->staff->role !== 'waiter' && Floor::hasModule($counter), 422, 'A table can only be picked for a new Dine In order.');
+            $picked = $counter->rows('dining_tables')->where('id', $input['table_id'])->where('is_active', true)->first();
+            abort_unless($picked, 422, 'Choose an active table of this branch.');
+            $tableId = (int) $picked->id;
+            if ($mode === 'pay_later') {
+                $open = $counter->rows('table_visits')->where('table_id', $picked->id)->where('status', 'open')->lockForUpdate()->value('id');
+                $input['table_visit_id'] = $open ?? Floor::openVisit($counter, (int) $picked->id, null);
+                $tableId = null;
+            }
+        }
+
         // Table service: a visit and/or a guest request. Waiters may only order for tables they serve, and never without a table.
         $visit = null;
         $request = null;
-        $tableId = null;
         if (isset($input['guest_request_id'])) {
             abort_unless($counter->can('tables.requests'), 403);
             $request = $counter->rows('guest_requests')->where('id', $input['guest_request_id'])->lockForUpdate()->firstOrFail();
@@ -94,6 +121,7 @@ final class Billing
         }
         if ($visit || $request) {
             abort_unless($counter->can('tables.order'), 403, 'You are not allowed to take table orders.');
+            abort_unless($type === 'dine_in', 422, 'Table orders are Dine In.');
         }
         if ($counter->staff->role === 'waiter') {
             abort_unless($visit && (int) $visit->waiter_id === $counter->staff->id, 403, 'You can only take orders for tables assigned to you.');
@@ -104,7 +132,7 @@ final class Billing
 
         [$snapshots, $amounts, $included, $subtotal] = $this->pricing($counter, $input['lines'], $input, true);
         abort_if($amounts['discount_minor'] > 0 && ! $counter->can('pos.discount'), 403, 'You are not allowed to give discounts.');
-        $total = array_sum($amounts) - 2 * $amounts['discount_minor'];
+        [$total, $rounding] = $this->rounded($counter, array_sum($amounts) - 2 * $amounts['discount_minor']);
         abort_unless($total === Money::minor($input['expected_total']), 409, 'The order total changed. Review the amount before confirming.');
         $previousTotal = $bill ? $this->totals($counter, $bill->id)['total_minor'] : 0;
         abort_if($previousTotal + $total > Money::MAX_MINOR, 422, 'This addition would exceed the maximum bill amount.');
@@ -124,7 +152,8 @@ final class Billing
 
         $bill ??= PosBill::create($counter->scope() + [
             'mode' => $mode, 'status' => 'open',
-            'simulated' => $counter->staff->restaurant->tenant_type !== 'production',
+            'simulated' => $counter->staff->restaurant->tenant_type !== 'production', 'order_type' => $type,
+        ] + $delivery + [
             'visit_label' => $mode === 'pay_later' ? ($input['visit_label'] ?? null) : null,
             'table_visit_id' => $visit?->id, 'customer_id' => $customer,
         ]);
@@ -139,7 +168,7 @@ final class Billing
             'collection_token' => $mode === 'pay_first' ? ($input['collection_token'] ?? null) : null,
             'status' => 'accepted', 'preparation_status' => 'queued',
             'table_id' => $tableId, 'guest_request_id' => $request?->id,
-            'staff_id' => $counter->staff->id, 'total_minor' => $total,
+            'staff_id' => $counter->staff->id, 'total_minor' => $total, 'rounding_minor' => $rounding,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('pos_order_lines')->insert(array_map(
@@ -148,7 +177,7 @@ final class Billing
         ));
 
         if ($amounts['discount_minor'] > 0) {
-            $counter->audit('discount.applied', ['bill_id' => $bill->id, 'order_id' => $order, 'discount_minor' => $amounts['discount_minor'], 'subtotal_minor' => $subtotal]);
+            $counter->audit('discount.applied', ['bill_id' => $bill->id, 'order_id' => $order, 'discount_minor' => $amounts['discount_minor'], 'subtotal_minor' => $subtotal] + (filled($input['discount_percent'] ?? null) ? ['discount_percent' => $input['discount_percent']] : []));
         }
         if ($request) {
             $counter->rows('guest_requests')->where('id', $request->id)->update([
@@ -188,6 +217,16 @@ final class Billing
         abort_if($subtotal > Money::MAX_MINOR, 422, 'This order exceeds the maximum bill amount.');
 
         $amounts = ['subtotal_minor' => $subtotal, 'discount_minor' => Money::minor($input['discount'] ?? '0')];
+        if (filled($input['discount_percent'] ?? null)) {
+            [$whole, $fraction] = array_pad(explode('.', $input['discount_percent'], 2), 2, '');
+            $basisPoints = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+            if ($basisPoints > 10000 || ($amounts['discount_minor'] > 0 && $basisPoints > 0)) {
+                throw ValidationException::withMessages(['discount' => 'Give the discount as an amount or as a percent up to 100, not both.']);
+            }
+            if ($basisPoints > 0) {
+                $amounts['discount_minor'] = intdiv($subtotal * $basisPoints * 2 + 10000, 20000);
+            }
+        }
         $included = ['vat_incl_minor' => 0, 'sd_incl_minor' => 0, 'service_incl_minor' => 0];
         $manual = ['vat' => Money::minor($input['vat'] ?? '0'), 'sd' => Money::minor($input['sd'] ?? '0'), 'service' => Money::minor($input['service'] ?? '0')];
         $weights = array_map(fn ($line) => (int) $line['unit_price_minor'] * (int) $line['quantity'], $snapshots);
@@ -220,6 +259,21 @@ final class Billing
         unset($snapshot);
 
         return [$snapshots, $amounts, $included, $subtotal];
+    }
+
+    /**
+     * The bill total after rounding to the nearest whole taka (half up), when the branch uses it, and the signed difference.
+     *
+     * @return array{0:int,1:int}
+     */
+    public function rounded(Counter $counter, int $exact): array
+    {
+        if (! $counter->branch->round_to_taka) {
+            return [$exact, 0];
+        }
+        $total = intdiv($exact + 50, 100) * 100;
+
+        return [$total, $total - $exact];
     }
 
     private function settle(Counter $counter, array $input): int
@@ -379,6 +433,15 @@ final class Billing
             $amount = $quantity === $left ? $value : intdiv($value * $quantity * 2 + $left, 2 * $left);
             $parts[$id] = [$quantity, $amount];
             $total += $amount;
+        }
+        // The last refund of a bill also gives back the rounding that was added to (or taken off) the total, so the customer
+        // always gets back exactly what was paid.
+        if ($open->every(fn ($line) => ($wanted[$line->id] ?? 0) === (int) $line->quantity - (int) $line->refunded_qty)) {
+            $rounding = (int) (clone $orders)->where('status', 'accepted')->sum('rounding_minor');
+            $last = array_key_last($parts);
+            $adjusted = max(0, $parts[$last][1] + $rounding);
+            $total += $adjusted - $parts[$last][1];
+            $parts[$last][1] = $adjusted;
         }
         abort_if($total <= 0, 409, 'There is nothing to refund for the dishes picked.');
         // The manager may give back less than the suggested amount (never more); the reason is already required and audited.

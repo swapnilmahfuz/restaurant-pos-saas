@@ -52,12 +52,28 @@
                         @endforeach
                     </select>
                 </label>
-                <label>Receipt footer (optional) <input name="receipt_footer" maxlength="120" value="{{ $counter->branch->receipt_footer }}"></label>
                 <button>Save billing settings</button>
             </form>
         </section>
     @endif
     @if ($counter->staff->role === 'owner')
+        <section id="layout">
+            <h2>Receipt and bill layout</h2>
+            <p><small>The logo is shared by all branches. The texts and the rounding apply to {{ $counter->branch->name }}.</small></p>
+            <form method="POST" action="{{ route('staff.pos.layout', $counter->branch) }}" enctype="multipart/form-data">
+                @csrf
+                <label class="option"><input type="hidden" name="show_logo" value="0"><input type="checkbox" name="show_logo" value="1" @checked($counter->branch->receipt_show_logo)> Show the logo on receipts</label>
+                @if ($logo)
+                    <p><small>A logo is saved for this restaurant.</small></p>
+                    <label class="option"><input type="checkbox" name="remove_logo" value="1"> Remove the current logo</label>
+                @endif
+                <label>Upload a logo (JPG, PNG or WebP, up to 3 MB) <input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+                <label>Header message (optional, under the restaurant name) <input name="receipt_header" maxlength="120" value="{{ $counter->branch->receipt_header }}"></label>
+                <label>Footer message (optional) <input name="receipt_footer" maxlength="120" value="{{ $counter->branch->receipt_footer }}"></label>
+                <label class="option"><input type="hidden" name="round_to_taka" value="0"><input type="checkbox" name="round_to_taka" value="1" @checked($counter->branch->round_to_taka)> Round each order total to the nearest whole taka (a Rounding line shows on the bill)</label>
+                <button>Save receipt and bill layout</button>
+            </form>
+        </section>
         <section id="access">
             <h2>Who may do what</h2>
             <p><small>Owners can always do everything. Applies to the whole restaurant.</small></p>

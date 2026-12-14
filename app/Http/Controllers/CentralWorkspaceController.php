@@ -80,6 +80,7 @@ class CentralWorkspaceController
                 $tenant = Restaurant::query()->lockForUpdate()->findOrFail($restaurant->id);
                 abort_unless($tenant->approval_status === 'approved' && ! $tenant->retired_at && $tenant->tenant_type !== 'demo', 409);
                 $branch = $tenant->branches()->create($input);
+                $branch->forceFill(['round_to_taka' => true])->save();
                 CommercialAudit::record('branch.approved', $request->user('central'), $tenant, $branch, ['source' => 'central']);
             }, 3);
         } catch (UniqueConstraintViolationException) {

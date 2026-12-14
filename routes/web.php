@@ -46,6 +46,7 @@ Route::prefix('t/{token}')->name('guest.')->where(['token' => '[A-Za-z0-9]{1,64}
 });
 
 Route::get('r/{token}', [ReceiptController::class, 'show'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.show');
+Route::get('r/{token}/logo', [ReceiptController::class, 'publicLogo'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.logo');
 Route::get('r/{token}/download', [ReceiptController::class, 'download'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:guest-view')->name('receipt.download');
 
 Route::post('logout', [SessionController::class, 'logout'])->name('logout');
@@ -81,6 +82,8 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('bills/{bill}/receipt', [ReceiptController::class, 'print'])->whereNumber('bill')->name('receipt');
             Route::post('bills/{bill}/receipt-link', [ReceiptController::class, 'link'])->whereNumber('bill')->name('receipt.link');
             Route::post('bills/{bill}/receipt-revoke', [ReceiptController::class, 'revoke'])->whereNumber('bill')->name('receipt.revoke');
+            Route::get('receipt-logo', [ReceiptController::class, 'logo'])->name('logo');
+            Route::get('photo/{product}', [CounterController::class, 'photo'])->whereNumber('product')->name('photo');
             Route::get('bills/{bill}/receipt-qr.png', [ReceiptController::class, 'qr'])->whereNumber('bill')->name('receipt.qr');
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
             Route::get('manage/items', [PosManagementController::class, 'items'])->name('items');
@@ -90,6 +93,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('manage/taxes', [PosManagementController::class, 'taxRate'])->name('taxes');
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
+            Route::post('manage/receipt-layout', [PosManagementController::class, 'receiptLayout'])->name('layout');
             Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
         });
         Route::prefix('branches/{branch}/customers')->name('crm.')->group(function (): void {

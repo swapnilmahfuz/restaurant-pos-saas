@@ -8,6 +8,7 @@ use App\Domain\Pos\Money;
 use App\Domain\Pos\Permissions;
 use App\Domain\Pos\Tax;
 use App\Models\MenuProduct;
+use App\Support\Images;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class PosManagementController
         }
 
         return view('pos.menu', [
-            'counter' => $counter, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
+            'counter' => $counter, 'logo' => DB::table('restaurants')->where('id', $restaurant)->value('logo_path') !== null, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
             'categories' => DB::table('menu_categories')->where('restaurant_id', $restaurant)->orderBy('name')->get()->keyBy('id'),
         ]);
     }
@@ -92,6 +93,7 @@ class PosManagementController
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'string', Money::INPUT],
             'active' => ['required', 'boolean'],
+            'photo' => ['nullable', ...Images::RULES], 'remove_photo' => ['sometimes', 'boolean'],
             'taxes' => ['sometimes', 'array'], 'taxes.*' => ['nullable', Rule::in(['excl', 'incl'])],
             'vat_rate' => ['nullable', 'string', 'regex:/\A\d{1,2}(\.\d{1,2})?\z/'], 'vat_mode' => ['nullable', Rule::in(['excl', 'incl', 'none'])],
             'sd_rate' => ['nullable', 'string', 'regex:/\A\d{1,2}(\.\d{1,2})?\z/'], 'sd_mode' => ['nullable', Rule::in(['excl', 'incl', 'none'])],
@@ -110,7 +112,8 @@ class PosManagementController
             $charges[$kind] = ['bp' => $bp, 'mode' => $input[$kind.'_mode'] ?? 'excl'];
         }
 
-        $counter->locked(function (Counter $counter) use ($input, $charges) {
+        $photo = $request->file('photo');
+        $counter->locked(function (Counter $counter) use ($input, $charges, $photo) {
             abort_unless($counter->can('pos.menu'), 403);
             $restaurant = $counter->staff->restaurant_id;
             $category = DB::table('menu_categories')->where('restaurant_id', $restaurant)->where('id', $input['category_id'])->firstOrFail();
@@ -125,6 +128,12 @@ class PosManagementController
             } else {
                 $product = MenuProduct::create($values + ['restaurant_id' => $restaurant]);
                 DB::table('branch_products')->insert($counter->scope() + ['product_id' => $product->id, 'available' => true]);
+            }
+            if ($photo || ! empty($input['remove_photo'])) {
+                $previous = DB::table('menu_products')->where('restaurant_id', $restaurant)->where('id', $product->id)->value('photo_path');
+                DB::table('menu_products')->where('restaurant_id', $restaurant)->where('id', $product->id)
+                    ->update(['photo_path' => $photo ? Images::store($photo, $restaurant, 'food', 480) : null]);
+                Images::forget($previous);
             }
             if ($counter->staff->role === 'owner' && $charges !== []) {
                 $assigned = [];
@@ -263,6 +272,37 @@ class PosManagementController
         });
 
         return to_route('staff.pos.manage', $branch);
+    }
+
+    /** The receipt and bill layout: logo on or off, header and footer text, and whether bills round to the whole taka. */
+    public function receiptLayout(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+        $input = $request->validate([
+            'receipt_header' => ['nullable', 'string', 'max:120'], 'receipt_footer' => ['nullable', 'string', 'max:120'],
+            'show_logo' => ['required', 'boolean'], 'round_to_taka' => ['required', 'boolean'],
+            'logo' => ['nullable', ...Images::RULES], 'remove_logo' => ['sometimes', 'boolean'],
+        ]);
+        $logo = $request->file('logo');
+
+        $counter->locked(function (Counter $counter) use ($input, $logo) {
+            abort_unless($counter->staff->role === 'owner', 403);
+            $outlet = $counter->branch;
+            $outlet->receipt_header = filled($input['receipt_header'] ?? null) ? trim($input['receipt_header']) : null;
+            $outlet->receipt_footer = filled($input['receipt_footer'] ?? null) ? trim($input['receipt_footer']) : null;
+            $outlet->receipt_show_logo = (bool) $input['show_logo'];
+            $outlet->round_to_taka = (bool) $input['round_to_taka'];
+            if ($logo || ! empty($input['remove_logo'])) {
+                $previous = DB::table('restaurants')->where('id', $counter->staff->restaurant_id)->value('logo_path');
+                DB::table('restaurants')->where('id', $counter->staff->restaurant_id)->update(['logo_path' => $logo ? Images::store($logo, $counter->staff->restaurant_id, 'logo', 320) : null]);
+                Images::forget($previous);
+            }
+            $counter->audit('receipt.layout', ['show_logo' => (bool) $input['show_logo'], 'logo_changed' => (bool) $logo, 'logo_removed' => ! $logo && ! empty($input['remove_logo']), 'round_to_taka' => (bool) $input['round_to_taka']]);
+            $outlet->save();
+        });
+
+        return to_route('staff.pos.manage', $branch)->with('status', 'Receipt and bill layout saved.');
     }
 
     public function permissions(Request $request, string $branch): RedirectResponse

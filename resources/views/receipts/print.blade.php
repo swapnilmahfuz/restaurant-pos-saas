@@ -7,6 +7,6 @@
         · Paper: <a href="{{ route('staff.pos.receipt', [$counter->branch, $data['bill']->id, 'width' => 58]) }}">58 mm</a>
         <a href="{{ route('staff.pos.receipt', [$counter->branch, $data['bill']->id, 'width' => 80]) }}">80 mm</a>
     </p>
-    <div class="receipt receipt-{{ $width }}">@include('receipts.body')</div>
+    <div class="receipt receipt-{{ $width }}">@include('receipts.body', ['logoUrl' => route('staff.pos.logo', $counter->branch)])</div>
     <script src="{{ asset('print.js') }}?v={{ @filemtime(public_path('print.js')) }}" defer></script>
 @endsection

@@ -29,10 +29,27 @@
     <section>
         <h2>Settled sales breakdown</h2>
         <table class="breakdown">
-            <thead><tr><th>Sub total</th><th>VAT</th><th>SD</th><th>Service charge</th><th>Discount</th></tr></thead>
-            <tbody><tr><td>{{ $m($summary['subtotal']) }}</td><td>{{ $m($summary['vat']) }}</td><td>{{ $m($summary['sd']) }}</td><td>{{ $m($summary['service']) }}</td><td>{{ $m($summary['discount']) }}</td></tr></tbody>
+            <thead><tr><th>Sub total</th><th>VAT</th><th>SD</th><th>Service charge</th><th>Discount</th><th>Rounding</th></tr></thead>
+            <tbody><tr><td>{{ $m($summary['subtotal']) }}</td><td>{{ $m($summary['vat']) }}</td><td>{{ $m($summary['sd']) }}</td><td>{{ $m($summary['service']) }}</td><td>{{ $m($summary['discount']) }}</td><td>{{ $m($summary['rounding']) }}</td></tr></tbody>
         </table>
         <p><small>Sub total is before discount and taxes. VAT, SD and service include amounts that were already inside the item prices.</small></p>
+    </section>
+
+    <section>
+        <h2>Settled sales by order type</h2>
+        <table>
+            <thead><tr><th>Order type</th><th class="n">Orders</th><th class="n">Amount</th></tr></thead>
+            <tbody>
+                @foreach (\App\Domain\Pos\Billing::ORDER_TYPES as $code => $label)
+                    <tr><td>{{ $label }}</td><td class="n">{{ $types[$code]['orders'] ?? 0 }}</td><td class="n">{{ $m($types[$code]['amount'] ?? 0) }}</td></tr>
+                @endforeach
+                @foreach (\App\Domain\Pos\Billing::DELIVERY_CHANNELS as $code => $label)
+                    @if (isset($channels[$code]))
+                        <tr><td>&nbsp;&nbsp;Delivery · {{ $label }}</td><td class="n">{{ $channels[$code]['orders'] }}</td><td class="n">{{ $m($channels[$code]['amount']) }}</td></tr>
+                    @endif
+                @endforeach
+            </tbody>
+        </table>
     </section>
 
     <div class="grid-2">

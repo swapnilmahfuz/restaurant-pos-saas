@@ -31,12 +31,41 @@
                     <h2 id="cart-heading">Current order
                         <small class="chip-note">{{ $tableVisit ? 'Table '.$table->code : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Visit #'.$visit->id : 'Counter sale')) }} · {{ $payFirst ? 'Pay First' : 'Pay Later' }}</small>
                     </h2>
+                    @unless ($visit || $tableVisit || $guestRequest)
+                        <div class="order-type" role="radiogroup" aria-label="Order type">
+                            @foreach (\App\Domain\Pos\Billing::ORDER_TYPES as $code => $label)
+                                <label class="type-tab"><input type="radio" name="order_type" value="{{ $code }}" @checked($loop->first)><span>{{ $label }}</span></label>
+                            @endforeach
+                        </div>
+                        @if ($tables)
+                            <label id="table-pick">Table
+                                <select name="table_id">
+                                    <option value="">No table yet</option>
+                                    @foreach ($tables as $row)
+                                        <option value="{{ $row->id }}">{{ $row->code }} · {{ $row->capacity }} seats{{ in_array($row->id, $busyTables) ? ' · in use' : '' }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                        @endif
+                        <fieldset id="delivery-fields" hidden>
+                            <label>Delivery from
+                                <select name="delivery_channel">
+                                    @foreach (\App\Domain\Pos\Billing::DELIVERY_CHANNELS as $code => $label)
+                                        <option value="{{ $code }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label>Customer phone <input name="delivery_phone" maxlength="25" inputmode="tel" autocomplete="off"></label>
+                            <label>Delivery address <input name="delivery_address" maxlength="250" autocomplete="off"></label>
+                        </fieldset>
+                    @endunless
                     <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
                     @if ($counter->can('pos.discount') || ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id)))
                         <details>
                             <summary>Discount and charges</summary>
                             @if ($counter->can('pos.discount'))
                                 <label>Discount amount <input name="discount" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
+                                <label>or discount percent (%) <input name="discount_percent" inputmode="decimal" placeholder="0" maxlength="6"></label>
                             @endif
                             @if ($counter->can('pos.charges') && ! \App\Domain\Pos\Tax::configured($counter->staff->restaurant_id))
                                 <label>VAT amount <input name="vat" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
