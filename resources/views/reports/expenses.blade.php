@@ -8,7 +8,7 @@
     @if ($counter->can('reports.expenses'))
         <section>
             <h2>Record an expense</h2>
-            <form method="POST" action="{{ route('staff.reports.expenses.store', $counter->branch) }}">
+            <form method="POST" class="form-grid" action="{{ route('staff.reports.expenses.store', $counter->branch) }}">
                 @csrf
                 <input type="hidden" name="key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <label>Date <input type="date" name="expense_date" value="{{ old('expense_date', $today) }}" max="{{ $today }}" required></label>
@@ -24,7 +24,7 @@
                     </select>
                 </label>
                 <label>Reference (optional) <input name="reference" maxlength="120"></label>
-                <button type="submit">Save expense</button>
+                <div class="wide"><button type="submit">Save expense</button></div>
             </form>
         </section>
     @endif

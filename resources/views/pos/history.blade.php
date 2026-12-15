@@ -2,15 +2,22 @@
 @section('title', $open ? 'Open visits' : 'Bill history')
 @section('content')
     @include('pos.navigation')
-    <ul class="bill-list">
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>Bill</th><th>Visit</th><th>Status</th><th>Date and time</th></tr></thead>
+        <tbody>
         @forelse ($bills as $bill)
-            <li>
-                <a href="{{ route('staff.pos.bill', [$counter->branch, $bill->id]) }}">Bill #{{ $bill->id }} @if ($bill->visit_label) · {{ $bill->visit_label }} @endif</a>
-                <span>{{ ucfirst($bill->status) }} · {{ $bill->created_at }}</span>
-            </li>
+            <tr>
+                <td><a href="{{ route('staff.pos.bill', [$counter->branch, $bill->id]) }}"><strong>Bill #{{ $bill->id }}</strong></a></td>
+                <td>{{ $bill->visit_label ?: '—' }}</td>
+                <td><span class="pill {{ $bill->status === 'settled' ? 'ok' : ($bill->status === 'open' ? 'warn' : 'off') }}">{{ ucfirst($bill->status) }}</span></td>
+                <td>{{ $bill->created_at }}</td>
+            </tr>
         @empty
-            <li>{{ $open ? 'No open visits.' : 'No bills for this branch.' }}</li>
+            <tr><td colspan="4">{{ $open ? 'No open visits.' : 'No bills for this branch.' }}</td></tr>
         @endforelse
-    </ul>
+        </tbody>
+    </table>
+    </div>
     @include('pos.pages', ['pages' => $bills])
 @endsection
