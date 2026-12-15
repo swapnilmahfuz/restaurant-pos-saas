@@ -133,10 +133,10 @@ class CounterController
     public function serve(Request $request, string $branch, string $order): RedirectResponse
     {
         $counter = Counter::open($request->user('staff'), $branch, $request->user('staff')->role === 'waiter');
-        $line = $request->validate(['line' => ['nullable', 'integer', 'min:1']])['line'] ?? null;
-        $counter->locked(fn (Counter $locked) => Tickets::serve($locked, (int) $order, $line));
+        $input = $request->validate(['line' => ['nullable', 'integer', 'min:1'], 'back' => ['nullable', 'in:kitchen']]);
+        $counter->locked(fn (Counter $locked) => Tickets::serve($locked, (int) $order, $input['line'] ?? null));
 
-        return to_route('staff.pos.ready', $branch);
+        return to_route(($input['back'] ?? null) === 'kitchen' ? 'staff.kitchen.index' : 'staff.pos.ready', $branch);
     }
 
     public function customer(Request $request, string $branch, string $bill): RedirectResponse
@@ -265,7 +265,7 @@ class CounterController
             }
         }
 
-        return $this->result($branch, $billing->execute($counter, $validated), $counter);
+        return $this->result($branch, $billing->execute($counter, $validated), $counter, $validated['action']);
     }
 
     /** Live price check for the cart: the server works out discount, taxes and total so the counter never guesses. */
@@ -285,13 +285,31 @@ class CounterController
         return response()->json($amounts + $included + ['rounding_minor' => $rounding, 'total_minor' => $total, 'automatic' => Tax::configured($counter->staff->restaurant_id)]);
     }
 
-    private function result(string $branch, int $bill, Counter $counter): JsonResponse
+    private function result(string $branch, int $bill, Counter $counter, ?string $action = null): JsonResponse
     {
         // the token of the latest order on the bill: the number the customer is given
         $token = $counter->rows('pos_orders')->where('bill_id', $bill)->orderByDesc('id')->value('collection_token');
 
         $inUse = Tickets::tokensInUse($counter);
 
-        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill]), 'token' => $token, 'tokens_in_use' => $inUse, 'free_token' => Tickets::freeToken($inUse)]);
+        return response()->json(['bill_url' => route('staff.pos.bill', [$branch, $bill]), 'print' => $this->slips($branch, $bill, $counter, $action), 'token' => $token, 'tokens_in_use' => $inUse, 'free_token' => Tickets::freeToken($inUse)]);
+    }
+
+    /**
+     * Slips to print right after a new order or a settlement: the money receipt once the bill is paid and the branch prints receipts,
+     * and the kitchen token for a new order when the branch prints kitchen tickets. Each is its own page, printed one after the other.
+     *
+     * @return array{receipt: ?string, ticket: ?string}
+     */
+    private function slips(string $branch, int $bill, Counter $counter, ?string $action): array
+    {
+        $paid = $counter->rows('pos_bills')->where('id', $bill)->value('status') === 'settled';
+        $receipt = in_array($action, ['order', 'settle'], true) && $paid && in_array($counter->branch->receipt_mode, ['printed', 'hybrid'], true)
+            ? route('staff.pos.receipt', [$branch, $bill]) : null;
+        $order = $action === 'order' ? $counter->rows('pos_orders')->where('bill_id', $bill)->where('status', 'accepted')->orderByDesc('id')->value('id') : null;
+        $ticket = $order && $counter->branch->kitchen_output !== 'kds' && $counter->staff->role !== 'waiter'
+            ? route('staff.kitchen.ticket', [$branch, $order]) : null;
+
+        return ['receipt' => $receipt, 'ticket' => $ticket];
     }
 }

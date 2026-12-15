@@ -15,20 +15,23 @@
 </h2>
             @if ($ticket->additional)<p><span class="additional">ADDITIONAL ORDER</span></p>@endif
             @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
-            <p>{{ ucfirst($ticket->preparation_status) }} · waiting {{ $minutes }} min</p>
+            <p>{{ $ticket->preparation_status === 'ready' ? 'Ready' : 'Preparing' }} · waiting {{ $minutes }} min</p>
             <ul>
                 @foreach ($ticket->lines as $line)
                     <li><strong>{{ $line->quantity }} × {{ $line->product_name }}</strong>@if ($line->note) — {{ $line->note }}@endif</li>
                 @endforeach
             </ul>
             @if ($counter->branch->kitchen_output !== 'print')
-                @if ($ticket->preparation_status === 'queued')
-                    <form method="POST" action="{{ route('staff.kitchen.advance', [$counter->branch, $ticket->id, 'preparing']) }}">@csrf<button type="submit">Start preparing</button></form>
-                @elseif ($ticket->preparation_status === 'preparing')
-                    <form method="POST" action="{{ route('staff.kitchen.advance', [$counter->branch, $ticket->id, 'ready']) }}">@csrf<button type="submit">Mark ready</button></form>
-                @else
-                    <p>Ready for serving.</p>
-                @endif
+                <div class="ticket-actions">
+                    @if ($ticket->preparation_status !== 'ready')
+                        <form method="POST" action="{{ route('staff.kitchen.advance', [$counter->branch, $ticket->id, 'ready']) }}">@csrf<button type="submit">Food ready</button></form>
+                    @else
+                        <span class="pill ok">Food ready</span>
+                    @endif
+                    @if ($counter->can('orders.deliver'))
+                        <form method="POST" action="{{ route('staff.pos.serve', [$counter->branch, $ticket->id]) }}">@csrf<input type="hidden" name="back" value="kitchen"><button type="submit" @disabled($ticket->preparation_status !== 'ready') title="Mark food ready first">Delivered</button></form>
+                    @endif
+                </div>
             @endif
             @if ($counter->branch->kitchen_output !== 'kds')
                 <p><a href="{{ route('staff.kitchen.ticket', [$counter->branch, $ticket->id]) }}">Print ticket</a></p>

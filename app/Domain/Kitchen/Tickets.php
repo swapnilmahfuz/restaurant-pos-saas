@@ -53,7 +53,10 @@ final class Tickets
         });
     }
 
-    /** Move a ticket one step. Repeating a step that already happened is harmless; skipping or reversing is refused. */
+    /**
+     * Move a ticket forward. The kitchen has one button, "Food ready": a queued ticket goes straight to ready (the
+     * preparing step is recorded at the same moment). Repeating a step that already happened is harmless; going back is refused.
+     */
     public static function advance(Counter $counter, int $id, string $to): void
     {
         abort_unless(in_array($to, ['preparing', 'ready'], true), 422);
@@ -62,10 +65,18 @@ final class Tickets
         if ($order->preparation_status === $to || ($to === 'preparing' && $order->preparation_status === 'ready')) {
             return;
         }
-        abort_unless((self::NEXT[$order->preparation_status] ?? null) === $to, 409, 'This ticket is not in the expected state. Reload the board.');
-        $counter->rows('pos_orders')->where('id', $id)->update([
-            'preparation_status' => $to, $to === 'preparing' ? 'preparing_at' : 'ready_at' => now(), 'prepared_by' => $counter->staff->id, 'updated_at' => now(),
-        ]);
+        abort_unless(in_array($order->preparation_status, ['queued', 'preparing'], true) && ($to === 'ready' || $order->preparation_status === 'queued'), 409, 'This ticket is not in the expected state. Reload the board.');
+        $changes = ['preparation_status' => $to, 'prepared_by' => $counter->staff->id, 'updated_at' => now()];
+        if ($to === 'ready') {
+            $changes += ['ready_at' => now()] + ($order->preparing_at === null ? ['preparing_at' => now()] : []);
+        } else {
+            $changes['preparing_at'] = now();
+        }
+        $counter->rows('pos_orders')->where('id', $id)->update($changes);
+        if ($to === 'ready' && $order->preparation_status === 'queued') {
+            $counter->audit('kitchen.preparing', ['order_id' => $id]);
+            Consumption::post($counter, $id, 'preparing');
+        }
         $counter->audit('kitchen.'.$to, ['order_id' => $id]);
         Consumption::post($counter, $id, $to);
     }
