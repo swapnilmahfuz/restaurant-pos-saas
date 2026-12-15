@@ -17,8 +17,12 @@
         "slips": {
             "status": "locked",
             "files": {
-                "public/css/pos-slips.css": "e88a774f8c7113cf2ebd929f04492c48dc533f8b72c1346c9e2f6542adda538f",
-                "resources/views/pos/connection.blade.php": "fbd93631c9fbc192a1d6e329d31782e254a328415a60b7703d15016fd6dccc20"
+                "public/css/pos-slips.css": "39f75aa56fb635ee5bd19bb2f08f8de4d602c15910a679cd28e005500f58a117",
+                "resources/views/pos/connection.blade.php": "fbd93631c9fbc192a1d6e329d31782e254a328415a60b7703d15016fd6dccc20",
+                "resources/views/receipts/body.blade.php": "3f313b8e6ccd0693ea58e88e8152e77cfcae3e4165cf46a3f7cd5fb790af4d50",
+                "resources/views/receipts/print.blade.php": "c6b209c4f7b15bce2d34c88e3321dcae41ba984a2a690fd48a34b836f338ca30",
+                "resources/views/receipts/show.blade.php": "f3c43909d567d2d23cf9f2dc2d7447568e4648500731164c9f145344d8fd3152",
+                "resources/views/kitchen/ticket.blade.php": "8b9a1c79dd38b58913893932b68f4925db62ddf336c7eae3380540044dced6cb"
             }
         }
     }

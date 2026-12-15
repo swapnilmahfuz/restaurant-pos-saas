@@ -1,4 +1,7 @@
 @extends('guest.layout')
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/pos-slips.css') }}?v={{ @filemtime(public_path('css/pos-slips.css')) }}">
+@endpush
 @section('title', ($data['kind'] === 'slip' ? 'Payment slip' : 'Receipt').' · Bill #'.$data['bill']->id)
 @section('content')
     <div class="receipt receipt-a4">@include('receipts.body', ['logoUrl' => route('receipt.logo', $token)])</div>

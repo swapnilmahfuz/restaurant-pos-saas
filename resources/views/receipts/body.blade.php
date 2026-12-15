@@ -1,20 +1,21 @@
 @php($money = \App\Domain\Pos\Money::display(...))
 @if ($data['logo'] && isset($logoUrl))<p class="receipt-logo"><img src="{{ $logoUrl }}" alt="{{ $data['restaurant'] }} logo"></p>@endif
-<h2>{{ $data['restaurant'] }}</h2>
-<h3>{{ $data['branch'] }}</h3>
-@if ($data['header'])<p>{{ $data['header'] }}</p>@endif
-<h3>
+<h2 class="slip-title">{{ $data['restaurant'] }}</h2>
+<p class="slip-sub">{{ $data['branch'] }}</p>
+@if ($data['header'])<p class="slip-sub">{{ $data['header'] }}</p>@endif
+<p class="slip-kind">
     @if ($data['kind'] === 'slip') PAYMENT SLIP — NOT A RECEIPT (UNPAID)
     @elseif ($data['refunded']) RECEIPT — REFUNDED
     @else PAID RECEIPT @endif
-</h3>
-@if ($data['sandbox'])<p>SANDBOX — not a real sale</p>@endif
-<p>Bill #{{ $data['bill']->id }} @if ($data['table']) · Table {{ $data['table'] }} @endif</p>
-<p>{{ \Illuminate\Support\Carbon::parse($data['bill']->created_at)->timezone('Asia/Dhaka')->format('d M Y H:i') }}</p>
-<p>{{ \App\Domain\Pos\Billing::ORDER_TYPES[$data['order_type']] }}@if ($data['delivery_channel']) · {{ \App\Domain\Pos\Billing::DELIVERY_CHANNELS[$data['delivery_channel']] }}@endif</p>
-<hr>
+</p>
+@if ($data['sandbox'])<p class="slip-sub">SANDBOX — not a real sale</p>@endif
+<p class="slip-sub">Bill #{{ $data['bill']->id }} @if ($data['table']) · Table {{ $data['table'] }} @endif · {{ \Illuminate\Support\Carbon::parse($data['bill']->created_at)->timezone('Asia/Dhaka')->format('d M Y H:i') }}</p>
+<p class="slip-sub">{{ \App\Domain\Pos\Billing::ORDER_TYPES[$data['order_type']] }}@if ($data['delivery_channel']) · {{ \App\Domain\Pos\Billing::DELIVERY_CHANNELS[$data['delivery_channel']] }}@endif</p>
 @foreach ($data['orders'] as $order)
-    <p><strong>Order #{{ $order->day_number }}@if ($order->collection_token) · Token {{ $order->collection_token }}@endif</strong></p>
+    <hr>
+    @if ($order->collection_token)<p class="slip-sub">WOODEN COLLECTION TOKEN</p><p class="slip-token">{{ $order->collection_token }}</p>@endif
+    <p class="slip-sub">Order #{{ $order->day_number }}</p>
+    <hr>
     @foreach ($data['lines']->get($order->id, []) as $line)
         <div class="row"><span>{{ $line->quantity }} × {{ $line->product_name }}</span><span>{{ $money($line->quantity * $line->unit_price_minor) }}</span></div>
     @endforeach
@@ -38,4 +39,4 @@
 @foreach ($data['payments'] as $payment)
     <div class="row"><span>{{ ucfirst($payment->kind) }} ({{ \App\Domain\Pos\Counter::METHODS[$payment->method] ?? $payment->method }})</span><span>{{ $money($payment->amount_minor) }}</span></div>
 @endforeach
-@if ($data['footer'])<hr><p>{{ $data['footer'] }}</p>@endif
+@if ($data['footer'])<hr><p class="slip-foot">{{ $data['footer'] }}</p>@endif

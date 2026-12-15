@@ -19,3 +19,6 @@
 `docs/ui-lock.json` holds a SHA-256 of each locked file and `tests/Feature/UiLockTest.php` fails if one changes.
 A PR for another item must not touch them. A PR that is meant to change a locked screen runs `php bin/ui-lock.php`, commits the new hashes and says so in its description.
 Next screens to lock one by one: kitchen board, order history, bill, menu management, login.
+
+## Printed slips (locked)
+Layouts follow the Cafe Rimjhim "Printed Slip Layouts" preview. Money receipt: restaurant name, branch, status line (PAID RECEIPT / PAYMENT SLIP / REFUNDED), "WOODEN COLLECTION TOKEN" with the large token, order number, items with prices, totals, payments, footer. Kitchen token: "KITCHEN TOKEN", order number, order type, time, large token, items and notes, no prices. Files: `receipts/body`, `receipts/print`, `receipts/show`, `kitchen/ticket`, `css/pos-slips.css`.
