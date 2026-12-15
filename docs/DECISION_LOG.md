@@ -219,3 +219,12 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - Kitchen board is a card grid with a status colour on top of each card (waiting amber, ready green, late red) and the large token badge.
 - Only the layout language was adopted. Business rules, online-only operation and the strict CSP are unchanged. Nothing from the Café Rimjhim public site, library, offline sync or service worker is used.
 - Remaining pages keep their structure and pick up the new colours; any further page-by-page layout work is a later change.
+
+## Staff profile chooser on a remembered browser
+
+- Owner decision: after a successful staff sign-in, the browser remembers the restaurant. The next visit to the staff sign-in page shows a profile chooser (initial circle, name, role) instead of asking for the restaurant email. Clicking a profile asks for the password only. A link switches to the staff-email form, and "Not this restaurant? Change" forgets the restaurant.
+- Authentication is unchanged on the server: restaurant email, staff email and password are still all checked. The staff email now comes from the chosen profile (server side, never rendered) instead of being typed.
+- The remembered restaurant is an encrypted, HTTP-only, same-site cookie (`pos_device`, one year) holding only the restaurant id. It is set after any successful staff sign-in and cleared by "Change". Suspended, expired and demo restaurants are ignored.
+- Only active staff of that restaurant are listed; the list shows no email addresses. A profile id from another restaurant, an inactive member or a missing cookie is refused. Profile sign-in is throttled to 5 attempts per minute per IP and profile (30 per IP).
+- Trade-off recorded: anyone using a browser that remembers a restaurant can see its staff names and roles. A new or unknown browser still finds the restaurant by email, which keeps the existing lookup throttle.
+- Central administrators keep their separate sign-in and guard; they have no profile chooser.

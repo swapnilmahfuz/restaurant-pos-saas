@@ -603,3 +603,26 @@ progress { height: .55rem; border: 0; border-radius: 8px; overflow: hidden; }
 progress::-webkit-progress-bar { background: #efeae4; }
 progress::-webkit-progress-value { background: #aa7455; border-radius: 8px; }
 progress::-moz-progress-bar { background: #aa7455; border-radius: 8px; }
+
+/* ---------- profile chooser (staff sign-in on a remembered browser) ---------- */
+.login-card { text-align: center; max-width: 52rem; margin: 1rem auto 2rem; }
+.login-card .company-badge.big { width: 5.4rem; height: 5.4rem; font-size: 2.2rem; margin: 0 auto .8rem; background: #ebded0; color: #805037; }
+.login-title { margin: .3rem 0 0; font-size: 1.6rem; }
+.login-caption { color: var(--muted); margin: .3rem 0 1.4rem; }
+.profiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.2rem 3rem; margin: 1.5rem auto; }
+.profile-choice { display: flex; flex-direction: column; align-items: center; gap: .45rem; width: 7.5rem; color: var(--ink); text-decoration: none; }
+.profile-choice > span { display: grid; place-items: center; width: 5.8rem; height: 5.8rem; border-radius: 50%; font-size: 1.8rem; font-weight: 700; background: #ead5c1; color: #58493e; transition: transform .12s ease, box-shadow .12s ease; }
+.profile-choice:nth-child(4n+2) > span { background: #dce4d5; }
+.profile-choice:nth-child(4n+3) > span { background: #d5e3ee; }
+.profile-choice:nth-child(4n+4) > span { background: #ead5e0; }
+a.profile-choice:hover > span, a.profile-choice:focus-visible > span { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(50, 41, 34, .18); }
+.profile-choice strong { font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; }
+.profile-choice small { color: var(--muted); }
+.profiles.one { margin-top: 0; }
+.login-card .profile-form { max-width: 22rem; margin: 0 auto; text-align: left; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.login-card .profile-form input { max-width: none; }
+.login-card .profile-form button { width: 100%; margin-top: .6rem; padding: .75rem 1rem; }
+.login-links { margin: 1rem 0 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+body:has(.login-card) main { text-align: center; max-width: 52rem; margin-inline: auto; padding-top: 2.5rem; }
+body:has(.login-card) main > h1 { text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--muted); margin-bottom: .5rem; }
+body:has(.login-card) .login-card .profile-form label { text-align: left; }
