@@ -1,5 +1,8 @@
 @extends('layout')
 @section('title', ($bill->status === 'settled' ? 'Paid bill #' : 'Bill #').$bill->id)
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/pos-pay.css') }}?v={{ @filemtime(public_path('css/pos-pay.css')) }}">
+@endpush
 @section('content')
     @include('pos.navigation')
     @include('pos.connection')

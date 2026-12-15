@@ -1,0 +1,21 @@
+# UI structure and lock
+
+## Structure
+- `public/app.css` — shell, forms, tables and every screen not yet locked. Type is the Café Rimjhim stack: Arial, Nirmala UI, Segoe UI at 14px.
+- `public/css/pos-sale.css` — New sale: menu, one order panel, pinned Total/Pay footer.
+- `public/css/pos-pay.css` — payment window (New sale) and settle form (bill page). Same look as Rimjhim `.payment-modal`.
+- `public/css/pos-slips.css` — after payment: token card and the two printed slips.
+- Matching views: `pos/counter`, `pos/payment-fields`, `pos/connection`. Behaviour: `public/pos.js`.
+- Each screen loads only its own stylesheets with `@push('head')`. One screen = one stylesheet = one PR.
+
+## New sale rules (locked)
+- Current Order has one scrolling body; the Total, Pay and Back stay at the bottom.
+- Every cart line shows its own item note. The whole-order kitchen note is an open box.
+- Additional order is explained by a small (i) tip, not a paragraph. The reservation advance shows as a chip only when one is held.
+- Payment window: total payable, method buttons, received amount (blank = exact), quick cash, change to return, Cancel and "Confirm & Print Receipt". Split payment sits behind one link; references appear only for non-cash.
+- After payment: the money receipt prints first; when it is printed or cancelled the kitchen token prints next.
+
+## Lock
+`docs/ui-lock.json` holds a SHA-256 of each locked file and `tests/Feature/UiLockTest.php` fails if one changes.
+A PR for another item must not touch them. A PR that is meant to change a locked screen runs `php bin/ui-lock.php`, commits the new hashes and says so in its description.
+Next screens to lock one by one: kitchen board, order history, bill, menu management, login.

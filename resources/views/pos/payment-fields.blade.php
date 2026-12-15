@@ -1,41 +1,42 @@
-<p class="pay-label">Select payment method</p>
-<div class="pay-tiles" role="group" aria-label="Payment method">
-    @foreach ($counter->methods() as $code)
-        <button type="button" class="tile @if ($loop->first) on @endif" data-method="{{ $code }}">{{ $methods[$code] }}</button>
+{{-- Payment window body, shared by New sale and Settle bill. Styles: public/css/pos-pay.css (locked, see docs/UI_LOCK.md). --}}
+@php($allMethods = $counter->methods())
+<div class="payment-due"><span>Total payable</span><strong class="pay-total-out">0.00</strong><small>Includes VAT and discounts</small></div>
+<fieldset class="payment-methods">
+    <legend>Payment method</legend>
+    @foreach ($allMethods as $code)
+        <button type="button" class="tile @if ($loop->first) on @endif" data-method="{{ $code }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $methods[$code] }}</button>
     @endforeach
-</div>
-<div class="pay-figures">
-    <div><small>Total</small><strong class="pay-total-out pay-big">0.00</strong></div>
-    <div><small>Change to give</small><strong class="pay-change-big pay-big dark">0.00</strong></div>
-</div>
-<div class="pay-notes" role="group" aria-label="Cash received quick amounts">
-    @foreach ([1000, 500, 200, 100, 50, 20, 10] as $note)
-        <button type="button" class="secondary" data-note="{{ $note }}">{{ $note }}</button>
-    @endforeach
-</div>
-<fieldset class="pay-rows">
-    <legend>Payment details</legend>
+</fieldset>
+<fieldset class="pay-rows" data-pay-method="{{ $allMethods[0] ?? 'cash' }}">
+    <legend class="sr-only">Payment details</legend>
     @foreach ([1, 2, 3] as $n)
         @if ($n === 2)
+            <div class="pay-quick">
+                <div class="quick-cash pay-notes" role="group" aria-label="Quick cash amounts">
+                    @foreach ([20, 50, 100, 200, 500, 1000] as $note)
+                        <button type="button" data-note="{{ $note }}">{{ $note }}</button>
+                    @endforeach
+                </div>
+                <div class="payment-change"><span>Change to return</span><strong class="pay-change-big">0.00</strong></div>
+                <output class="pay-change" aria-live="polite"></output>
+            </div>
             <details class="split"><summary>Split between more methods</summary>
         @endif
-        <div class="pay-row">
-            <label>Method {{ $n }}
+        <div class="pay-row @if ($n === 1) first @endif">
+            <label class="f-method">Method {{ $n }}
                 <select data-field="method">
                     @if ($n > 1)<option value="">Not used</option>@endif
-                    @foreach ($counter->methods() as $code)
+                    @foreach ($allMethods as $code)
                         <option value="{{ $code }}">{{ $methods[$code] }}</option>
                     @endforeach
                 </select>
             </label>
-            <label>Amount <input data-field="amount" inputmode="decimal" maxlength="12" placeholder="{{ $n === 1 ? 'Full amount' : '0.00' }}" autocomplete="off"></label>
-            <label>Reference <input data-field="reference" maxlength="120" autocomplete="off"></label>
-            <label>Cash received <input data-field="tendered" inputmode="decimal" maxlength="12" placeholder="Cash only" autocomplete="off"></label>
+            <label class="f-amount">Amount <input data-field="amount" inputmode="decimal" maxlength="12" placeholder="{{ $n === 1 ? 'Full amount' : '0.00' }}" autocomplete="off"></label>
+            <label class="f-received">Received Amount (BDT) <input data-field="tendered" inputmode="decimal" maxlength="12" placeholder="{{ $n === 1 ? 'Exact payment' : 'Cash only' }}" autocomplete="off"></label>
+            <label class="f-reference">Reference <input data-field="reference" maxlength="120" autocomplete="off"></label>
         </div>
         @if ($n === 3)
             </details>
         @endif
     @endforeach
-    <p><small>Leave the first amount blank to take the whole bill with one method. To split, enter every amount; they must add up to the bill. Change is given only from the cash part. Non-cash parts need a reference.</small></p>
-    <output class="pay-change" aria-live="polite"></output>
 </fieldset>

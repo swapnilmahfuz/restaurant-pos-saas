@@ -226,8 +226,21 @@ function showChange(root, total) {
     if (shown && total) shown.textContent = total;
 }
 
+function syncMethod(root) {
+    const method = root.querySelector('.pay-row.first [data-field=method]').value;
+    root.querySelector('.pay-rows').dataset.payMethod = method;
+    root.querySelectorAll('.payment-methods .tile').forEach(item => {
+        item.classList.toggle('on', item.dataset.method === method);
+        item.setAttribute('aria-pressed', item.dataset.method === method ? 'true' : 'false');
+    });
+}
+
+document.addEventListener('input', event => {
+    if (event.target.matches('.pay-row.first [data-field=method]')) syncMethod(event.target.closest('form'));
+});
+
 document.addEventListener('click', event => {
-    const tile = event.target.closest('.pay-tiles .tile');
+    const tile = event.target.closest('.payment-methods .tile');
     const note = event.target.closest('.pay-notes [data-note]');
     if (!tile && !note) return;
     const root = (tile ?? note).closest('form');
@@ -239,12 +252,12 @@ document.addEventListener('click', event => {
     } else {
         method.value = tile.dataset.method;
     }
-    root.querySelectorAll('.pay-tiles .tile').forEach(item => item.classList.toggle('on', item.dataset.method === method.value));
+    syncMethod(root);
     method.dispatchEvent(new Event('input', {bubbles: true}));
 });
 
 document.addEventListener('click', event => {
-    if (event.target.closest('#pay-modal .modal-close, #pay-modal .modal-backdrop')) {
+    if (event.target.closest('#pay-modal .modal-close, #pay-modal .payment-cancel, #pay-modal .modal-backdrop')) {
         event.preventDefault();
         closePay();
     }
@@ -462,20 +475,13 @@ function renderCart() {
         remove.setAttribute('aria-label', 'Remove ' + line.name);
         const noteBox = document.createElement('div');
         noteBox.className = 'cart-note';
-        noteBox.hidden = !line.note;
         const note = document.createElement('input');
         note.maxLength = 250;
         note.value = line.note;
-        note.placeholder = 'Note for the kitchen';
+        note.placeholder = 'Item note (optional)';
         note.setAttribute('aria-label', 'Item note for ' + line.name);
         note.addEventListener('input', () => { line.note = note.value; });
         noteBox.append(note);
-        const edit = button('✎', () => {
-            noteBox.hidden = !noteBox.hidden;
-            if (!noteBox.hidden) note.focus();
-        });
-        edit.className = 'remove';
-        edit.setAttribute('aria-label', 'Note for ' + line.name);
         const off = document.createElement('div');
         off.className = 'line-disc';
         off.hidden = !itemWise();
@@ -501,7 +507,7 @@ function renderCart() {
             refreshQuote();
         });
         off.append(offLabel, offBox, offUnit);
-        row.append(name, stepper, total, edit, remove, off, noteBox);
+        row.append(name, stepper, total, remove, off, noteBox);
         display.append(row);
     }
     refreshQuote();
@@ -632,16 +638,18 @@ if (cart) {
             notice('The server is still working out the total. Wait a moment, then press Pay again.');
             return;
         }
+        showChange(cart, format(calculate().total));
         openPay();
     });
     cart.elements.category.addEventListener('change', () => refreshMenu(1));
     const advances = JSON.parse(cart.dataset.advances || '{}');
     const showAdvance = table => {
         const held = advances[table];
-        document.querySelector('#advance-amount').textContent = held ? 'BDT ' + format(held) : 'None';
+        document.querySelector('#advance-box').hidden = !held;
+        document.querySelector('#advance-amount').textContent = held ? 'BDT ' + format(held) : '';
         document.querySelector('#advance-note').textContent = held
-            ? 'BDT ' + format(held) + ' paid in advance for the reservation at this table. It is taken off the bill when the bill is settled.'
-            : 'No reservation advance is held for this table.';
+            ? ' It is taken off the bill when the bill is settled.'
+            : '';
     };
     showAdvance(cart.dataset.contextTable);
     cart.elements.table_id?.addEventListener('change', () => showAdvance(cart.elements.table_id.value));

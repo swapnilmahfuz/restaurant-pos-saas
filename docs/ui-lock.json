@@ -1,0 +1,25 @@
+{
+    "screens": {
+        "new-sale": {
+            "status": "locked",
+            "files": {
+                "public/css/pos-sale.css": "a2651747904f499ce65139bc886c7cfa7c7c71750c5ebc361a37a18552ea0290",
+                "resources/views/pos/counter.blade.php": "5d08d1ce3b957ab8ebf750c168cdc42811bf15d8927bec084ebfc33325f2ad68"
+            }
+        },
+        "payment": {
+            "status": "locked",
+            "files": {
+                "public/css/pos-pay.css": "16ef92dc0994c3b5444c7d265704389f6284b5329a188cba9770504bf895d045",
+                "resources/views/pos/payment-fields.blade.php": "9c950c99085083bee1d45892e153c900c86dd2ea24fd16f81abb9c3fcdcc1ea1"
+            }
+        },
+        "slips": {
+            "status": "locked",
+            "files": {
+                "public/css/pos-slips.css": "e88a774f8c7113cf2ebd929f04492c48dc533f8b72c1346c9e2f6542adda538f",
+                "resources/views/pos/connection.blade.php": "fbd93631c9fbc192a1d6e329d31782e254a328415a60b7703d15016fd6dccc20"
+            }
+        }
+    }
+}
