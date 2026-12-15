@@ -7,12 +7,14 @@ use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Pos\Permissions;
 use App\Domain\Pos\Tax;
+use App\Domain\Pos\VoidPassword;
 use App\Models\MenuProduct;
 use App\Support\Images;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -33,7 +35,7 @@ class PosManagementController
         }
 
         return view('pos.menu', [
-            'counter' => $counter, 'logo' => DB::table('restaurants')->where('id', $restaurant)->value('logo_path') !== null, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
+            'counter' => $counter, 'voidProtected' => VoidPassword::isSet($counter), 'logo' => DB::table('restaurants')->where('id', $restaurant)->value('logo_path') !== null, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
             'categories' => DB::table('menu_categories')->where('restaurant_id', $restaurant)->orderBy('name')->get()->keyBy('id'),
         ]);
     }
@@ -303,6 +305,23 @@ class PosManagementController
         });
 
         return to_route('staff.pos.manage', $branch)->with('status', 'Receipt and bill layout saved.');
+    }
+
+    /** The void password: the owner sets it here; it is asked for when an order is cancelled, a bill voided or money refunded. */
+    public function voidPassword(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+        $input = $request->validate([
+            'current_password' => ['required', 'string', 'max:72'],
+            'void_password' => ['required', 'string', 'min:6', 'max:72', 'confirmed'],
+        ]);
+        if (! Hash::check($input['current_password'], $counter->staff->password)) {
+            throw ValidationException::withMessages(['current_password' => 'Your own sign-in password is not correct.']);
+        }
+        $counter->locked(fn (Counter $locked) => VoidPassword::set($locked, $input['void_password']));
+
+        return to_route('staff.pos.manage', $branch)->with('status', 'Void password saved.');
     }
 
     public function permissions(Request $request, string $branch): RedirectResponse

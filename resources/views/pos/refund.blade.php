@@ -29,6 +29,9 @@
                 </label>
             </fieldset>
             <label>Reason <input name="reason" required maxlength="250"></label>
+            @if ($voidProtected ?? false)
+                <label>Void password <input type="password" name="void_password" autocomplete="off" required maxlength="72"></label>
+            @endif
             <label>Refund transaction reference (non-cash) <input name="reference" maxlength="120"></label>
             <label class="option"><input type="checkbox" name="confirmed" required>
                 {{ $bill->simulated ? 'Confirm simulated refund' : 'I confirm this amount was returned' }}

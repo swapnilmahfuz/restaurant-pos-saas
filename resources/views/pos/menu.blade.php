@@ -71,6 +71,21 @@
                 <button>Save receipt and bill layout</button>
             </form>
         </section>
+        <section id="void-password">
+            <h2>Void password</h2>
+            @if ($voidProtected)
+                <p><small>A void password is set. It is asked when an order is cancelled, a bill voided or money refunded. Saving a new one replaces it.</small></p>
+            @else
+                <p class="notice">No void password is set yet, so cancelling, voiding and refunding are only limited by who may do them. Set one to protect them.</p>
+            @endif
+            <form method="POST" action="{{ route('staff.pos.void-password', $counter->branch) }}">
+                @csrf
+                <label>Your own sign-in password <input type="password" name="current_password" autocomplete="current-password" required></label>
+                <label>New void password (6 or more characters) <input type="password" name="void_password" autocomplete="new-password" minlength="6" required></label>
+                <label>Type it again <input type="password" name="void_password_confirmation" autocomplete="new-password" minlength="6" required></label>
+                <button>Save void password</button>
+            </form>
+        </section>
         <section id="access">
             <h2>Who may do what</h2>
             <p><small>Owners can always do everything. Applies to the whole restaurant.</small></p>

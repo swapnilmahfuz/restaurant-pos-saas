@@ -95,6 +95,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('manage/availability', [PosManagementController::class, 'availability'])->name('availability');
             Route::post('manage/settings', [PosManagementController::class, 'settings'])->name('settings');
             Route::post('manage/receipt-layout', [PosManagementController::class, 'receiptLayout'])->name('layout');
+            Route::post('manage/void-password', [PosManagementController::class, 'voidPassword'])->middleware('throttle:10,1')->name('void-password');
             Route::post('manage/permissions', [PosManagementController::class, 'permissions'])->name('permissions');
         });
         Route::prefix('branches/{branch}/customers')->name('crm.')->group(function (): void {
