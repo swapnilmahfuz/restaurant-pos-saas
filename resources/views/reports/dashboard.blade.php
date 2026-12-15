@@ -62,7 +62,7 @@
                         <span class="rank-no">{{ $loop->iteration }}</span>
                         <span class="rank-body">
                             <b>{{ $item['name'] }}@if ($item['deleted']) <small>(deleted item)</small>@endif</b>
-                            <svg viewBox="0 0 100 4" preserveAspectRatio="none" class="rank-bar" aria-hidden="true"><rect width="100" height="4" rx="2" fill="#edf2ee"/><rect width="{{ round(100 * $item['quantity'] / $topMax, 1) }}" height="4" rx="2" fill="#00704a"/></svg>
+                            <svg viewBox="0 0 100 4" preserveAspectRatio="none" class="rank-bar" aria-hidden="true"><rect width="100" height="4" rx="2" fill="#edf2ee"/><rect width="{{ round(100 * $item['quantity'] / $topMax, 1) }}" height="4" rx="2" fill="#995940"/></svg>
                         </span>
                         <span class="rank-val"><b>{{ $item['quantity'] }} sold</b><small>{{ $m($item['amount']) }}</small></span>
                     </li>
@@ -85,7 +85,7 @@
                 </tbody>
             </table>
             @php($mixTotal = max(1, array_sum($mix)))
-            @php($palette = ['#00704a', '#2b9a6e', '#8fc9ae', '#cba258', '#1e3932', '#b7c9bf'])
+            @php($palette = ['#995940', '#b9775a', '#dcb59c', '#dca15c', '#6e3f2e', '#e6d8cc'])
             @if ($mix)
                 <div class="donut-row">
                     <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="Payment methods share">
@@ -120,7 +120,7 @@
                 @php($x = 12 + $loop->index * (720 / $n))
                 <g>
                     <title>{{ $date }} · {{ $m($day['gross']) }}</title>
-                    <rect x="{{ round($x, 1) }}" y="{{ 190 - $height }}" width="{{ $w }}" height="{{ max($height, 1) }}" rx="3" fill="{{ $day['gross'] > 0 ? '#00704a' : '#c7d3cc' }}"/>
+                    <rect x="{{ round($x, 1) }}" y="{{ 190 - $height }}" width="{{ $w }}" height="{{ max($height, 1) }}" rx="3" fill="{{ $day['gross'] > 0 ? '#995940' : '#c7d3cc' }}"/>
                     @if ($n <= 31 || $loop->index % ceil($n / 31) === 0)<text x="{{ round($x + $w / 2, 1) }}" y="210" font-size="9" text-anchor="middle">{{ substr($date, 8, 2) }}</text>@endif
                 </g>
             @endforeach
@@ -135,7 +135,7 @@
             @php($height = (int) round(180 * $amount / $max))
             <g>
                 <title>{{ sprintf('%02d:00–%02d:59', $hour, $hour) }} · {{ $m($amount) }}</title>
-                <rect x="{{ 12 + $hour * 30 }}" y="{{ 190 - $height }}" width="24" height="{{ max($height, 1) }}" rx="3" fill="{{ $amount > 0 ? '#00704a' : '#c7d3cc' }}"/>
+                <rect x="{{ 12 + $hour * 30 }}" y="{{ 190 - $height }}" width="24" height="{{ max($height, 1) }}" rx="3" fill="{{ $amount > 0 ? '#995940' : '#c7d3cc' }}"/>
                 <text x="{{ 24 + $hour * 30 }}" y="210" font-size="10" text-anchor="middle">{{ $hour }}</text>
             </g>
         @endforeach
