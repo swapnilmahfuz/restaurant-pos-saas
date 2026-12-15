@@ -5,11 +5,12 @@
     <nav class="pos-nav" aria-label="Kitchen workspace">
         <a href="{{ route('staff.kitchen.index', $counter->branch) }}">Reload</a>
     </nav>
+    @include('kitchen.overdue', ['overdue' => \App\Domain\Kitchen\Tickets::overdue($counter), 'link' => false])
     <p>This board reloads every 10 seconds. Tickets show no prices.</p>
     <div class="ticket-grid">
     @forelse ($tickets as $ticket)
         @php($minutes = (int) \Illuminate\Support\Carbon::parse($ticket->created_at)->diffInMinutes(now()))
-        <article class="ticket st-{{ $ticket->preparation_status }} @if ($minutes >= 20 && $ticket->preparation_status !== 'ready') late @endif">
+        <article class="ticket st-{{ $ticket->preparation_status }} @if ($minutes >= \App\Domain\Kitchen\Tickets::OVERDUE_MINUTES && $ticket->preparation_status !== 'ready') late @endif">
             <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) #{{ $ticket->day_number }}
                 @if ($ticket->table) · Table {{ $ticket->table }} @endif
 </h2>

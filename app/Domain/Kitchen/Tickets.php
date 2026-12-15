@@ -14,6 +14,16 @@ final class Tickets
 {
     public const NEXT = ['queued' => 'preparing', 'preparing' => 'ready'];
 
+    /** An accepted order that is not ready this many minutes after it was placed is flagged until the kitchen marks it ready. */
+    public const OVERDUE_MINUTES = 30;
+
+    /** How many orders are past the limit and still not ready. Ready clears the warning even while the food waits to be handed over. */
+    public static function overdue(Counter $counter): int
+    {
+        return $counter->rows('pos_orders')->where('status', 'accepted')->whereIn('preparation_status', ['queued', 'preparing'])->whereNull('delivered_at')
+            ->where('created_at', '<=', now()->subMinutes(self::OVERDUE_MINUTES))->count();
+    }
+
     /** Tickets still to be made or collected, oldest first, without any financial data. */
     public static function board(Counter $counter): Collection
     {

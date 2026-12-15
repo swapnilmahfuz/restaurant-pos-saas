@@ -25,15 +25,15 @@ Legend: **have** = already in this SaaS in some form; **new** = not in this SaaS
 | K1 | Cards with large token, order number, type, items, notes, age | have |
 | K2 | Only two buttons: Food ready, Delivered; no Start preparing | done in this change |
 | K3 | Delivered releases the token automatically | done in this change |
-| K4 | 30-minute overdue highlight and banner until Ready | differs (highlight at 20 minutes) |
+| K4 | 30-minute overdue highlight and banner until Ready | done in this change |
 | K5 | Per-line delivery with Pending / Partial status | have (Ready to serve page) |
 | K6 | KOT without prices, big token, TAKEAWAY marked, 58/80 mm compact | have |
 
 ## History, void and refund
 | # | Operation | Status here |
 |---|---|---|
-| H1 | Search by order number, or by token plus date | differs |
-| H2 | Void needs a separate void password; voided sales excluded from net sales but shown as a separate figure | differs (void/refund by permission and reason) |
+| H1 | Search by order number, or by token plus date | done in this change |
+| H2 | Void needs a separate void password; voided sales excluded from net sales but shown as a separate figure | password done in this change (cancel, void and refund); the separate voided figure is not built |
 | H3 | Owner sees any date range; staff see today only | have (role-based) |
 
 ## Reports and cash

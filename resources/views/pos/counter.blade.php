@@ -2,6 +2,7 @@
 @section('title', $tableVisit ? 'Table '.$table->code.' order' : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Add order to visit #'.$visit->id : 'New sale')))
 @section('content')
     @include('pos.navigation')
+    @include('kitchen.overdue', ['overdue' => $overdue, 'link' => true])
     @unless ($counter->staff->role === 'waiter')
         <div class="phone-lock" role="alert"><strong>Sales are not available on a phone screen.</strong> Please use a tablet, computer or POS terminal.</div>
     @endunless

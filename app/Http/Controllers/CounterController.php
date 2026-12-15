@@ -9,6 +9,7 @@ use App\Domain\Pos\Counter;
 use App\Domain\Pos\Menu;
 use App\Domain\Pos\Money;
 use App\Domain\Pos\Tax;
+use App\Domain\Pos\VoidPassword;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use App\Models\Staff;
@@ -86,7 +87,7 @@ class CounterController
         $inUse = Tickets::tokensInUse($counter);
 
         return view('pos.counter', [
-            'tokensInUse' => $inUse, 'freeToken' => Tickets::freeToken($inUse), 'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
+            'tokensInUse' => $inUse, 'freeToken' => Tickets::freeToken($inUse), 'overdue' => in_array($counter->staff->role, ['owner', 'manager', 'cashier', 'chef'], true) ? Tickets::overdue($counter) : 0, 'waiters' => $waiters, 'advanceByTable' => $advances->pluck('held', 'table_id')->map(fn ($held) => (int) $held)->all(), 'contextTable' => $contextTable,
             'tables' => $tables, 'busyTables' => $busy, 'counter' => $counter, 'visit' => $visit, 'methods' => Counter::METHODS,
             'capture' => Customers::canCapture($counter), 'tableVisit' => $tableVisit, 'guestRequest' => $guest ?? null, 'prefill' => $prefill, 'table' => $table,
         ]);
@@ -152,12 +153,26 @@ class CounterController
     {
         $counter = Counter::open($request->user('staff'), $branch);
         $open = $request->query('status') === 'open';
+        $input = $request->validate(['q' => ['nullable', 'string', 'max:40'], 'date' => ['nullable', 'date_format:Y-m-d']]);
+        $term = trim((string) ($input['q'] ?? ''));
+        $date = $input['date'] ?? null;
 
-        return view('pos.history', [
-            'counter' => $counter, 'open' => $open,
-            'bills' => $counter->rows('pos_bills')->when($open, fn ($query) => $query->where('status', 'open'))
-                ->latest('id')->simplePaginate(25)->withQueryString(),
-        ]);
+        $bills = $counter->rows('pos_bills')->when($open, fn ($query) => $query->where('status', 'open'));
+        if ($term !== '' || $date) {
+            // A bill matches by its own number, by the number of one of its orders, or by the token its customer held; a date narrows orders to that business day.
+            $orders = $counter->rows('pos_orders')->select('bill_id')
+                ->when($date, fn ($query) => $query->where('business_date', $date))
+                ->when($term !== '', fn ($query) => $query->where(fn ($match) => $match
+                    ->whereRaw('LOWER(collection_token) = ?', [mb_strtolower($term)])
+                    ->when(ctype_digit($term), fn ($digits) => $digits->orWhere('day_number', (int) $term))));
+            $bills->where(fn ($query) => $query->whereIn('id', $orders)
+                ->when(ctype_digit($term) && ! $date, fn ($digits) => $digits->orWhere('id', (int) $term)));
+        }
+        $bills = $bills->latest('id')->simplePaginate(25)->withQueryString();
+        $details = $counter->rows('pos_orders')->whereIn('bill_id', $bills->pluck('id'))->orderBy('id')
+            ->get(['bill_id', 'day_number', 'business_date', 'collection_token', 'status'])->groupBy('bill_id');
+
+        return view('pos.history', ['counter' => $counter, 'open' => $open, 'bills' => $bills, 'details' => $details, 'term' => $term, 'date' => $date]);
     }
 
     public function show(Request $request, string $branch, string $bill, Billing $billing): View
@@ -173,7 +188,7 @@ class CounterController
 
         return view('pos.bill', [
             'advanceApplied' => $held ? $applied : (int) $settledAdvance, 'amountDue' => $totals['total_minor'] - $applied,
-            'counter' => $counter, 'bill' => $record, 'orders' => $orders,
+            'counter' => $counter, 'bill' => $record, 'orders' => $orders, 'voidProtected' => VoidPassword::isSet($counter),
             'lines' => $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id'),
             'payments' => $counter->rows('pos_payments')->where('bill_id', $record->id)->orderBy('id')->get(),
             'totals' => $totals, 'methods' => Counter::METHODS,
@@ -241,6 +256,9 @@ class CounterController
                 'payments.*.reference' => ['nullable', 'string', 'max:120'], 'payments.*.tendered' => $money,
             ];
         }
+        if (in_array($action, VoidPassword::ACTIONS, true)) {
+            $rules += ['void_password' => ['nullable', 'string', 'max:72']];
+        }
         if (in_array($action, ['refund', 'cancel', 'void'], true)) {
             $rules += ['kitchen_started' => ['sometimes', 'boolean'], 'stock' => ['nullable', Rule::in(['return', 'waste'])]];
         }
@@ -263,6 +281,12 @@ class CounterController
             if (array_key_exists($optional, $validated) && $validated[$optional] === null) {
                 unset($validated[$optional]);   // absent and null mean the same thing; keep the idempotency fingerprint stable
             }
+        }
+
+        if (in_array($validated['action'], VoidPassword::ACTIONS, true)) {
+            abort_unless($counter->can('pos.'.$validated['action']), 403, 'You are not allowed to do this.');
+            VoidPassword::check($counter, $validated['void_password'] ?? null);
+            unset($validated['void_password']);   // never part of the stored request fingerprint
         }
 
         return $this->result($branch, $billing->execute($counter, $validated), $counter, $validated['action']);

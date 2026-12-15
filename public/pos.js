@@ -275,6 +275,7 @@ for (const form of operations) {
             ...(action === 'refund' ? {method: values.get('method') || undefined, reference: values.get('reference'), ...(values.get('amount') ? {amount: values.get('amount')} : {}), ...(everything ? {} : {lines})} : {}),
             ...(values.has('kitchen_started') ? {kitchen_started: true, stock: values.get('stock') || undefined} : {}),
             reason: values.get('reason'),
+            ...(values.has('void_password') ? {void_password: values.get('void_password')} : {}),
             confirmed: action === 'settle' ? true : values.has('confirmed'),
         });
     });

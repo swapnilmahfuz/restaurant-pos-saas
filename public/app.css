@@ -640,3 +640,7 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
     body.printing .print-sheet { display: block; }
     body.printing .print-sheet .ticket { max-width: none; border: 0; box-shadow: none; margin: 0 auto; }
 }
+
+.overdue-banner { margin: .6rem 0 1rem; padding: .75rem 1rem; border-radius: 10px; background: #feeee8; border: 1px solid #f0c9c6; border-left: 5px solid #dd6056; color: #8c2f21; }
+.overdue-banner a { margin-left: .6rem; font-weight: 700; }
+.history-search { align-items: end; }
