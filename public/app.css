@@ -587,3 +587,19 @@ button.unit-flip { padding: .35rem .7rem; background: var(--brand-dark); color: 
 .ticket-grid .ticket h2 { font-size: 1.3rem; }
 .ticket-grid .ticket form button { width: 100%; }
 .ticket-grid .ticket.st-ready form button, .ticket-grid .ticket.st-preparing form button { background: #26966d; border-color: #26966d; }
+
+/* ---------- Rimjhim details: badges, two-column forms, progress bars ---------- */
+.pill.ok { background: #e8f7ef; color: #158359; }
+.pill.warn { background: #fff3da; color: #af7218; }
+.pill.bad { background: #feeee8; color: #d65b45; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; max-width: 46rem; }
+.form-grid .wide { grid-column: 1 / -1; }
+.form-grid input:not([type="checkbox"]):not([type="radio"]), .form-grid select, .form-grid textarea { max-width: none; }
+@media (max-width: 700px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+.table-wrap { overflow-x: auto; }
+td strong { font-size: .95em; }
+progress, .rank-bar { accent-color: #aa7455; }
+progress { height: .55rem; border: 0; border-radius: 8px; overflow: hidden; }
+progress::-webkit-progress-bar { background: #efeae4; }
+progress::-webkit-progress-value { background: #aa7455; border-radius: 8px; }
+progress::-moz-progress-bar { background: #aa7455; border-radius: 8px; }
