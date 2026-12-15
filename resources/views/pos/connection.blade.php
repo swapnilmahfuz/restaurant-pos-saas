@@ -5,6 +5,12 @@
     data-csrf="{{ csrf_token() }}">
     <p id="pos-feedback" role="status" aria-live="polite"></p>
     <p id="token-big" class="token-big" role="status" hidden>Token <strong></strong><small>Hand this token to the customer.</small></p>
+    <div id="print-panel" class="print-panel" hidden>
+        <p id="print-state" role="status" aria-live="polite"></p>
+        <button id="print-receipt" type="button" class="secondary" hidden>Print money receipt</button>
+        <button id="print-ticket" type="button" class="secondary" hidden>Print kitchen token</button>
+    </div>
+    <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
     <div class="pos-actions">
         <button id="pos-lookup" type="button" hidden>Check server status</button>
         <button id="pos-retry" type="button" hidden>Retry same request</button>

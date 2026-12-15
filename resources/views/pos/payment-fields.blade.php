@@ -39,4 +39,3 @@
     <p><small>Leave the first amount blank to take the whole bill with one method. To split, enter every amount; they must add up to the bill. Change is given only from the cash part. Non-cash parts need a reference.</small></p>
     <output class="pay-change" aria-live="polite"></output>
 </fieldset>
-<label class="option"><input type="checkbox" name="confirmed" required> {{ $counter->staff->restaurant->tenant_type === 'production' ? 'I confirm payment was received' : 'Confirm simulated payment' }}</label>

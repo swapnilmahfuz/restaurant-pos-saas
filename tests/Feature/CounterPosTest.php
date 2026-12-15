@@ -152,7 +152,7 @@ class CounterPosTest extends TestCase
 
         $response = $this->postJson($root.'/requests', $order)->assertOk()->json();
         $this->postJson($root.'/requests', $order)->assertOk()->assertExactJson($response);
-        $this->getJson($root.'/requests/'.$order['key'])->assertOk()->assertExactJson($response);
+        $this->getJson($root.'/requests/'.$order['key'])->assertOk()->assertExactJson(array_diff_key($response, ['print' => 1]) + ['print' => ['receipt' => null, 'ticket' => null]]);   // a status check never asks for slips to be printed again
         $this->postJson($root.'/requests', array_replace($order, ['collection_token' => 'T-8']))->assertConflict();
         $this->postJson($root.'/requests', array_replace($order, ['key' => $this->key()]))->assertUnprocessable()->assertJsonValidationErrors('token');   // T-7 is still with the first order
         $this->postJson($root.'/requests', array_replace($order, ['key' => $this->key(), 'collection_token' => 'T-9']))->assertOk();

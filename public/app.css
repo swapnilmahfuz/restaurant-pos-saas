@@ -626,3 +626,17 @@ a.profile-choice:hover > span, a.profile-choice:focus-visible > span { transform
 body:has(.login-card) main { text-align: center; max-width: 52rem; margin-inline: auto; padding-top: 2.5rem; }
 body:has(.login-card) main > h1 { text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--muted); margin-bottom: .5rem; }
 body:has(.login-card) .login-card .profile-form label { text-align: left; }
+
+.ticket-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; align-items: center; }
+.ticket-actions form { margin: 0; }
+.ticket-actions .pill { justify-self: start; }
+
+/* ---------- slips printed right after payment ---------- */
+.print-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .6rem 0; }
+.print-panel p { margin: 0; flex: 1 1 18rem; }
+.print-sheet { display: none; }
+@media print {
+    body.printing main > *:not(#pos-connection), body.printing #pos-connection > *:not(#print-sheet), body.printing .sidebar, body.printing .shell > header { display: none !important; }
+    body.printing .print-sheet { display: block; }
+    body.printing .print-sheet .ticket { max-width: none; border: 0; box-shadow: none; margin: 0 auto; }
+}

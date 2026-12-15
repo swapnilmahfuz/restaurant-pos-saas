@@ -29,14 +29,15 @@ class KitchenReceiptsTest extends TestCase
         $this->as($chef)->get($kitchen)->assertOk()->assertSee('No tickets waiting');
 
         $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => 'W-17']))->assertOk();
-        $page = $this->as($chef)->get($kitchen)->assertOk()->assertSee('Flat white')->assertSee('Token W-17')->assertSee('Start preparing');
+        $page = $this->as($chef)->get($kitchen)->assertOk()->assertSee('Flat white')->assertSee('Token W-17')->assertSee('Food ready')->assertDontSee('Start preparing');
         $page->assertDontSee('12.50')->assertDontSee('1250');
         $orderId = DB::table('pos_orders')->value('id');
 
-        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertStatus(409);        // cannot skip a step
-        $this->post($kitchen.'/orders/'.$orderId.'/preparing')->assertRedirect();
-        $this->post($kitchen.'/orders/'.$orderId.'/preparing')->assertRedirect();     // repeating is harmless
-        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();
+        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();         // one button: queued goes straight to ready
+        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();         // repeating is harmless
+        $this->post($kitchen.'/orders/'.$orderId.'/preparing')->assertRedirect();     // going back is ignored once ready
+        $this->assertNotNull(DB::table('pos_orders')->value('preparing_at'));
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'kitchen.preparing']);
         $this->assertSame('ready', DB::table('pos_orders')->value('preparation_status'));
         $this->assertSame($chef->id, (int) DB::table('pos_orders')->value('prepared_by'));
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'kitchen.ready']);
@@ -111,12 +112,45 @@ class KitchenReceiptsTest extends TestCase
 
         $this->as($chef)->get($kitchen.'/orders/'.$orderId.'/ticket')->assertNotFound();   // display only
         $this->settings($owner, $branch, ['kitchen_output' => 'both']);
-        $this->as($chef)->get($kitchen)->assertSee('Print ticket')->assertSee('Start preparing');
+        $this->as($chef)->get($kitchen)->assertSee('Print ticket')->assertSee('Food ready');
         $this->get($kitchen.'/orders/'.$orderId.'/ticket')->assertOk()->assertSee('Flat white')->assertDontSee('12.50');
         $this->settings($owner, $branch, ['kitchen_output' => 'print']);
-        $this->as($chef)->get($kitchen)->assertSee('Print ticket')->assertDontSee('Start preparing');
+        $this->as($chef)->get($kitchen)->assertSee('Print ticket')->assertDontSee('Food ready');
         $this->post($kitchen.'/orders/'.$orderId.'/preparing')->assertForbidden();
         $this->settings($owner, $branch, ['kitchen_output' => 'bogus'], false)->assertSessionHasErrors('kitchen_output');
+    }
+
+    public function test_the_board_has_food_ready_and_delivered_buttons_and_delivery_releases_the_token(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $chef = $this->staff($tenant, $branch, 'chef');
+        $product = $this->product($branch, $owner);
+        $kitchen = '/staff/branches/'.$branch->id.'/kitchen';
+
+        $this->as($owner);
+        $this->settings($owner, $branch, ['receipt_mode' => 'hybrid', 'kitchen_output' => 'both']);
+        $first = $this->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => 'W-5']))->assertOk()->json();
+        $this->assertSame(['receipt', 'ticket'], array_keys($first['print']));
+        $this->assertStringContainsString('/receipt', $first['print']['receipt']);
+        $this->assertStringContainsString('/ticket', $first['print']['ticket']);
+        $orderId = DB::table('pos_orders')->value('id');
+
+        // the owner sees both buttons, Delivered waits for Food ready; there is no Start preparing step
+        $this->get($kitchen)->assertOk()->assertSee('Food ready')->assertSee('Delivered')->assertDontSee('Start preparing');
+        $this->post($this->pos($branch).'/orders/'.$orderId.'/serve', ['back' => 'kitchen'])->assertStatus(409);
+        // a chef marks food ready but cannot hand it over
+        $this->as($chef)->get($kitchen)->assertOk()->assertSee('Food ready')->assertDontSee('Delivered');
+        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();
+
+        // while the order is with the customer the token stays frozen; delivering releases it
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => 'W-5']))->assertUnprocessable()->assertJsonValidationErrors('token');
+        $this->post($this->pos($branch).'/orders/'.$orderId.'/serve', ['back' => 'kitchen'])->assertRedirect($kitchen);
+        $this->assertNotNull(DB::table('pos_orders')->value('delivered_at'));
+        $this->get($kitchen)->assertSee('No tickets waiting');
+        $this->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => 'W-5']))->assertOk();
+
+        // the payment window has no "I confirm payment was received" tick
+        $this->get($this->pos($branch))->assertOk()->assertDontSee('I confirm payment was received');
     }
 
     public function test_serving_is_separate_from_preparing_and_waiters_serve_only_their_tables(): void

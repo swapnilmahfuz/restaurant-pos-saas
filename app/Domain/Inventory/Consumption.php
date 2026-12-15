@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Consumption
 {
-    public const TRIGGERS = ['none' => 'Do not post consumption', 'preparing' => 'When the kitchen starts preparing', 'ready' => 'When the kitchen marks it ready', 'settled' => 'When the bill is paid'];
+    public const TRIGGERS = ['none' => 'Do not post consumption', 'preparing' => 'When the kitchen first marks the order (it goes straight to ready)', 'ready' => 'When the kitchen marks it ready', 'settled' => 'When the bill is paid'];
 
     /** Called after an order reaches a trigger point. Safe to call again. */
     public static function post(Counter $counter, int $order, string $trigger): void
