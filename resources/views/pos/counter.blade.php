@@ -1,5 +1,9 @@
 @extends('layout')
 @section('title', $tableVisit ? 'Table '.$table->code.' order' : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Add order to visit #'.$visit->id : 'New sale')))
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/pos-sale.css') }}?v={{ @filemtime(public_path('css/pos-sale.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/pos-pay.css') }}?v={{ @filemtime(public_path('css/pos-pay.css')) }}">
+@endpush
 @section('content')
     @include('pos.navigation')
     @include('kitchen.overdue', ['overdue' => $overdue, 'link' => true])
@@ -30,12 +34,13 @@
                     </div>
                 </section>
                 <section class="pos-order" aria-labelledby="cart-heading">
-                    <h2 id="cart-heading" class="sr-only">Current order</h2>
+                    <div class="op-title"><h2 id="cart-heading">Current Order</h2><button type="button" id="cart-clear" class="link">Clear</button></div>
+                    <p class="chip-note">{{ $tableVisit ? 'Table '.$table->code : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Visit #'.$visit->id : 'Counter sale')) }} · {{ $payFirst ? 'Pay First' : 'Pay Later' }}</p>
+                    <div class="op-scroll">
                     <div class="op-tabs" role="group" aria-label="Order sections">
                         <button type="button" class="on" data-tab="details">Order details</button>
                         <button type="button" data-tab="guest">Guest info</button>
                     </div>
-                    <p class="chip-note">{{ $tableVisit ? 'Table '.$table->code : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Visit #'.$visit->id : 'Counter sale')) }} · {{ $payFirst ? 'Pay First' : 'Pay Later' }}</p>
                     <div data-panel="details">
                         <div class="op-row">
                             @unless ($visit || $tableVisit || $guestRequest)
@@ -68,22 +73,19 @@
                                 @endif
                             @endunless
                         </div>
-                        <div class="op-head"><span>Food items</span><button type="button" id="cart-clear" class="link">Clear all</button></div>
                         <div id="cart-lines"><p class="empty">Tap a food item to add it.</p></div>
                         @if ($payFirst)
                             <div class="token-box">
                                 <div class="token-row">
-                                    <label>Token (wooden or pager) <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true" aria-describedby="token-help"></label>
-                                    <label class="option"><input type="checkbox" name="additional_order" value="1"> Additional order</label>
+                                    <label>Wooden token <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true"></label>
+                                    <span class="option"><label><input type="checkbox" name="additional_order" value="1"> Additional order</label>
+                                        <button type="button" class="info" aria-describedby="additional-tip" aria-label="What is an additional order?">i</button>
+                                        <span id="additional-tip" class="tip" role="tooltip">More food for a customer who still holds a token. Type that same token.</span></span>
                                 </div>
-                                <p id="token-help"><small>Tick Additional order only for more food for a customer who still holds a token; type that token.</small></p>
                                 <p class="token-meta"><small>Free token: <button type="button" id="token-free" class="link">{{ $freeToken }}</button> · In use: <span id="token-used">{{ $tokensInUse ? implode(', ', $tokensInUse) : 'none' }}</span></small></p>
                             </div>
                         @endif
-                        <details class="advance-box" id="advance-box">
-                            <summary>Advance <output id="advance-amount">None</output></summary>
-                            <p><small id="advance-note">A reservation advance held for the table shows here. It is taken off the bill when the bill is settled. Pick a table to see it.</small></p>
-                        </details>
+                        <p class="advance-chip" id="advance-box" hidden>Reservation advance held <output id="advance-amount"></output><span id="advance-note" class="sr-only"></span></p>
                         @if ($counter->can('pos.discount'))
                             <div class="op-discount">
                                 <div class="op-discount-head">
@@ -106,12 +108,10 @@
                                 <label>Service charge <input name="service" inputmode="decimal" placeholder="0.00" maxlength="12"></label>
                             </details>
                         @endif
+                        <label class="order-notes">Kitchen note for the whole order (optional)
+                            <textarea name="order_note" maxlength="250" rows="2" placeholder="Shown to the kitchen on the token"></textarea>
+                        </label>
                         <div id="cart-breakdown" class="totals"></div>
-                        <p class="pos-total">Total <output id="cart-total">0.00</output></p>
-                        <details class="order-notes">
-                            <summary>Notes</summary>
-                            <textarea name="order_note" maxlength="250" rows="2" placeholder="A note for the whole order, shown to the kitchen" aria-label="Order note"></textarea>
-                        </details>
                     </div>
                     <div data-panel="guest" hidden>
                         @unless ($visit || $tableVisit || $guestRequest)
@@ -135,25 +135,29 @@
                             <label>Visit label (optional) <input name="visit_label" maxlength="80"></label>
                         @endif
                     </div>
+                    </div>
                     <div class="pos-bar">
+                        <p class="pos-total">Total <output id="cart-total">0.00</output></p>
                         @if ($payFirst)
-                            <a href="#pay-modal" class="pay-open" id="pay-open">Pay <output id="pay-open-total">0.00</output></a>
+                            <a href="#pay-modal" class="pay-open" id="pay-open">Pay <output id="pay-open-total">0.00</output> →</a>
                         @else
                             <button type="submit" class="pay-open">Send unpaid order to the kitchen</button>
                         @endif
                         <a class="back-bar" href="{{ route('staff.branches.show', $counter->branch) }}">Back</a>
                     </div>
-                    @if ($payFirst)<p class="pos-foot"><small>The token and the order number are different. The order number is printed by the system; the token is the wooden or pager number you hand out.</small></p>@endif
                 </section>
             </div>
             @if ($payFirst)
                 <div class="modal" id="pay-modal">
                     <a class="modal-backdrop" href="#" aria-label="Close"></a>
-                    <div class="modal-box pay-box" role="dialog" aria-label="Order payment">
-                        <div class="modal-head"><h2>Order payment</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
+                    <div class="modal-box pay-box" role="dialog" aria-labelledby="pay-title">
+                        <div class="modal-head"><div><h2 id="pay-title">Order Payment</h2><small>Review payment, then print both slips</small></div><a class="modal-close" href="#" aria-label="Close payment">×</a></div>
                         @include('pos.payment-fields')
                         <p id="pay-feedback" role="status" aria-live="polite"></p>
-                        <button type="submit" class="pay-confirm">Confirm payment and order</button>
+                        <div class="payment-actions">
+                            <a href="#" class="quiet payment-cancel">Cancel</a>
+                            <button type="submit" class="pay-confirm">Confirm &amp; Print Receipt</button>
+                        </div>
                     </div>
                 </div>
             @endif

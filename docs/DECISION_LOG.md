@@ -243,3 +243,8 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 - **Open choice, decided for the owner to confirm:** until the owner sets a void password the three actions keep working with permissions only, and the settings page says so. The alternative is to block them until a password exists; say if you want that.
 - **History search.** Bill history can be searched by bill number, order number or token (token is not case-sensitive), with an optional date. Order numbers and tokens repeat every day, so a date narrows them to one day; a bill number alone matches on its own. Each row lists its orders and tokens. Searches only ever look at this branch.
 - **30-minute warning.** An accepted order that is not marked ready 30 minutes after it was placed turns red on the kitchen board, and a red banner with the count shows on the kitchen board and on New sale until the kitchen presses Food ready. No sound or pop-up; the board reloads every 10 seconds. The limit is the constant `Tickets::OVERDUE_MINUTES`.
+
+## New sale restarted in a structured, locked form
+Owner: the New sale text looked wrong, payment should copy Cafe Rimjhim, and finished screens must stay untouched while other items are built.
+Decision: Rimjhim font stack at 14px; one scrolling order body with pinned footer; visible item notes; (i) tip for Additional order; advance chip; Rimjhim payment window; screen styles split into `public/css/` and locked by hash (`docs/UI_LOCK.md`).
+Open: the 13px Rimjhim base size was not copied because it is small on tablets; confirm with the owner.

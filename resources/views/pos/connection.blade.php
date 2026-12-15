@@ -1,3 +1,6 @@
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/pos-slips.css') }}?v={{ @filemtime(public_path('css/pos-slips.css')) }}">
+@endpush
 <div id="pos-connection"
     data-submit="{{ route('staff.pos.submit', $counter->branch) }}"
     data-status="{{ route('staff.pos.status', [$counter->branch, '00000000-0000-4000-8000-000000000000']) }}"

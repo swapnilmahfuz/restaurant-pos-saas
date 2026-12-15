@@ -1,0 +1,34 @@
+/* After the order is accepted: token card and the two slips (money receipt, then kitchen token). LOCKED: see docs/UI_LOCK.md. */
+.token-big { display: flex; align-items: center; gap: .8rem; margin: .6rem 0; padding: .7rem 1rem; background: var(--brand-dark); color: #fff; border-radius: 14px; }
+.token-big strong { font-size: 2.4rem; letter-spacing: .04em; line-height: 1; }
+.token-big small { color: #e9e3dc; }
+.print-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .6rem 0; padding: .6rem .8rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.print-panel p { flex: 1 1 16rem; margin: 0; }
+.print-sheet { display: none; }
+@media print {
+    body.printing main > *:not(#pos-connection), body.printing #pos-connection > *:not(#print-sheet), body.printing .sidebar, body.printing .shell > header { display: none !important; }
+    body.printing .print-sheet { display: block; }
+    body.printing .print-sheet .ticket, body.printing .print-sheet .receipt { max-width: none; border: 0; box-shadow: none; margin: 0 auto; }
+}
+
+
+/* ---- printed slip layouts, like the Cafe Rimjhim "Printed Slip Layouts" preview ---- */
+.receipt, .ticket.kot { font-family: ui-monospace, "Courier New", monospace; background: #fff; color: #322922; text-align: center; }
+.receipt { padding: 1rem .8rem; border: 1px solid #decfc3; box-shadow: 0 8px 25px rgba(50, 41, 34, .07); }
+.receipt .slip-title { margin: 0; font-size: 1.05em; letter-spacing: .04em; text-transform: uppercase; }
+.receipt .slip-sub, .receipt .slip-kind { margin: .15rem 0; font-size: .85em; color: #81746a; letter-spacing: .05em; }
+.receipt .slip-kind { text-transform: uppercase; }
+.receipt .slip-token { margin: .1rem 0; font-size: 3.2em; font-weight: 800; line-height: 1.1; font-family: Arial, sans-serif; }
+.receipt .row { text-align: left; margin: .25rem 0; }
+.receipt hr, .ticket.kot hr { border: 0; border-top: 1px solid #e9e3dc; margin: .6rem 0; }
+.receipt .slip-foot { margin-top: .6rem; }
+.ticket.kot { max-width: 16rem; margin-inline: auto; padding: 1rem .8rem; border: 1px solid #decfc3; border-top-width: 1px; border-radius: 0; box-shadow: 0 8px 25px rgba(50, 41, 34, .07); }
+.ticket.kot p { margin: .15rem 0; }
+.ticket.kot .kot-heading { font-weight: 800; letter-spacing: .06em; }
+.ticket.kot .kot-support { color: #81746a; }
+.ticket.kot .kot-type, .ticket.kot .kot-time, .ticket.kot .kot-additional { font-weight: 800; }
+.ticket.kot .kot-token { margin: .3rem 0; font-size: 3.4em; font-weight: 800; line-height: 1.1; font-family: Arial, sans-serif; }
+.ticket.kot ul { list-style: none; padding: 0; margin: 0; text-align: left; }
+.ticket.kot li { margin: .3rem 0; font-size: 1em; }
+.ticket.kot .kot-note { display: block; font-weight: 800; }
+.ticket.kot h2 { display: none; }

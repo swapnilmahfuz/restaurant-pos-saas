@@ -40,7 +40,10 @@ final class Tickets
         $order = $counter->rows('pos_orders')->where('id', $id)->where('status', 'accepted')
             ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')->firstOrFail();
 
-        return self::withDetails($counter, collect([$order]))->first();
+        $ticket = self::withDetails($counter, collect([$order]))->first();
+        $ticket->order_type = $counter->rows('pos_bills')->where('id', $order->bill_id)->value('order_type');
+
+        return $ticket;
     }
 
     private static function withDetails(Counter $counter, Collection $orders): Collection

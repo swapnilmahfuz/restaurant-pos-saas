@@ -142,7 +142,7 @@ class CounterPosTest extends TestCase
         $this->actingAs($owner, 'staff');
         $product = $this->product($branch);
         $root = $this->root($branch);
-        $this->get($root)->assertOk()->assertSee('Confirm payment and order')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get($root)->assertOk()->assertSee('Confirm &amp; Print Receipt', false)->assertHeader('Cache-Control', 'no-store, private');
         $order = array_replace($this->order($product), ['collection_token' => 'T-7']);
         $this->postJson($root.'/requests', array_replace($order, ['confirmed' => false]))->assertUnprocessable();
         $this->postJson($root.'/requests', array_replace($order, ['method' => 'card']))->assertUnprocessable();

@@ -1,0 +1,29 @@
+{
+    "screens": {
+        "new-sale": {
+            "status": "locked",
+            "files": {
+                "public/css/pos-sale.css": "a2651747904f499ce65139bc886c7cfa7c7c71750c5ebc361a37a18552ea0290",
+                "resources/views/pos/counter.blade.php": "5d08d1ce3b957ab8ebf750c168cdc42811bf15d8927bec084ebfc33325f2ad68"
+            }
+        },
+        "payment": {
+            "status": "locked",
+            "files": {
+                "public/css/pos-pay.css": "16ef92dc0994c3b5444c7d265704389f6284b5329a188cba9770504bf895d045",
+                "resources/views/pos/payment-fields.blade.php": "9c950c99085083bee1d45892e153c900c86dd2ea24fd16f81abb9c3fcdcc1ea1"
+            }
+        },
+        "slips": {
+            "status": "locked",
+            "files": {
+                "public/css/pos-slips.css": "39f75aa56fb635ee5bd19bb2f08f8de4d602c15910a679cd28e005500f58a117",
+                "resources/views/pos/connection.blade.php": "fbd93631c9fbc192a1d6e329d31782e254a328415a60b7703d15016fd6dccc20",
+                "resources/views/receipts/body.blade.php": "3f313b8e6ccd0693ea58e88e8152e77cfcae3e4165cf46a3f7cd5fb790af4d50",
+                "resources/views/receipts/print.blade.php": "c6b209c4f7b15bce2d34c88e3321dcae41ba984a2a690fd48a34b836f338ca30",
+                "resources/views/receipts/show.blade.php": "f3c43909d567d2d23cf9f2dc2d7447568e4648500731164c9f145344d8fd3152",
+                "resources/views/kitchen/ticket.blade.php": "8b9a1c79dd38b58913893932b68f4925db62ddf336c7eae3380540044dced6cb"
+            }
+        }
+    }
+}
