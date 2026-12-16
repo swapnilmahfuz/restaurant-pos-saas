@@ -13,12 +13,7 @@ class LandingController
 {
     public function welcome(): View
     {
-        return view('welcome', ['phone' => self::callPhone()]);
-    }
-
-    public static function callPhone(): ?string
-    {
-        return DB::table('site_settings')->where('name', 'call_phone')->value('value');
+        return view('welcome', ['whatsapp' => 'https://wa.me/'.config('landing.whatsapp_number').'?text='.rawurlencode(config('landing.whatsapp_message'))]);
     }
 
     public function requestDemo(Request $request): RedirectResponse

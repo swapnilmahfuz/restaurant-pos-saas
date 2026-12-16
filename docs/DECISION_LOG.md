@@ -266,6 +266,6 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 
 - `/` is now the Stonebox Lab company page: cover banner, two hand-drawn service cards (Restaurant POS & ERP, Turf Management Software), three client logos (Khulna Turf, Aurora Café & Bistro, Café Rimjhim) and a Request a demo strip. Service cards and buttons open the existing `demo.request` form. No staff sign-in link, no "coming soon" wording.
 - Rounded shapes everywhere, thin grey strokes, palette unchanged. Drawing and entrance animations are CSS only (no JavaScript, no inline style; works under the strict CSP). Animations stop under reduced motion.
-- Company phone number 01997509956 is shown next to Request a demo and on the demo form. It is stored in `site_settings.call_phone` (seeded by migration `2027_01_08` only if no number is set) so central can still change it.
+- Request a demo (nav, service cards, contact strip) opens a WhatsApp chat with the owner (`config/landing.php`, default number 8801997509956, prefilled message). The number is not displayed and no call link is shown on the public page for now; the old demo form route and central demo-request list still exist. `site_settings.call_phone` stays a central setting but is not shown.
 - The landing client list is now fixed logos. The central "show on landing" flag still exists but no longer changes the page; decide later whether to remove it.
 - Staff have no link on the public page until `staff.` subdomain sign-in is built; `/staff/login` still works by address.

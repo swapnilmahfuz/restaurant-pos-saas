@@ -17,15 +17,17 @@ class LandingTest extends TestCase
     {
         $this->get('/')->assertOk()->assertSee('Stonebox Lab')->assertSee('Restaurant POS &amp; ERP', false)
             ->assertSee('Turf Management Software')->assertSee('Request a demo')->assertSee('Our clients')
-            ->assertSee('Khulna Turf')->assertSee('Café Rimjhim')->assertSee(route('demo.request'), false)
+            ->assertSee('Khulna Turf')->assertSee('Café Rimjhim')
             ->assertDontSee('central/login')->assertDontSee('Central')->assertDontSee('staff/login')
             ->assertDontSee('Staff sign in')->assertDontSee('Coming soon', false)->assertDontSee('style=', false);
     }
 
-    public function test_landing_page_shows_the_company_phone_number_and_the_demo_form_repeats_it(): void
+    public function test_request_a_demo_opens_whatsapp_and_no_phone_number_is_shown(): void
     {
-        $this->get('/')->assertSee('01997509956')->assertSee('tel:01997509956', false);
-        $this->get('/demo-request')->assertOk()->assertSee('01997509956')->assertSee('tel:01997509956', false);
+        $page = $this->get('/')->assertOk();
+        $page->assertSee('https://wa.me/8801997509956?text=', false)->assertSee('Request a demo');
+        $page->assertDontSee('>01997509956<', false)->assertDontSee('tel:', false)->assertDontSee('Call now');
+        $this->get('/demo-request')->assertOk()->assertDontSee('01997509956')->assertDontSee('tel:', false);
     }
 
     public function test_demo_request_is_stored_and_shown_to_central_only(): void
@@ -73,7 +75,7 @@ class LandingTest extends TestCase
         $this->get('/')->assertDontSee('Secret Diner')->assertDontSee('Aurora Cafe');
     }
 
-    public function test_central_sets_the_call_number_shown_on_the_landing_page(): void
+    public function test_central_call_number_is_stored_but_not_shown_on_the_company_page(): void
     {
         $admin = CentralAdmin::create(['email' => 'admin@example.test', 'password' => Hash::make('local-test-password-123')])->forceFill(['is_active' => true]);
         $admin->save();
@@ -81,8 +83,6 @@ class LandingTest extends TestCase
         $this->actingAs($admin, 'central')->put('/central/settings-contact', ['phone' => 'nope'])->assertSessionHasErrors('phone');
         $this->put('/central/settings-contact', ['phone' => '+880 1711-000000'])->assertRedirectToRoute('central.settings');
         $this->get('/central/settings')->assertSee('+880 1711-000000');
-        $this->get('/')->assertSee('+880 1711-000000')->assertSee('tel:+8801711000000', false)->assertDontSee('01997509956');
-        $this->put('/central/settings-contact', ['phone' => ''])->assertRedirect();
-        $this->get('/')->assertDontSee('tel:');
+        $this->get('/')->assertDontSee('+880 1711-000000')->assertDontSee('tel:', false);
     }
 }
