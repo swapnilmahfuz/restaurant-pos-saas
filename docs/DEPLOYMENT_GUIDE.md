@@ -57,7 +57,7 @@ The zip holds the app with `vendor/`, a `VERSION` file, a `MANIFEST.txt` (file l
 3. Open `https://domain/install.php`. All items must be green.
 4. Copy the text of `INSTALL-KEY.txt` into the page, enter the database details, the site address and the Super Admin email and password (15+ characters), and press **Install**.
 5. Add the one cron line the page shows (every minute).
-6. Sign in at `/central/login`.
+6. Sign in at `/staff/login` with the Super Admin email and password.
 
 The installer writes `.env` once (mode 600), runs the migrations, creates the Super Admin, builds config and view caches, and locks itself. A failed install removes `.env` and empties the database it just filled, so it can be pressed again.
 

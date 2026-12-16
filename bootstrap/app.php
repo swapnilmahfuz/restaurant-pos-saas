@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\BrowserResponseHeaders;
+use App\Http\Middleware\HideCentralFromGuests;
 use App\Http\Middleware\RequireActiveAccount;
+use App\Http\Middleware\SplitStaffHost;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,13 +17,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [BrowserResponseHeaders::class]);
+        $middleware->web(prepend: [SplitStaffHost::class, BrowserResponseHeaders::class]);
         $middleware->preventRequestForgery(except: ['hooks/*']);   // signed machine callbacks carry an HMAC, not a browser token
         $middleware->alias(['active' => RequireActiveAccount::class]);
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireActiveAccount::class);
-        $middleware->redirectGuestsTo(fn (Request $request) => route(
-            $request->is('central', 'central/*') ? 'central.login' : 'staff.login',
-        ));
+        $middleware->prependToPriorityList(RequireActiveAccount::class, HideCentralFromGuests::class);
+        $middleware->redirectGuestsTo(fn (Request $request) => route('staff.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

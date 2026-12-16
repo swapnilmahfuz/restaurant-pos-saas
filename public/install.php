@@ -83,7 +83,7 @@ $field = fn ($name, $label, $type = 'text', $default = '') => '<label for="'.$na
   <div class="card"><h2>Done. The software is installed.</h2>
   <p><b>Last step:</b> in the hosting panel open <b>Cron Jobs</b>, add this ONE line (every minute), and save:</p>
   <p><code><?= $h($in->cronLine()) ?></code></p>
-  <p>Then open <a href="/central/login">the Super Admin login</a> and sign in with the email and password you just typed.</p>
+  <p>Then open <a href="/staff/login">the sign-in page</a> and sign in with the email and password you just typed.</p>
   <p class="muted">This page is now locked. It is used only for updates, and only with the install key.</p></div>
 <?php } elseif ($installed) { ?>
   <div class="card"><h2>Installed · version <?= $h($in->version()) ?></h2>

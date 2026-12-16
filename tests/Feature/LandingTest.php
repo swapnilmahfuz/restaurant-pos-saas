@@ -39,7 +39,7 @@ class LandingTest extends TestCase
         $this->post('/demo-request', ['name' => 'Bot', 'phone' => '01711000000', 'website' => 'spam'])->assertSessionHasErrors('website');
         $this->assertSame(1, DB::table('demo_requests')->count());
 
-        $this->get('/central/demo-requests')->assertRedirect();
+        $this->get('/central/demo-requests')->assertNotFound();
         $admin = CentralAdmin::create(['email' => 'admin@example.test', 'password' => Hash::make('local-test-password-123')])->forceFill(['is_active' => true]);
         $admin->save();
         $id = DB::table('demo_requests')->value('id');
@@ -79,7 +79,7 @@ class LandingTest extends TestCase
     {
         $admin = CentralAdmin::create(['email' => 'admin@example.test', 'password' => Hash::make('local-test-password-123')])->forceFill(['is_active' => true]);
         $admin->save();
-        $this->put('/central/settings-contact', ['phone' => '01711000000'])->assertRedirect();
+        $this->put('/central/settings-contact', ['phone' => '01711000000'])->assertNotFound();
         $this->actingAs($admin, 'central')->put('/central/settings-contact', ['phone' => 'nope'])->assertSessionHasErrors('phone');
         $this->put('/central/settings-contact', ['phone' => '+880 1711-000000'])->assertRedirectToRoute('central.settings');
         $this->get('/central/settings')->assertSee('+880 1711-000000');

@@ -20,8 +20,8 @@ class PlatformSecretsTest extends TestCase
         $tenant = Restaurant::create(['name' => 'Bistro', 'email' => 'bistro@example.test']);
         $owner = $tenant->staff()->make(['name' => 'Owner', 'email' => 'o@example.test', 'password' => Hash::make('unused-secret')]);
         $owner->forceFill(['role' => 'owner'])->save();
-        $this->actingAs($owner, 'staff')->get('/central/settings')->assertRedirect('/central/login');
-        $this->put('/central/settings/messaging', ['value' => 'stolen'])->assertRedirect('/central/login');
+        $this->actingAs($owner, 'staff')->get('/central/settings')->assertNotFound();
+        $this->put('/central/settings/messaging', ['value' => 'stolen'])->assertNotFound();
         $this->assertSame(0, DB::table('platform_secrets')->count());
 
         $this->flushSession();

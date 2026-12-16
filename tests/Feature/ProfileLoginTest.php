@@ -19,7 +19,7 @@ class ProfileLoginTest extends TestCase
     {
         [$tenant, $owner] = $this->restaurant('Bistro');
 
-        $this->get('/staff/login')->assertOk()->assertSee('Find your company')->assertDontSee('Aurora Owner');
+        $this->get('/staff/login')->assertOk()->assertSee('Your ID (email)')->assertDontSee('Aurora Owner');
 
         $response = $this->post('/staff/login', ['restaurant_email' => $tenant->email, 'email' => $owner->email, 'password' => 'secret-pass-1'])
             ->assertRedirectToRoute('staff.home');
@@ -42,7 +42,7 @@ class ProfileLoginTest extends TestCase
         $this->withCookie(SessionController::DEVICE_COOKIE, (string) $tenant->id)->get('/staff/login?profile='.$cashier->id)
             ->assertOk()->assertSee('Enter your password')->assertSee('Rina Cashier')->assertDontSee($cashier->email);
         $this->withCookie(SessionController::DEVICE_COOKIE, (string) $tenant->id)->get('/staff/login?email=1')
-            ->assertOk()->assertSee('Staff email')->assertDontSee('Who is signing in?');
+            ->assertOk()->assertSee('Your ID (email)')->assertDontSee('Who is signing in?');
     }
 
     public function test_a_profile_signs_in_with_a_password_only(): void
@@ -71,7 +71,7 @@ class ProfileLoginTest extends TestCase
         $this->withCookies($cookie)->post('/staff/login/profile', ['staff' => $rivalOwner->id, 'password' => 'secret-pass-1'])->assertRedirectToRoute('staff.login');
         $this->withCookies($cookie)->post('/staff/login/profile', ['staff' => $inactive->id, 'password' => 'secret-pass-1'])->assertRedirectToRoute('staff.login');
         $this->post('/staff/login/profile', ['staff' => $rivalOwner->id, 'password' => 'secret-pass-1'])->assertRedirectToRoute('staff.login');
-        $this->withCookies([SessionController::DEVICE_COOKIE => '999999'])->get('/staff/login')->assertSee('Find your company');
+        $this->withCookies([SessionController::DEVICE_COOKIE => '999999'])->get('/staff/login')->assertSee('Your ID (email)');
         $this->assertGuest('staff');
     }
 
@@ -80,7 +80,7 @@ class ProfileLoginTest extends TestCase
         [$tenant] = $this->restaurant('Bistro');
         DB::table('restaurants')->where('id', $tenant->id)->update(['tenant_type' => 'demo']);
 
-        $this->withCookie(SessionController::DEVICE_COOKIE, (string) $tenant->id)->get('/staff/login')->assertSee('Find your company');
+        $this->withCookie(SessionController::DEVICE_COOKIE, (string) $tenant->id)->get('/staff/login')->assertSee('Your ID (email)');
     }
 
     public function test_changing_the_restaurant_forgets_the_browser(): void

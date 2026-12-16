@@ -269,3 +269,26 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Request a demo (nav, service cards, contact strip) opens a WhatsApp chat with the owner (`config/landing.php`, default number 8801997509956, prefilled message). The number is not displayed and no call link is shown on the public page for now; the old demo form route and central demo-request list still exist. `site_settings.call_phone` stays a central setting but is not shown.
 - The landing client list is now fixed logos. The central "show on landing" flag still exists but no longer changes the page; decide later whether to remove it.
 - Staff have no link on the public page until `staff.` subdomain sign-in is built; `/staff/login` still works by address.
+
+## Staff host and one-ID sign-in (owner decisions)
+
+- Staff ID = the staff member's own email (existing accounts keep working; no migration). Sign-in form: ID + password. The restaurant email step ("Find your company") is removed.
+- The restaurant is derived from the matching staff record. Only active staff of non-demo, operational restaurants are considered, and the password must match each candidate. Unknown ID and wrong password give the same message and the same hashing work.
+- Same ID and same password in several businesses: after the password is verified the person picks one on `/staff/login/choose`. Only the verified matches are offered, the choice expires after 5 minutes, and picking anything else signs nobody in.
+- Remembered-browser profile chooser is unchanged (signs in with a password only for staff of the remembered restaurant).
+- `STAFF_HOST` (for example `staff.stoneboxlab.com`) moves `/staff*` to that host with a redirect and sends `/` on that host to the sign-in page. Unset = single host, as before. Guest QR pages, receipts, registration, demo and central stay on the main host. The owner creates the subdomain in Hostnin and sets `STAFF_HOST` in `.env`.
+- Sessions are per host (cookie not shared); staff must sign in on the staff host. Central sign-in is unchanged and still on the main host.
+- Open: rate limit is per ID + IP and per IP only; revisit if staff share one office IP heavily.
+
+## Central administrator signs in on the same form (owner decision)
+
+- The staff sign-in page has no "Central administrator sign-in" link. A central administrator enters email + password on the same form; when the pair matches an active central administrator the person goes to central, using the separate central guard (the staff guard is signed out). Staff and central identities stay in separate tables and guards.
+- The email alone never reveals a central account: unknown email, wrong password and inactive administrator all show the same message. Same throttle as staff sign-in.
+- A person who matches both a central account and staff accounts with the same email and password chooses where to go (only verified matches are offered, 5-minute expiry).
+- `/central/login` still works by direct address (fallback) but is not linked from the public or staff pages.
+- Planned later, inside central administration: biometric / physical security key (passkey, WebAuthn) as a second step or replacement for the password for central administrators. Not built yet; needs its own spec (enrolment, recovery, revocation).
+
+## No central sign-in address (owner decision)
+
+- `/central/login` is removed (GET and POST). Central administrators sign in only through the shared sign-in form; a hidden-guard middleware returns 404 for every `/central` address when the central guard is not signed in, including for signed-in staff, so the existence of central routes is not revealed. The `central-login` throttle is gone; the shared sign-in throttle applies.
+- Install and README instructions now point to `/staff/login` for the Super Admin.

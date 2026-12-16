@@ -71,7 +71,7 @@ class RetentionTest extends TestCase
         $this->assertDatabaseHas('commercial_audit_events', ['event' => 'trial.purged', 'restaurant_id' => $a->id]);
 
         // staff cannot change retention; the central admin can, for trials only
-        $this->as($this->staff($b, 'owner', 'Boss'))->patch('/central/restaurants/'.$b->id.'/expiration', ['access_days' => 5, 'retention_days' => 1])->assertRedirect();
+        $this->as($this->staff($b, 'owner', 'Boss'))->patch('/central/restaurants/'.$b->id.'/expiration', ['access_days' => 5, 'retention_days' => 1])->assertNotFound();
         $this->assertSame(30, $b->fresh()->trial_retention_days);
         $this->flushSession();
         $this->app['auth']->forgetGuards();
