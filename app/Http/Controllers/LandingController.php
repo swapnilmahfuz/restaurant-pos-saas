@@ -13,10 +13,7 @@ class LandingController
 {
     public function welcome(): View
     {
-        $clients = Restaurant::query()->where('show_on_landing', true)
-            ->where('tenant_type', 'production')->operational()->orderBy('name')->limit(24)->pluck('name');
-
-        return view('welcome', ['clients' => $clients, 'phone' => DB::table('site_settings')->where('name', 'call_phone')->value('value')]);
+        return view('welcome', ['whatsapp' => 'https://wa.me/'.config('landing.whatsapp_number').'?text='.rawurlencode(config('landing.whatsapp_message'))]);
     }
 
     public function requestDemo(Request $request): RedirectResponse
