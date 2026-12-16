@@ -1,9 +1,4 @@
-/* After the order is accepted: token card and the two slips (money receipt, then kitchen token). LOCKED: see docs/UI_LOCK.md. */
-.token-big { display: flex; align-items: center; gap: .8rem; margin: .6rem 0; padding: .7rem 1rem; background: var(--brand-dark); color: #fff; border-radius: 14px; }
-.token-big strong { font-size: 2.4rem; letter-spacing: .04em; line-height: 1; }
-.token-big small { color: #e9e3dc; }
-.print-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .6rem 0; padding: .6rem .8rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
-.print-panel p { flex: 1 1 16rem; margin: 0; }
+/* After the order is accepted: the two slips (money receipt, then kitchen token). LOCKED: see docs/UI_LOCK.md. */
 .print-sheet { display: none; }
 @media print {
     body.printing main > *:not(#pos-connection), body.printing #pos-connection > *:not(#print-sheet), body.printing .sidebar, body.printing .shell > header { display: none !important; }

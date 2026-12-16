@@ -22,3 +22,10 @@ Next screens to lock one by one: kitchen board, order history, bill, menu manage
 
 ## Printed slips (locked)
 Layouts follow the Cafe Rimjhim "Printed Slip Layouts" preview. Money receipt: restaurant name, branch, status line (PAID RECEIPT / PAYMENT SLIP / REFUNDED), "WOODEN COLLECTION TOKEN" with the large token, order number, items with prices, totals, payments, footer. Kitchen token: "KITCHEN TOKEN", order number, order type, time, large token, items and notes, no prices. Files: `receipts/body`, `receipts/print`, `receipts/show`, `kitchen/ticket`, `css/pos-slips.css`.
+
+## Order History (locked)
+One row per order (Order #, Wooden token, Date & time, Type, Payment, Total, Status, Action), search by order number or token, sort, one date filter. Details opens a window with items, totals, payment, and Receipt / Kitchen slip / Refund or Void / Open order. Files: `pos/history`, `css/history.css`.
+After a sale there is no token card, print panel or "View confirmed bill" link: one line says "Order saved · Token N" while the receipt and then the kitchen token print.
+
+## Order number
+Staff see one number per order: a permanent six-digit order number (`pos_orders.order_ref`, unique per restaurant). The bill number is no longer shown on receipts, history or the bill page. Daily numbers stay in the database only.

@@ -65,7 +65,7 @@ class KitchenReceiptsTest extends TestCase
         $this->assertSame(1, substr_count($board->getContent(), 'ADDITIONAL ORDER'));
 
         $this->as($owner)->postJson($this->pos($branch).'/requests', ['action' => 'cancel', 'key' => (string) Str::uuid(), 'bill_id' => $bill, 'order_id' => $b, 'reason' => 'Guest changed mind'])->assertOk();
-        $this->as($chef)->get($kitchen)->assertOk()->assertSee('#1');
+        $this->as($chef)->get($kitchen)->assertOk()->assertSee('#'.DB::table('pos_orders')->where('id', $a)->value('order_ref'));
         $this->post($kitchen.'/orders/'.$b.'/preparing')->assertStatus(409);
         $this->as($owner)->postJson($this->pos($branch).'/requests', ['action' => 'void', 'key' => (string) Str::uuid(), 'bill_id' => $bill, 'reason' => 'Walked out'])->assertOk();
         $this->as($chef)->get($kitchen)->assertSee('No tickets waiting');

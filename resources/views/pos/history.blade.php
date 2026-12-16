@@ -1,38 +1,102 @@
 @extends('layout')
-@section('title', $open ? 'Open visits' : 'Bill history')
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/history.css') }}?v={{ @filemtime(public_path('css/history.css')) }}">
+@endpush
+@section('title', $open ? 'Open visits' : 'Order History')
 @section('content')
     @include('pos.navigation')
-    <form method="GET" action="{{ route('staff.pos.history', $counter->branch) }}" class="filters history-search">
+    @php($money = \App\Domain\Pos\Money::display(...))
+    <form id="history-form" method="GET" action="{{ route('staff.pos.history', $counter->branch) }}">
         @if ($open)<input type="hidden" name="status" value="open">@endif
-        <label>Bill, order number or token <input name="q" value="{{ $term }}" maxlength="40" autocomplete="off" placeholder="e.g. 12 or the token"></label>
-        <label>Date <input type="date" name="date" value="{{ $date }}"></label>
-        <button type="submit">Search</button>
-        @if ($term !== '' || $date)<a class="button" href="{{ route('staff.pos.history', array_filter(['branch' => $counter->branch, 'status' => $open ? 'open' : null])) }}">Clear</a>@endif
     </form>
-    <p><small>Order numbers and tokens repeat every day, so add the date to find one order. A bill number alone is enough.</small></p>
-    <div class="table-wrap">
-    <table>
-        <thead><tr><th>Bill</th><th>Orders and tokens</th><th>Visit</th><th>Status</th><th>Date and time</th></tr></thead>
-        <tbody>
-        @forelse ($bills as $bill)
-            <tr>
-                <td><a href="{{ route('staff.pos.bill', [$counter->branch, $bill->id]) }}"><strong>Bill #{{ $bill->id }}</strong></a></td>
-                <td>
-                    @forelse ($details->get($bill->id, []) as $order)
-                        <div>#{{ $order->day_number }}@if ($order->collection_token) · Token {{ $order->collection_token }}@endif <small>{{ $order->business_date }}@if ($order->status !== 'accepted') · {{ $order->status }}@endif</small></div>
-                    @empty
-                        —
-                    @endforelse
-                </td>
-                <td>{{ $bill->visit_label ?: '—' }}</td>
-                <td><span class="pill {{ $bill->status === 'settled' ? 'ok' : ($bill->status === 'open' ? 'warn' : 'off') }}">{{ ucfirst($bill->status) }}</span></td>
-                <td>{{ $bill->created_at }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="5">{{ $open ? 'No open visits.' : 'No bills for this branch.' }}</td></tr>
-        @endforelse
-        </tbody>
-    </table>
+    <div class="page-head">
+        <div>
+            <p>Search order numbers or wooden collection tokens.</p>
+        </div>
+        <div class="range-controls">
+            <input type="date" form="history-form" name="date" value="{{ $date }}" aria-label="Date">
+            <button type="submit" form="history-form">Apply</button>
+            @if ($term !== '' || $date)<a class="quiet" href="{{ route('staff.pos.history', array_filter(['branch' => $counter->branch, 'status' => $open ? 'open' : null])) }}">Clear</a>@endif
+        </div>
     </div>
-    @include('pos.pages', ['pages' => $bills])
+    <section class="history-panel">
+            <div class="history-tools">
+                <input type="search" form="history-form" name="q" value="{{ $term }}" maxlength="40" autocomplete="off" placeholder="Search order / token" aria-label="Search order or token">
+                <select form="history-form" name="sort" aria-label="Sort orders">
+                    @foreach (['newest' => 'Newest first', 'oldest' => 'Oldest first', 'highest' => 'Highest total', 'lowest' => 'Lowest total'] as $code => $label)
+                        <option value="{{ $code }}" @selected($sort === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" form="history-form" class="secondary">Search</button>
+                <small>{{ $counter->staff->role === 'owner' ? 'Owner view · Historical access' : 'Staff view' }}</small>
+            </div>
+            <div class="table-wrap">
+            <table class="history-table">
+                <thead><tr><th>Order #</th><th>Wooden token</th><th>Date &amp; time</th><th>Type</th><th>Payment</th><th class="num">Total</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                @foreach ($orders as $order)
+                    @php($bill = $bills[$order->bill_id])
+                    @php($paid = $payments->get($bill->id, collect())->where('kind', 'payment'))
+                    @php([$label, $tone, $state] = match (true) {
+                        $order->status !== 'accepted' => [strtoupper($order->status), 'danger', ''],
+                        $bill->status === 'open' => ['UNPAID', 'danger', 'Pay at the bill'],
+                        (bool) $order->delivered_at => ['DELIVERED', '', 'Fully Delivered'],
+                        $order->preparation_status === 'ready' => ['READY', 'warning', 'Pending'],
+                        default => ['PREPARING', 'warning', 'Pending'],
+                    })
+                    <tr>
+                        <td class="order-no">{{ $order->order_ref }}</td>
+                        <td class="token-cell">{{ $order->collection_token ?: '—' }}</td>
+                        <td>{{ \Illuminate\Support\Carbon::parse($order->created_at, 'UTC')->timezone('Asia/Dhaka')->format('d/m/Y, H:i') }}</td>
+                        <td class="type-cell">{{ str_replace('_', ' ', $bill->order_type) }}</td>
+                        <td class="type-cell">{{ $paid->isEmpty() ? '—' : $paid->map(fn ($p) => $methods[$p->method] ?? $p->method)->unique()->implode(', ') }}</td>
+                        <td class="num">{{ $money($order->total_minor) }}</td>
+                        <td><span class="badge {{ $tone }}">{{ $label }}</span>@if ($state)<span class="state">{{ $state }}</span>@endif</td>
+                        <td><a class="details" href="#order-{{ $order->id }}">Details</a></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            </div>
+            @if ($orders->isEmpty())<p class="history-empty">{{ $open ? 'No open visits.' : 'No orders found.' }}</p>@endif
+    </section>
+    @include('pos.pages', ['pages' => $orders])
+
+    @foreach ($orders as $order)
+        @php($bill = $bills[$order->bill_id])
+        @php($paid = $payments->get($bill->id, collect())->where('kind', 'payment'))
+        <div class="modal" id="order-{{ $order->id }}">
+            <a class="modal-backdrop" href="#" aria-label="Close"></a>
+            <div class="modal-box order-box" role="dialog" aria-label="Order {{ $order->order_ref }}">
+                <div class="modal-head">
+                    <div><h2>Order #{{ $order->order_ref }}</h2><p class="d-sub">{{ \Illuminate\Support\Carbon::parse($order->created_at, 'UTC')->timezone('Asia/Dhaka')->format('d/m/Y, H:i') }} · {{ str_replace('_', ' ', $bill->order_type) }}</p></div>
+                    <a class="modal-close" href="#" aria-label="Close">×</a>
+                </div>
+                <p class="d-token">Wooden token <strong>{{ $order->collection_token ?: '—' }}</strong></p>
+                <ul class="d-lines">
+                    @foreach ($lines->get($order->id, []) as $line)
+                        <li>{{ $line->quantity }} × {{ $line->product_name }} · {{ $money($line->quantity * $line->unit_price_minor) }}@if ($line->note) · {{ $line->note }}@endif</li>
+                    @endforeach
+                </ul>
+                @if ($order->note)<p class="d-sum">Note: {{ $order->note }}</p>@endif
+                <p class="d-sum">Discount {{ $money($order->discount_minor) }} · VAT {{ $money($order->vat_minor) }} · Total {{ $money($order->total_minor) }}</p>
+                @foreach ($paid as $payment)
+                    <p class="d-pay">{{ $methods[$payment->method] ?? $payment->method }} · {{ $money($payment->amount_minor) }}@if ($payment->tendered_minor !== null && $payment->tendered_minor > $payment->amount_minor) · Received {{ $money($payment->tendered_minor) }} · Change {{ $money($payment->tendered_minor - $payment->amount_minor) }}@endif</p>
+                @endforeach
+                <div class="d-actions">
+                    @if (\App\Domain\Receipts\Receipt::allowed($counter) && ! in_array($bill->status, ['voided'], true))
+                        <a class="details" href="{{ route('staff.pos.receipt', [$counter->branch, $bill->id]) }}">Receipt</a>
+                    @endif
+                    @if ($counter->branch->kitchen_output !== 'kds' && $order->status === 'accepted')
+                        <a class="details" href="{{ route('staff.kitchen.ticket', [$counter->branch, $order->id]) }}">Kitchen slip</a>
+                    @endif
+                    @if (($counter->can('pos.void') && $bill->status === 'open') || ($counter->can('pos.refund') && $bill->status === 'settled') || ($counter->can('pos.cancel') && $bill->status === 'open'))
+                        <a class="details danger-link" href="{{ route('staff.pos.bill', [$counter->branch, $bill->id]) }}">{{ $bill->status === 'settled' ? 'Refund / Void' : 'Void' }}</a>
+                    @endif
+                    <a class="details" href="{{ route('staff.pos.bill', [$counter->branch, $bill->id]) }}">Open order</a>
+                    <a class="details" href="#">Close</a>
+                </div>
+            </div>
+        </div>
+    @endforeach
 @endsection

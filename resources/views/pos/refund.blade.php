@@ -6,7 +6,7 @@
             @foreach ($orders->where('status', 'accepted') as $order)
                 @foreach ($lines->get($order->id, []) as $line)
                     @if ($line->refunded_qty < $line->quantity)
-                        <label>{{ $line->product_name }} (order #{{ $order->day_number }}, {{ $line->quantity - $line->refunded_qty }} left)
+                        <label>{{ $line->product_name }} (order #{{ $order->order_ref }}, {{ $line->quantity - $line->refunded_qty }} left)
                             <input type="number" min="0" max="{{ $line->quantity - $line->refunded_qty }}" value="0" data-refund-line="{{ $line->id }}">
                         </label>
                     @endif

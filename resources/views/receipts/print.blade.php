@@ -2,7 +2,7 @@
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/pos-slips.css') }}?v={{ @filemtime(public_path('css/pos-slips.css')) }}">
 @endpush
-@section('title', ($data['kind'] === 'slip' ? 'Payment slip' : 'Receipt').' · Bill #'.$data['bill']->id)
+@section('title', ($data['kind'] === 'slip' ? 'Payment slip' : 'Receipt').' · Order #'.($data['orders']->first()->order_ref ?? $data['bill']->id))
 @section('content')
     <p class="no-print">
         <button type="button" data-print>Print</button>

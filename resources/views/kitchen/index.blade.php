@@ -11,7 +11,7 @@
     @forelse ($tickets as $ticket)
         @php($minutes = (int) \Illuminate\Support\Carbon::parse($ticket->created_at)->diffInMinutes(now()))
         <article class="ticket st-{{ $ticket->preparation_status }} @if ($minutes >= \App\Domain\Kitchen\Tickets::OVERDUE_MINUTES && $ticket->preparation_status !== 'ready') late @endif">
-            <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) #{{ $ticket->day_number }}
+            <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) #{{ $ticket->order_ref }}
                 @if ($ticket->table) · Table {{ $ticket->table }} @endif
 </h2>
             @if ($ticket->additional)<p><span class="additional">ADDITIONAL ORDER</span></p>@endif

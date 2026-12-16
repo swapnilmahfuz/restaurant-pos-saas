@@ -87,7 +87,7 @@ class VoidSearchOverdueTest extends TestCase
         $this->assertSame('settled', DB::table('pos_bills')->where('id', $bill)->value('status'));
     }
 
-    public function test_history_finds_bills_by_number_order_number_or_token_and_date(): void
+    public function test_history_lists_orders_and_finds_them_by_order_number_or_token_and_date(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();
         $product = $this->product($branch, $owner);
@@ -95,16 +95,21 @@ class VoidSearchOverdueTest extends TestCase
         $this->as($owner);
         $this->postJson($root.'/requests', $this->order($product, ['collection_token' => 'W-7']))->assertOk();
         $this->postJson($root.'/requests', $this->order($product, ['collection_token' => 'K-2']))->assertOk();
-        $bills = DB::table('pos_bills')->orderBy('id')->pluck('id')->all();
+        $refs = DB::table('pos_orders')->orderBy('id')->pluck('order_ref')->all();
         $today = DB::table('pos_orders')->value('business_date');
 
-        $this->get($root.'/history')->assertOk()->assertSee('Bill #'.$bills[0])->assertSee('Bill #'.$bills[1])->assertSee('Token W-7');
-        $this->get($root.'/history?q=w-7')->assertOk()->assertSee('Bill #'.$bills[0])->assertDontSee('Bill #'.$bills[1]);
-        $this->get($root.'/history?q=K-2&date='.$today)->assertOk()->assertSee('Bill #'.$bills[1])->assertDontSee('Bill #'.$bills[0]);
-        $this->get($root.'/history?q=K-2&date=2020-01-01')->assertOk()->assertSee('No bills for this branch.');
-        $this->get($root.'/history?q=2')->assertOk()->assertSee('Bill #'.$bills[1]);   // bill number 2 or order number 2
-        $this->get($root.'/history?date=2020-01-01')->assertOk()->assertSee('No bills for this branch.');
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $refs[0]);
+        $this->assertNotSame($refs[0], $refs[1]);
+        $this->get($root.'/history')->assertOk()->assertSee($refs[0])->assertSee($refs[1])->assertSee('W-7')->assertDontSee('Bill #');
+        $this->get($root.'/history?q=w-7')->assertOk()->assertSee($refs[0])->assertDontSee($refs[1]);
+        $this->get($root.'/history?q='.$refs[1])->assertOk()->assertSee($refs[1])->assertDontSee($refs[0]);
+        $this->get($root.'/history?q=K-2&date='.$today)->assertOk()->assertSee($refs[1])->assertDontSee($refs[0]);
+        $this->get($root.'/history?q=K-2&date=2020-01-01')->assertOk()->assertSee('No orders found.');
+        $this->get($root.'/history?date=2020-01-01')->assertOk()->assertSee('No orders found.');
         $this->get($root.'/history?date=not-a-date')->assertSessionHasErrors('date');
+        $this->get($root.'/history?sort=highest')->assertOk();
+        $this->get($root.'/history?sort=bogus')->assertSessionHasErrors('sort');
+        $this->get($root.'/history')->assertSee('Receipt')->assertSee('Details');
 
         // another restaurant's bills never show up, whatever is typed
         [$rival, $rivalBranch, $rivalOwner] = $this->fixture('Rival');

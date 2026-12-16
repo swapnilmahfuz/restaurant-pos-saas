@@ -27,7 +27,7 @@
                     <p><a href="{{ route('staff.pos.counter', ['branch' => $counter->branch, 'table_visit' => $visit->id]) }}">Take an order</a></p>
                 @endif
                 @if ($bills->has($visit->id) && $counter->staff->role !== 'waiter')
-                    <p><a href="{{ route('staff.pos.bill', [$counter->branch, $bills[$visit->id]]) }}">Open bill #{{ $bills[$visit->id] }}</a></p>
+                    <p><a href="{{ route('staff.pos.bill', [$counter->branch, $bills[$visit->id]]) }}">Open bill</a></p>
                 @endif
                 @if ($counter->staff->role === 'waiter' && ! $visit->waiter_id && $counter->can('tables.order'))
                     <form method="POST" action="{{ route('staff.tables.visit.claim', [$counter->branch, $visit->id]) }}">@csrf<button type="submit">I will serve this table</button></form>

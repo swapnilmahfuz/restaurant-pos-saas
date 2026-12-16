@@ -45,20 +45,20 @@ function accepted(response) {
     pending = null;
     billChanged = !cart;
     result.href = url.href;
-    result.hidden = false;
+    result.hidden = !!cart;   // after a sale the screen stays clean; the bill page keeps its link
     closePay();
     if (response.tokens_in_use && document.querySelector('#token-used')) {
         document.querySelector('#token-used').textContent = response.tokens_in_use.join(', ') || 'none';
         document.querySelector('#token-free').textContent = response.free_token;
     }
-    const big = document.querySelector('#token-big');
-    if (big && cart && cart.dataset.mode === 'pay_first' && response.token) {
-        big.querySelector('strong').textContent = response.token;
-        big.hidden = false;
-        big.scrollIntoView({block: 'center'});
+    const saved = cart && response.token ? 'Order saved · Token ' + response.token : (cart ? 'Order saved' : '');
+    if (cart) {
+        notice(saved);
+        startPrinting(response.print, saved);
+    } else {
+        notice('Change confirmed by the server. Open the updated bill to continue.');
+        startPrinting(response.print, '');
     }
-    startPrinting(response.print);
-    notice(cart ? 'Order confirmed by the server.' : 'Change confirmed by the server. Open the updated bill to continue.');
     if (cart) {
         lines.length = 0;
         cart.reset();
@@ -68,27 +68,23 @@ function accepted(response) {
     }
 }
 
-// ---- printing: the money receipt and the kitchen token are separate slips, printed one after the other on any printer the browser can use
-const printPanel = document.querySelector('#print-panel');
+// ---- printing: the money receipt, then the kitchen token, one after the other on any printer the browser can use.
+// The next slip starts when the previous one is printed or cancelled (the browser fires afterprint for both).
 const printSheet = document.querySelector('#print-sheet');
 const slipKinds = {
-    receipt: {button: document.querySelector('#print-receipt'), selector: '.receipt', label: 'money receipt'},
-    ticket: {button: document.querySelector('#print-ticket'), selector: 'article.ticket', label: 'kitchen token'},
+    receipt: {selector: '.receipt', label: 'money receipt'},
+    ticket: {selector: 'article.ticket', label: 'kitchen token'},
 };
-let slipUrls = {};
 
-async function printSlip(kind) {
-    const state = document.querySelector('#print-state');
-    const url = slipUrls[kind];
-    if (!url) return;
-    state.textContent = 'Preparing the ' + slipKinds[kind].label + '...';
+async function printSlip(kind, url, saved) {
+    const say = text => notice(saved ? saved + ' · ' + text : text);
+    say('printing the ' + slipKinds[kind].label + '…');
     try {
         const reply = await fetch(url, {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'text/html'}, signal: AbortSignal.timeout(12000)});
         const page = new DOMParser().parseFromString(await reply.text(), 'text/html');
         const slip = reply.ok ? page.querySelector(slipKinds[kind].selector) : null;
         if (!slip) throw new Error('missing');
         printSheet.replaceChildren(document.importNode(slip, true));
-        state.textContent = 'Printing the ' + slipKinds[kind].label + '. Choose your printer in the print window.';
         await new Promise(done => {
             const finish = () => {
                 window.removeEventListener('afterprint', finish);
@@ -100,25 +96,24 @@ async function printSlip(kind) {
             window.print();
         });
         printSheet.replaceChildren();
-        state.textContent = 'The ' + slipKinds[kind].label + ' was sent to the printer.';
+        return true;
     } catch {
         printSheet.replaceChildren();
         document.body.classList.remove('printing');
-        state.textContent = 'The ' + slipKinds[kind].label + ' could not be opened. The order is saved; press the button to try again.';
+        say('the ' + slipKinds[kind].label + ' could not be printed. Print it again from Order History.');
+        return false;
     }
 }
 
-async function startPrinting(slips) {
-    slipUrls = slips || {};
-    const wanted = Object.keys(slipKinds).filter(kind => slipUrls[kind]);
-    for (const kind of Object.keys(slipKinds)) slipKinds[kind].button.hidden = !slipUrls[kind];
-    if (!printPanel) return;
-    printPanel.hidden = wanted.length === 0;
-    for (const kind of wanted) await printSlip(kind);
-    if (wanted.length) document.querySelector('#print-state').textContent = 'Printing finished. Use the buttons to print a slip again.';
+async function startPrinting(slips, saved) {
+    const urls = slips || {};
+    const wanted = Object.keys(slipKinds).filter(kind => urls[kind]);
+    let failed = false;
+    for (const kind of wanted) {
+        if (!await printSlip(kind, urls[kind], saved)) failed = true;   // a failed receipt never blocks the kitchen token
+    }
+    if (wanted.length && saved && !failed) notice(saved + ' · printing done.');
 }
-
-for (const kind of Object.keys(slipKinds)) slipKinds[kind].button?.addEventListener('click', () => printSlip(kind));
 
 async function requestWork(checkOnly = false) {
     if (!pending || busy || !navigator.onLine) return;
@@ -171,8 +166,6 @@ function submit(body) {
     }
     const key = crypto.randomUUID();
     result.hidden = true;
-    const shown = document.querySelector('#token-big');
-    if (shown) shown.hidden = true;
     pending = {key, body: {...body, key}, unknown: false};
     notice('Waiting for the server…');
     requestWork();

@@ -143,6 +143,16 @@ final class Counter
         return [$date, $number];
     }
 
+    /** A permanent six-digit order number, unique inside the restaurant. Call inside locked(). */
+    public function newOrderRef(): string
+    {
+        do {
+            $ref = (string) random_int(100000, 999999);
+        } while (DB::table('pos_orders')->where('restaurant_id', $this->staff->restaurant_id)->where('order_ref', $ref)->exists());
+
+        return $ref;
+    }
+
     public function locked(callable $operation): mixed
     {
         return DB::transaction(function () use ($operation) {

@@ -1,5 +1,5 @@
 @extends('layout')
-@section('title', ($bill->status === 'settled' ? 'Paid bill #' : 'Bill #').$bill->id)
+@section('title', ($bill->status === 'settled' ? 'Paid order #' : 'Order #').($orders->first()?->order_ref ?? $bill->id))
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/pos-pay.css') }}?v={{ @filemtime(public_path('css/pos-pay.css')) }}">
 @endpush
@@ -82,7 +82,7 @@
     </section>
     @foreach ($orders as $order)
         <section>
-            <h2>Order #{{ $order->day_number }} <small>{{ $order->business_date }} · {{ $order->number }}</small></h2>
+            <h2>Order #{{ $order->order_ref }} <small>{{ $order->business_date }}</small></h2>
             <p>{{ ucfirst($order->status) }} · Preparation {{ $order->preparation_status }}
                 @if ($order->collection_token !== null) · Token {{ $order->collection_token }} @endif</p>
             @if ($order->note)<p>Note: {{ $order->note }}</p>@endif
