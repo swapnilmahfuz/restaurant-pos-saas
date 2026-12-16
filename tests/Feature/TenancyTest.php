@@ -92,6 +92,55 @@ class TenancyTest extends TestCase
         $this->post('/staff/login/company', ['restaurant_email' => $alpha->email])->assertNotFound();
     }
 
+    public function test_a_central_administrator_signs_in_on_the_same_form_and_the_page_has_no_central_link(): void
+    {
+        $admin = CentralAdmin::create(['email' => 'boss@example.test', 'password' => Hash::make(self::PASSWORD)]);
+        $admin->forceFill(['is_active' => true])->save();
+
+        $this->get('/staff/login')->assertOk()->assertDontSee('Central')->assertDontSee('central/login');
+
+        // the email alone proves nothing: same message as for an unknown ID
+        $this->post('/staff/login', ['email' => 'boss@example.test', 'password' => 'wrong-password'])
+            ->assertSessionHasErrors(['email' => 'The supplied credentials are invalid.']);
+        $this->post('/staff/login', ['email' => 'nobody@example.test', 'password' => 'wrong-password'])
+            ->assertSessionHasErrors(['email' => 'The supplied credentials are invalid.']);
+        $this->assertGuest('central');
+
+        $this->post('/staff/login', ['email' => 'BOSS@example.test', 'password' => self::PASSWORD])->assertRedirectToRoute('central.home');
+        $this->assertAuthenticatedAs($admin, 'central');
+        $this->assertGuest('staff');
+
+        $admin->forceFill(['is_active' => false])->save();
+        $this->post('/logout');
+        $this->post('/staff/login', ['email' => 'boss@example.test', 'password' => self::PASSWORD])
+            ->assertSessionHasErrors(['email' => 'The supplied credentials are invalid.']);
+    }
+
+    public function test_a_person_who_is_both_central_and_staff_chooses_where_to_go(): void
+    {
+        $admin = CentralAdmin::create(['email' => 'cashier@example.test', 'password' => Hash::make(self::PASSWORD)]);
+        $admin->forceFill(['is_active' => true])->save();
+        $staff = $this->staff($this->restaurant('Alpha'));
+
+        $this->post('/staff/login', ['email' => 'cashier@example.test', 'password' => self::PASSWORD])->assertRedirectToRoute('staff.login.choose');
+        $this->assertGuest('central');
+        $this->assertGuest('staff');
+        $this->get('/staff/login/choose')->assertOk()->assertSee('Central administration')->assertSee('Alpha');
+        $this->post('/staff/login/choose', ['central' => 1])->assertRedirectToRoute('central.home');
+        $this->assertAuthenticatedAs($admin, 'central');
+
+        $this->post('/logout');
+        $this->post('/staff/login', ['email' => 'cashier@example.test', 'password' => self::PASSWORD]);
+        $this->post('/staff/login/choose', ['staff' => $staff->id])->assertRedirectToRoute('staff.home');
+        $this->assertAuthenticatedAs($staff, 'staff');
+        $this->assertGuest('central');
+
+        // choosing central without a verified sign-in does nothing
+        $this->post('/logout');
+        $this->post('/staff/login/choose', ['central' => 1])->assertRedirectToRoute('staff.login');
+        $this->assertGuest('central');
+    }
+
     public function test_staff_sign_in_is_throttled_per_id(): void
     {
         for ($i = 0; $i < 5; $i++) {

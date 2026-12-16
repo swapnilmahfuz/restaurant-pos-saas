@@ -2,9 +2,19 @@
 @section('title', 'Sign in')
 @section('content')
     <div class="login-card">
-        <h2 class="login-title">Choose your business</h2>
-        <p class="login-caption">This sign-in belongs to more than one business.</p>
+        <h2 class="login-title">Where to?</h2>
+        <p class="login-caption">This sign-in has more than one place.</p>
         <div class="profiles">
+            @if ($admin)
+                <form method="POST" class="choice" action="{{ route('staff.login.choose.submit') }}">
+                    @csrf
+                    <input type="hidden" name="central" value="1">
+                    <button type="submit" class="profile-choice">
+                        <span aria-hidden="true">C</span>
+                        <strong>Central administration</strong><small>Administrator</small>
+                    </button>
+                </form>
+            @endif
             @foreach ($choices as $choice)
                 <form method="POST" class="choice" action="{{ route('staff.login.choose.submit') }}">
                     @csrf

@@ -279,3 +279,11 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - `STAFF_HOST` (for example `staff.stoneboxlab.com`) moves `/staff*` to that host with a redirect and sends `/` on that host to the sign-in page. Unset = single host, as before. Guest QR pages, receipts, registration, demo and central stay on the main host. The owner creates the subdomain in Hostnin and sets `STAFF_HOST` in `.env`.
 - Sessions are per host (cookie not shared); staff must sign in on the staff host. Central sign-in is unchanged and still on the main host.
 - Open: rate limit is per ID + IP and per IP only; revisit if staff share one office IP heavily.
+
+## Central administrator signs in on the same form (owner decision)
+
+- The staff sign-in page has no "Central administrator sign-in" link. A central administrator enters email + password on the same form; when the pair matches an active central administrator the person goes to central, using the separate central guard (the staff guard is signed out). Staff and central identities stay in separate tables and guards.
+- The email alone never reveals a central account: unknown email, wrong password and inactive administrator all show the same message. Same throttle as staff sign-in.
+- A person who matches both a central account and staff accounts with the same email and password chooses where to go (only verified matches are offered, 5-minute expiry).
+- `/central/login` still works by direct address (fallback) but is not linked from the public or staff pages.
+- Planned later, inside central administration: biometric / physical security key (passkey, WebAuthn) as a second step or replacement for the password for central administrators. Not built yet; needs its own spec (enrolment, recovery, revocation).

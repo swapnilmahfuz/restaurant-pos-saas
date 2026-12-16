@@ -1,5 +1,5 @@
 @extends('layout')
-@section('title', $central ? 'Central administrator sign-in' : 'Restaurant staff sign-in')
+@section('title', $central ? 'Central administrator sign-in' : 'Sign in')
 @section('content')
     @if (! $central && isset($profiles))
         <div class="login-card">
@@ -50,9 +50,9 @@
             <button type="submit">Sign in</button>
         </form>
     @endif
-    <p><a href="{{ route($central ? 'staff.login' : 'central.login') }}">
-        {{ $central ? 'Restaurant staff sign-in' : 'Central administrator sign-in' }}
-    </a></p>
+    @if ($central)
+        <p><a href="{{ route('staff.login') }}">Restaurant staff sign-in</a></p>
+    @endif
     @unless ($central || auth('central')->check() || auth('staff')->check())
         <p><a href="{{ route('registration.form') }}">Request restaurant registration</a></p>
         <form method="POST" action="{{ route('demo.start') }}">
