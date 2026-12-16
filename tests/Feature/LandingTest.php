@@ -15,8 +15,17 @@ class LandingTest extends TestCase
 
     public function test_landing_page_is_public_and_hides_the_central_login(): void
     {
-        $this->get('/')->assertOk()->assertSee('Enroll your restaurant')->assertSee('Get free demo')
-            ->assertDontSee('central/login')->assertDontSee('Central');
+        $this->get('/')->assertOk()->assertSee('Stonebox Lab')->assertSee('Restaurant POS &amp; ERP', false)
+            ->assertSee('Turf Management Software')->assertSee('Request a demo')->assertSee('Our clients')
+            ->assertSee('Khulna Turf')->assertSee('Café Rimjhim')->assertSee(route('demo.request'), false)
+            ->assertDontSee('central/login')->assertDontSee('Central')->assertDontSee('staff/login')
+            ->assertDontSee('Staff sign in')->assertDontSee('Coming soon', false)->assertDontSee('style=', false);
+    }
+
+    public function test_landing_page_shows_the_company_phone_number_and_the_demo_form_repeats_it(): void
+    {
+        $this->get('/')->assertSee('01997509956')->assertSee('tel:01997509956', false);
+        $this->get('/demo-request')->assertOk()->assertSee('01997509956')->assertSee('tel:01997509956', false);
     }
 
     public function test_demo_request_is_stored_and_shown_to_central_only(): void
@@ -46,34 +55,34 @@ class LandingTest extends TestCase
         $this->post('/demo-request', ['name' => 'A', 'phone' => '01711000000'])->assertStatus(429);
     }
 
-    public function test_only_restaurants_chosen_by_central_appear_in_the_client_list(): void
+    public function test_landing_client_logos_are_fixed_and_the_central_listing_flag_still_toggles(): void
     {
         $shown = Restaurant::create(['name' => 'Aurora Cafe', 'email' => 'a@example.test']);
         $shown->forceFill(['approval_status' => 'approved', 'is_active' => true, 'show_on_landing' => true])->save();
         $hidden = Restaurant::create(['name' => 'Secret Diner', 'email' => 's@example.test']);
         $hidden->forceFill(['approval_status' => 'approved', 'is_active' => true])->save();
 
-        $this->get('/')->assertSee('Aurora Cafe')->assertDontSee('Secret Diner');
+        $this->get('/')->assertDontSee('Secret Diner');
 
         $admin = CentralAdmin::create(['email' => 'admin@example.test', 'password' => Hash::make('local-test-password-123')])->forceFill(['is_active' => true]);
         $admin->save();
         $this->actingAs($admin, 'central')->patch('/central/restaurants/'.$hidden->id.'/landing', ['show' => 1])->assertRedirect();
-        $this->get('/')->assertSee('Secret Diner');
+        $this->assertTrue((bool) $hidden->fresh()->show_on_landing);
         $this->patch('/central/restaurants/'.$hidden->id.'/landing', ['show' => 0]);
-        $this->get('/')->assertDontSee('Secret Diner');
+        $this->assertFalse((bool) $hidden->fresh()->show_on_landing);
+        $this->get('/')->assertDontSee('Secret Diner')->assertDontSee('Aurora Cafe');
     }
 
     public function test_central_sets_the_call_number_shown_on_the_landing_page(): void
     {
-        $this->get('/')->assertDontSee('Call now');
         $admin = CentralAdmin::create(['email' => 'admin@example.test', 'password' => Hash::make('local-test-password-123')])->forceFill(['is_active' => true]);
         $admin->save();
         $this->put('/central/settings-contact', ['phone' => '01711000000'])->assertRedirect();
         $this->actingAs($admin, 'central')->put('/central/settings-contact', ['phone' => 'nope'])->assertSessionHasErrors('phone');
         $this->put('/central/settings-contact', ['phone' => '+880 1711-000000'])->assertRedirectToRoute('central.settings');
         $this->get('/central/settings')->assertSee('+880 1711-000000');
-        $this->get('/')->assertSee('Call now: +880 1711-000000')->assertSee('tel:+8801711000000', false);
+        $this->get('/')->assertSee('+880 1711-000000')->assertSee('tel:+8801711000000', false)->assertDontSee('01997509956');
         $this->put('/central/settings-contact', ['phone' => ''])->assertRedirect();
-        $this->get('/')->assertDontSee('Call now');
+        $this->get('/')->assertDontSee('tel:');
     }
 }

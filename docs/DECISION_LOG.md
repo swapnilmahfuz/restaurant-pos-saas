@@ -261,3 +261,11 @@ Owner direction (supersedes the single public restaurant landing page):
 Open: the logo file; service names and wording; the exact ID format (email or a short ID); how existing staff move to one ID; whether the demo request form stays the current `demo.request`; the subdomain DNS and Hostnin setup (owner does this); security review of cross-business sign-in before building (isolation tests are mandatory).
 
 Update to the company-site direction: no "coming soon" wording anywhere. Turf is a service the company already provides (Turf POS and Turf booking; the owner has the software and will guide); its card shows a picture only. Demos are built later: for now each service is written on the first page, and a clickable button is added when its demo exists. No demo work now.
+
+## Company home page live at `/` (owner-approved demo)
+
+- `/` is now the Stonebox Lab company page: cover banner, two hand-drawn service cards (Restaurant POS & ERP, Turf Management Software), three client logos (Khulna Turf, Aurora Café & Bistro, Café Rimjhim) and a Request a demo strip. Service cards and buttons open the existing `demo.request` form. No staff sign-in link, no "coming soon" wording.
+- Rounded shapes everywhere, thin grey strokes, palette unchanged. Drawing and entrance animations are CSS only (no JavaScript, no inline style; works under the strict CSP). Animations stop under reduced motion.
+- Company phone number 01997509956 is shown next to Request a demo and on the demo form. It is stored in `site_settings.call_phone` (seeded by migration `2027_01_08` only if no number is set) so central can still change it.
+- The landing client list is now fixed logos. The central "show on landing" flag still exists but no longer changes the page; decide later whether to remove it.
+- Staff have no link on the public page until `staff.` subdomain sign-in is built; `/staff/login` still works by address.

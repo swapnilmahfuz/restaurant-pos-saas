@@ -10,5 +10,7 @@
         <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
         <button type="submit">Request free demo</button>
     </form>
+    @php($phone = \App\Http\Controllers\LandingController::callPhone())
+    @if ($phone)<p>Prefer to talk? Call <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}"><b>{{ $phone }}</b></a>.</p>@endif
     <p><a href="{{ route('landing') }}">Back</a></p>
 @endsection
