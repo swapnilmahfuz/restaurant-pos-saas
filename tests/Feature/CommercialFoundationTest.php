@@ -50,7 +50,7 @@ class CommercialFoundationTest extends TestCase
         $this->assertFalse($branch->is_active);
         $this->get('/staff')->assertSee('East · Pending');
         $this->get('/staff/branches/'.$branch->id)->assertNotFound();
-        $this->patch($url.'/branches/'.$branch->id.'/approval', ['decision' => 'approved'])->assertRedirectToRoute('central.login');
+        $this->patch($url.'/branches/'.$branch->id.'/approval', ['decision' => 'approved'])->assertNotFound();
 
         $this->actingAs($admin, 'central')->patch($url.'/branches/'.$branch->id.'/approval', ['decision' => 'approved'])
             ->assertRedirect($url);
@@ -83,7 +83,7 @@ class CommercialFoundationTest extends TestCase
 
         $this->actingAs($staff, 'staff')->get($accessUrl)->assertForbidden();
         $this->get('/staff/branches/'.$branch->id)->assertDontSee('POS and billing');
-        $this->patch($url.'/licenses/pos', ['enabled' => true])->assertRedirectToRoute('central.login');
+        $this->patch($url.'/licenses/pos', ['enabled' => true])->assertNotFound();
         $this->post('/staff/branch-requests', ['name' => 'No owner'])->assertForbidden();
 
         $this->actingAs($this->admin(), 'central');

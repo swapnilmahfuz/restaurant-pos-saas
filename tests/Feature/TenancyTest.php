@@ -164,7 +164,7 @@ class TenancyTest extends TestCase
         $this->get('/staff/branches/'.$north->id)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->get('/staff/branches/'.$south->id)->assertNotFound();
         $this->get('/staff/branches/'.$other->id)->assertNotFound();
-        $this->get('/central')->assertRedirectToRoute('central.login');
+        $this->get('/central')->assertNotFound();
 
         $staff->branches()->detach($north);
         $this->get('/staff/branches/'.$north->id)->assertNotFound();
@@ -229,7 +229,7 @@ class TenancyTest extends TestCase
     public function test_central_can_provision_accounts_and_manage_assignments_and_status(): void
     {
         $admin = CentralAdmin::create(['email' => 'admin@example.test', 'password' => Hash::make(self::PASSWORD)]);
-        $this->post('/central/login', ['email' => $admin->email, 'password' => self::PASSWORD])
+        $this->post('/staff/login', ['email' => $admin->email, 'password' => self::PASSWORD])
             ->assertRedirectToRoute('central.home');
         $this->assertAuthenticatedAs($admin, 'central');
         $this->get('/central')->assertOk()->assertSee('Add restaurant');
@@ -300,7 +300,7 @@ class TenancyTest extends TestCase
 
         $this->actingAs($staff, 'staff')->post('/central/restaurants', [
             'name' => 'Unauthorized Restaurant', 'email' => 'unauthorized@example.test',
-        ])->assertRedirectToRoute('central.login');
+        ])->assertNotFound();
         $this->assertDatabaseCount('restaurants', 1);
         $this->post('/logout')->assertRedirectToRoute('staff.login');
         $this->get('/staff')->assertRedirectToRoute('staff.login');
@@ -308,18 +308,19 @@ class TenancyTest extends TestCase
 
     public function test_login_is_rate_limited_and_malformed_input_renders_safely(): void
     {
-        $this->get('/central/login')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/central/login')->assertNotFound();
+        $this->post('/central/login', ['email' => 'admin@example.test', 'password' => 'x'])->assertNotFound();
+        $this->get('/central')->assertNotFound();
         $this->from('/staff/login')->post('/staff/login', ['email' => ['bad input']])->assertRedirect('/staff/login');
         $this->get('/staff/login')->assertOk();
         for ($attempt = 0; $attempt < 5; $attempt++) {
-            $this->post('/central/login', [
+            $this->post('/staff/login', [
                 'email' => 'admin@example.test',
                 'password' => 'wrong',
-                'restaurant_email' => "ignored-$attempt@example.test",
             ])->assertSessionHasErrors('email');
         }
 
-        $this->post('/central/login', ['email' => 'ADMIN@example.test', 'password' => 'wrong'])
+        $this->post('/staff/login', ['email' => 'ADMIN@example.test', 'password' => 'wrong'])
             ->assertTooManyRequests();
     }
 

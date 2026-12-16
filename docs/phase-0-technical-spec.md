@@ -20,9 +20,9 @@ Email normalization lowercases and trims values at the provisioning and sign-in 
 
 | Entry point | Authorization |
 | --- | --- |
-| `GET/POST /staff/login` | Sign-in checks the restaurant email, staff email, password, and both active flags. |
+| `GET/POST /staff/login` | One sign-in for everyone: email and password. A matching active central administrator goes to central, a matching active staff member of an operational restaurant to staff (chooser when several match). |
 | `GET /staff`, `GET /staff/branches/{branch}` | Active staff in an active restaurant. Branch data is queried through the authenticated staff member's active branch assignments. An unavailable branch returns 404. |
-| `GET/POST /central/login` | Sign-in accepts active central administrators from a separate identity provider. |
+| `/central/login` | Does not exist. Central administrators use the shared sign-in; every `/central` address returns 404 unless the central guard is signed in. |
 | `/central/restaurants/…` | Active central administrator. Nested staff and branch bindings are scoped to the parent restaurant. Assignment updates validate ownership and save in one transaction. |
 | `POST /logout` | Laravel request forgery protection. Clears both guard sessions and rotates the session and CSRF token. |
 

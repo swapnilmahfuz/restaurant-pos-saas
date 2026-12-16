@@ -41,7 +41,7 @@ class SessionController
             }
         }
 
-        return view('auth.login', ['central' => false, 'company' => $company, 'profiles' => $profiles, 'profile' => $profile]);
+        return view('auth.login', ['company' => $company, 'profiles' => $profiles, 'profile' => $profile]);
     }
 
     public function profile(Request $request): RedirectResponse
@@ -199,20 +199,6 @@ class SessionController
         return is_string($id) && ctype_digit($id)
             ? Restaurant::query()->where('tenant_type', '!=', 'demo')->operational()->find((int) $id)
             : null;
-    }
-
-    public function central(Request $request): RedirectResponse
-    {
-        $input = $request->validate([
-            'email' => ['required', 'email', 'max:254'],
-            'password' => ['required', 'string', 'regex:/\A[^\x00]{1,72}\z/s'],
-        ]);
-
-        return $this->authenticate($request, 'central', [
-            'email' => Str::lower($input['email']),
-            'password' => $input['password'],
-            'is_active' => true,
-        ]);
     }
 
     public function logout(Request $request): RedirectResponse

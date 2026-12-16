@@ -23,6 +23,7 @@ use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StaffAccountController;
 use App\Http\Controllers\StaffWorkspaceController;
 use App\Http\Controllers\TablesController;
+use App\Http\Middleware\HideCentralFromGuests;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
@@ -240,10 +241,8 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
 });
 
 Route::prefix('central')->name('central.')->group(function (): void {
-    Route::view('login', 'auth.login', ['central' => true, 'company' => null])->name('login');
-    Route::post('login', [SessionController::class, 'central'])->middleware('throttle:central-login');
-
-    Route::middleware(['auth:central', 'active:central'])->scopeBindings()->group(function (): void {
+    // No central sign-in address exists: administrators use the normal sign-in page, and signed-out visitors get 404.
+    Route::middleware([HideCentralFromGuests::class, 'active:central'])->scopeBindings()->group(function (): void {
         Route::get('/', [CentralWorkspaceController::class, 'index'])->name('home');
         Route::get('demo-requests', [LandingController::class, 'index'])->name('demo-requests');
         Route::patch('demo-requests/{demoRequest}', [LandingController::class, 'contacted'])->whereNumber('demoRequest')->name('demo-requests.contacted');

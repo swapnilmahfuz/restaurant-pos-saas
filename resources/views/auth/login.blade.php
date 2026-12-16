@@ -1,7 +1,7 @@
 @extends('layout')
-@section('title', $central ? 'Central administrator sign-in' : 'Sign in')
+@section('title', 'Sign in')
 @section('content')
-    @if (! $central && isset($profiles))
+    @if (isset($profiles))
         <div class="login-card">
             <span class="company-badge big" aria-hidden="true">{{ mb_strtoupper(mb_substr($company['name'], 0, 1)) }}</span>
             <h2 class="login-title">{{ $company['name'] }}</h2>
@@ -39,9 +39,9 @@
             </form>
         </div>
     @else
-        <form method="POST" action="{{ route($central ? 'central.login' : 'staff.login') }}">
+        <form method="POST" action="{{ route('staff.login') }}">
             @csrf
-            <label>{{ $central ? 'Administrator email' : 'Your ID (email)' }}
+            <label>Your ID (email)
                 <input type="email" name="email" value="{{ is_string(old('email')) ? old('email') : '' }}" autocomplete="username" required maxlength="254" autofocus>
             </label>
             <label>Password
@@ -50,10 +50,7 @@
             <button type="submit">Sign in</button>
         </form>
     @endif
-    @if ($central)
-        <p><a href="{{ route('staff.login') }}">Restaurant staff sign-in</a></p>
-    @endif
-    @unless ($central || auth('central')->check() || auth('staff')->check())
+    @unless (auth('central')->check() || auth('staff')->check())
         <p><a href="{{ route('registration.form') }}">Request restaurant registration</a></p>
         <form method="POST" action="{{ route('demo.start') }}">
             @csrf

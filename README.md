@@ -20,9 +20,9 @@ php artisan serve --host=127.0.0.1
 
 The administrator command prompts for a password in the terminal. Keep the existing application key and database when resuming development.
 
-1. Open `/central/login` and sign in as the central administrator.
+1. Open `/staff/login` and sign in as the central administrator with the administrator email and password (there is no separate central address; signed-out visitors get 404 on every `/central` address).
 2. Create a restaurant with its unique restaurant email. Add branches and a staff account, then select the branches that account may access.
-3. In a separate browser session, open `/staff/login` and provide the restaurant email, staff email, and staff password. Open an assigned branch.
+3. In a separate browser session, open `/staff/login` and provide the staff email (the staff ID) and password. Open an assigned branch.
 
 ## Commercial workflows
 

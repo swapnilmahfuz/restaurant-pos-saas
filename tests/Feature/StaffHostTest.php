@@ -32,7 +32,7 @@ class StaffHostTest extends TestCase
     {
         config(['landing.staff_host' => 'staff.stoneboxlab.com']);
 
-        $this->get('https://stoneboxlab.com/central/login')->assertOk();
+        $this->get('https://stoneboxlab.com/central/login')->assertNotFound();
         $this->get('https://stoneboxlab.com/t/notarealtoken')->assertNotFound();
         $this->get('https://stoneboxlab.com/r/notarealtoken')->assertNotFound();
     }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\BrowserResponseHeaders;
+use App\Http\Middleware\HideCentralFromGuests;
 use App\Http\Middleware\RequireActiveAccount;
 use App\Http\Middleware\SplitStaffHost;
 use Illuminate\Foundation\Application;
@@ -20,9 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->preventRequestForgery(except: ['hooks/*']);   // signed machine callbacks carry an HMAC, not a browser token
         $middleware->alias(['active' => RequireActiveAccount::class]);
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireActiveAccount::class);
-        $middleware->redirectGuestsTo(fn (Request $request) => route(
-            $request->is('central', 'central/*') ? 'central.login' : 'staff.login',
-        ));
+        $middleware->prependToPriorityList(RequireActiveAccount::class, HideCentralFromGuests::class);
+        $middleware->redirectGuestsTo(fn (Request $request) => route('staff.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

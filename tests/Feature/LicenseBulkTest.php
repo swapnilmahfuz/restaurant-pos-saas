@@ -23,7 +23,7 @@ class LicenseBulkTest extends TestCase
         $url = '/central/restaurants/'.$tenant->id;
         $count = fn (string $table, array $where = []) => DB::table($table)->where('restaurant_id', $tenant->id)->where($where)->where('is_enabled', true)->count();
 
-        $this->put($url.'/licenses', ['mode' => 'all'])->assertRedirect('/central/login');   // not signed in
+        $this->put($url.'/licenses', ['mode' => 'all'])->assertNotFound();   // not signed in
         $admin = CentralAdmin::create(['email' => 'super@example.test', 'password' => Hash::make('Correct-Horse-9')])->refresh();
         $this->actingAs($admin, 'central');
 

@@ -46,7 +46,7 @@ class IntegrationsTest extends TestCase
         $this->post($this->ops($branch).'/'.$id.'/enable')->assertStatus(409);                       // cost not approved
         $this->post($this->ops($branch).'/'.$id.'/approve-cost')->assertRedirect();
         $this->post($this->ops($branch).'/'.$id.'/enable')->assertStatus(409);                       // the platform has set no limit
-        $this->patch('/central/restaurants/'.$tenant->id.'/connection-cap', ['cap' => '2000.00'])->assertRedirect('/central/login');   // staff are not central admins
+        $this->patch('/central/restaurants/'.$tenant->id.'/connection-cap', ['cap' => '2000.00'])->assertNotFound();   // staff are not central admins
         $this->assertNull($tenant->fresh()->paid_connection_cap_minor);
         $admin = CentralAdmin::create(['email' => 'super@example.test', 'password' => Hash::make('Correct-Horse-9')])->refresh();
         $this->actingAs($admin, 'central')->patch('/central/restaurants/'.$tenant->id.'/connection-cap', ['cap' => '1000.00'])->assertRedirect();

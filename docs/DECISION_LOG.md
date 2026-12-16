@@ -287,3 +287,8 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - A person who matches both a central account and staff accounts with the same email and password chooses where to go (only verified matches are offered, 5-minute expiry).
 - `/central/login` still works by direct address (fallback) but is not linked from the public or staff pages.
 - Planned later, inside central administration: biometric / physical security key (passkey, WebAuthn) as a second step or replacement for the password for central administrators. Not built yet; needs its own spec (enrolment, recovery, revocation).
+
+## No central sign-in address (owner decision)
+
+- `/central/login` is removed (GET and POST). Central administrators sign in only through the shared sign-in form; a hidden-guard middleware returns 404 for every `/central` address when the central guard is not signed in, including for signed-in staff, so the existence of central routes is not revealed. The `central-login` throttle is gone; the shared sign-in throttle applies.
+- Install and README instructions now point to `/staff/login` for the Super Admin.
