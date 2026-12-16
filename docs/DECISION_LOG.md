@@ -251,3 +251,11 @@ Open: the 13px Rimjhim base size was not copied because it is small on tablets; 
 
 ## Order number replaces bill number on screen
 Owner: no separate bill number; only an order id. Chosen: a permanent six-digit order number per order (random, unique per restaurant, existing orders backfilled by migration `2027_01_07_000000_add_order_ref`). Shown on receipts, kitchen tokens, Order History and the bill page. Order History is one row per order. Customer purchase history (CRM) and exports still list bills and daily numbers; confirm with the owner whether they should change too.
+
+## StoneBox Lab becomes a software company site; staff sign in moves to a subdomain
+Owner direction (supersedes the single public restaurant landing page):
+- `stoneboxlab.com` shows a software company: a light first page listing services (Restaurant POS, Turf, more later) with the company's minimal logo (owner supplies it). No staff sign-in link anywhere on this site.
+- Each service opens a click-through demo made of HTML, CSS and browser-only JavaScript: no backend, database or real printing. A visitor who wants a real demo uses a contact or request form; the request reaches the owner.
+- Staff sign in lives only on a separate subdomain (`staff.stoneboxlab.com`), served by the same app by host name.
+- Sign-in: one ID and password per person. Decision: this replaces the earlier rule "restaurant email + staff email + password". If one ID belongs to several businesses (for example a restaurant and a turf), a chooser follows sign-in. Central administrators keep their separate guard and route.
+Open: the logo file; service names and wording; the exact ID format (email or a short ID); how existing staff move to one ID; whether the demo request form stays the current `demo.request`; the subdomain DNS and Hostnin setup (owner does this); security review of cross-business sign-in before building (isolation tests are mandatory).
