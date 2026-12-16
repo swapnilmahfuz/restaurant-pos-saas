@@ -196,6 +196,6 @@ class TablesController
         $counter = $this->counter($request, $branch);
         $bill = $counter->locked(fn (Counter $locked) => Floor::accept($locked, (int) $guestRequest));
 
-        return redirect()->route('staff.tables.requests', $branch)->with('status', 'Request accepted and sent for preparation (bill #'.$bill.').');
+        return redirect()->route('staff.tables.requests', $branch)->with('status', 'Request accepted and sent for preparation.');
     }
 }

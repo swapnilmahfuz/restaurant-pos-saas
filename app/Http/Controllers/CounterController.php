@@ -153,26 +153,38 @@ class CounterController
     {
         $counter = Counter::open($request->user('staff'), $branch);
         $open = $request->query('status') === 'open';
-        $input = $request->validate(['q' => ['nullable', 'string', 'max:40'], 'date' => ['nullable', 'date_format:Y-m-d']]);
+        $input = $request->validate([
+            'q' => ['nullable', 'string', 'max:40'], 'date' => ['nullable', 'date_format:Y-m-d'],
+            'sort' => ['nullable', Rule::in(['newest', 'oldest', 'highest', 'lowest'])],
+        ]);
         $term = trim((string) ($input['q'] ?? ''));
         $date = $input['date'] ?? null;
+        $sort = $input['sort'] ?? 'newest';
 
-        $bills = $counter->rows('pos_bills')->when($open, fn ($query) => $query->where('status', 'open'));
-        if ($term !== '' || $date) {
-            // A bill matches by its own number, by the number of one of its orders, or by the token its customer held; a date narrows orders to that business day.
-            $orders = $counter->rows('pos_orders')->select('bill_id')
-                ->when($date, fn ($query) => $query->where('business_date', $date))
-                ->when($term !== '', fn ($query) => $query->where(fn ($match) => $match
-                    ->whereRaw('LOWER(collection_token) = ?', [mb_strtolower($term)])
-                    ->when(ctype_digit($term), fn ($digits) => $digits->orWhere('day_number', (int) $term))));
-            $bills->where(fn ($query) => $query->whereIn('id', $orders)
-                ->when(ctype_digit($term) && ! $date, fn ($digits) => $digits->orWhere('id', (int) $term)));
-        }
-        $bills = $bills->latest('id')->simplePaginate(25)->withQueryString();
-        $details = $counter->rows('pos_orders')->whereIn('bill_id', $bills->pluck('id'))->orderBy('id')
-            ->get(['bill_id', 'day_number', 'business_date', 'collection_token', 'status'])->groupBy('bill_id');
+        // One row per order. An order is found by its permanent six-digit number or by the token its customer held; a date narrows to that business day.
+        $orders = $counter->rows('pos_orders')
+            ->when($open, fn ($query) => $query->whereIn('bill_id', $counter->rows('pos_bills')->where('status', 'open')->select('id')))
+            ->when($date, fn ($query) => $query->where('business_date', $date))
+            ->when($term !== '', fn ($query) => $query->where(fn ($match) => $match
+                ->where('order_ref', $term)
+                ->orWhereRaw('LOWER(collection_token) = ?', [mb_strtolower($term)])));
+        match ($sort) {
+            'oldest' => $orders->orderBy('id'),
+            'highest' => $orders->orderByDesc('total_minor')->orderByDesc('id'),
+            'lowest' => $orders->orderBy('total_minor')->orderByDesc('id'),
+            default => $orders->orderByDesc('id'),
+        };
+        $orders = $orders->simplePaginate(25)->withQueryString();
 
-        return view('pos.history', ['counter' => $counter, 'open' => $open, 'bills' => $bills, 'details' => $details, 'term' => $term, 'date' => $date]);
+        $billIds = $orders->pluck('bill_id')->unique();
+        $bills = $counter->rows('pos_bills')->whereIn('id', $billIds)->get()->keyBy('id');
+        $payments = $counter->rows('pos_payments')->whereIn('bill_id', $billIds)->orderBy('id')->get()->groupBy('bill_id');
+        $lines = $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()->groupBy('order_id');
+
+        return view('pos.history', [
+            'counter' => $counter, 'open' => $open, 'orders' => $orders, 'bills' => $bills, 'payments' => $payments, 'lines' => $lines,
+            'term' => $term, 'date' => $date, 'sort' => $sort, 'methods' => Counter::METHODS,
+        ]);
     }
 
     public function show(Request $request, string $branch, string $bill, Billing $billing): View

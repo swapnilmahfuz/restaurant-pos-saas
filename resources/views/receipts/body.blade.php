@@ -9,12 +9,12 @@
     @else PAID RECEIPT @endif
 </p>
 @if ($data['sandbox'])<p class="slip-sub">SANDBOX — not a real sale</p>@endif
-<p class="slip-sub">Bill #{{ $data['bill']->id }} @if ($data['table']) · Table {{ $data['table'] }} @endif · {{ \Illuminate\Support\Carbon::parse($data['bill']->created_at)->timezone('Asia/Dhaka')->format('d M Y H:i') }}</p>
+<p class="slip-sub">@if ($data['table']) Table {{ $data['table'] }} · @endif{{ \Illuminate\Support\Carbon::parse($data['bill']->created_at)->timezone('Asia/Dhaka')->format('d M Y H:i') }}</p>
 <p class="slip-sub">{{ \App\Domain\Pos\Billing::ORDER_TYPES[$data['order_type']] }}@if ($data['delivery_channel']) · {{ \App\Domain\Pos\Billing::DELIVERY_CHANNELS[$data['delivery_channel']] }}@endif</p>
 @foreach ($data['orders'] as $order)
     <hr>
     @if ($order->collection_token)<p class="slip-sub">WOODEN COLLECTION TOKEN</p><p class="slip-token">{{ $order->collection_token }}</p>@endif
-    <p class="slip-sub">Order #{{ $order->day_number }}</p>
+    <p class="slip-sub">Order #{{ $order->order_ref }}</p>
     <hr>
     @foreach ($data['lines']->get($order->id, []) as $line)
         <div class="row"><span>{{ $line->quantity }} × {{ $line->product_name }}</span><span>{{ $money($line->quantity * $line->unit_price_minor) }}</span></div>

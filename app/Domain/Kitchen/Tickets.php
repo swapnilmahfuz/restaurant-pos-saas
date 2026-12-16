@@ -29,7 +29,7 @@ final class Tickets
     {
         $orders = $counter->rows('pos_orders')->where('status', 'accepted')->whereIn('preparation_status', ['queued', 'preparing', 'ready'])
             ->whereNull('delivered_at')
-            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')
+            ->select('id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')
             ->orderBy('id')->limit(100)->get();
 
         return self::withDetails($counter, $orders);
@@ -38,7 +38,7 @@ final class Tickets
     public static function ticket(Counter $counter, int|string $id): object
     {
         $order = $counter->rows('pos_orders')->where('id', $id)->where('status', 'accepted')
-            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')->firstOrFail();
+            ->select('id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')->firstOrFail();
 
         $ticket = self::withDetails($counter, collect([$order]))->first();
         $ticket->order_type = $counter->rows('pos_bills')->where('id', $order->bill_id)->value('order_type');
@@ -100,7 +100,7 @@ final class Tickets
     public static function toServe(Counter $counter): Collection
     {
         $orders = $counter->rows('pos_orders')->where('status', 'accepted')->where('preparation_status', 'ready')->whereNull('delivered_at')
-            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'ready_at')->orderBy('id')->limit(100)->get();
+            ->select('id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'ready_at')->orderBy('id')->limit(100)->get();
         if ($counter->staff->role === 'waiter') {
             $mine = $counter->rows('table_visits')->where('status', 'open')->where('waiter_id', $counter->staff->id)->pluck('table_id');
             $orders = $orders->filter(fn ($order) => $mine->contains($order->table_id))->values();
@@ -142,7 +142,7 @@ final class Tickets
     public static function byToken(Counter $counter, string $token): Collection
     {
         $orders = $counter->rows('pos_orders')->where('business_date', $counter->businessDate())->whereRaw('LOWER(collection_token) = ?', [mb_strtolower(trim($token))])
-            ->select('id', 'bill_id', 'day_number', 'business_date', 'collection_token', 'note', 'table_id', 'status', 'preparation_status', 'delivered_at', 'created_at', 'ready_at')->orderBy('id')->limit(20)->get();
+            ->select('id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'status', 'preparation_status', 'delivered_at', 'created_at', 'ready_at')->orderBy('id')->limit(20)->get();
         if ($counter->staff->role === 'waiter') {
             $mine = $counter->rows('table_visits')->where('status', 'open')->where('waiter_id', $counter->staff->id)->pluck('table_id');
             $orders = $orders->filter(fn ($order) => $mine->contains($order->table_id))->values();

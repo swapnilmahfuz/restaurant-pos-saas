@@ -197,7 +197,7 @@ class CounterPosTest extends TestCase
         $this->assertDatabaseCount('pos_payments', 1);
         $this->assertDatabaseHas('pos_payments', ['amount_minor' => 2510, 'reference' => 'card-terminal-4', 'kind' => 'payment']);
         $this->assertDatabaseHas('pos_bills', ['status' => 'settled', 'settled_total_minor' => 2510]);
-        $this->get($url)->assertOk()->assertSee('Paid bill');
+        $this->get($url)->assertOk()->assertSee('Paid order');
         $this->post($root.'/manage/settings', ['mode' => 'pay_first', 'methods' => ['cash']])->assertRedirect();
     }
 

@@ -189,7 +189,7 @@ final class Billing
 
         [$businessDate, $dayNumber] = $counter->nextOrderNumber();
         $order = DB::table('pos_orders')->insertGetId($counter->scope() + $amounts + $included + [
-            'bill_id' => $bill->id, 'number' => (string) Str::ulid(),
+            'bill_id' => $bill->id, 'number' => (string) Str::ulid(), 'order_ref' => $counter->newOrderRef(),
             'business_date' => $businessDate, 'day_number' => $dayNumber,
             'collection_token' => $token,
             'status' => 'accepted', 'preparation_status' => 'queued',

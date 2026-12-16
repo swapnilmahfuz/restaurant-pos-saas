@@ -16,7 +16,7 @@
             <h2>Token {{ $token }}</h2>
             @forelse ($found as $order)
                 <article class="ticket">
-                    <h2>@include('kitchen.token', ['token' => $order->collection_token]) #{{ $order->day_number }} @if ($order->table) · Table {{ $order->table }} @endif</h2>
+                    <h2>@include('kitchen.token', ['token' => $order->collection_token]) #{{ $order->order_ref }} @if ($order->table) · Table {{ $order->table }} @endif</h2>
                     <p>
                         @if (in_array($order->status, ['cancelled', 'refunded'], true)) <strong>{{ ucfirst($order->status) }}</strong> — do not hand over
                         @elseif ($order->delivered_at) <strong>Handed over</strong> at {{ \Illuminate\Support\Carbon::parse($order->delivered_at)->timezone('Asia/Dhaka')->format('H:i') }}
@@ -36,7 +36,7 @@
     <p>Orders the kitchen marked ready. Serving is separate from preparing and from payment.</p>
     @forelse ($tickets as $ticket)
         <article class="ticket">
-            <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) #{{ $ticket->day_number }} @if ($ticket->table) · Table {{ $ticket->table }} @endif </h2>
+            <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) #{{ $ticket->order_ref }} @if ($ticket->table) · Table {{ $ticket->table }} @endif </h2>
             @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
             <ul>
                 @foreach ($ticket->lines as $line)

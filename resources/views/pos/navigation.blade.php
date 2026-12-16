@@ -1,7 +1,7 @@
 <nav class="pos-nav" aria-label="POS workspace">
     <a href="{{ route('staff.pos.counter', $counter->branch) }}">New sale</a>
     <a href="{{ route('staff.pos.history', ['branch' => $counter->branch, 'status' => 'open']) }}">Open visits</a>
-    <a href="{{ route('staff.pos.history', $counter->branch) }}">Bill history</a>
+    <a href="{{ route('staff.pos.history', $counter->branch) }}">Order history</a>
     @if ($counter->service() || \App\Domain\Tables\Floor::hasModule($counter))
         <a href="{{ route('staff.tables.index', $counter->branch) }}">Tables</a>
     @endif

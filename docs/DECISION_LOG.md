@@ -248,3 +248,6 @@ Owner decisions and deferred issues. Add a numbered row for every business decis
 Owner: the New sale text looked wrong, payment should copy Cafe Rimjhim, and finished screens must stay untouched while other items are built.
 Decision: Rimjhim font stack at 14px; one scrolling order body with pinned footer; visible item notes; (i) tip for Additional order; advance chip; Rimjhim payment window; screen styles split into `public/css/` and locked by hash (`docs/UI_LOCK.md`).
 Open: the 13px Rimjhim base size was not copied because it is small on tablets; confirm with the owner.
+
+## Order number replaces bill number on screen
+Owner: no separate bill number; only an order id. Chosen: a permanent six-digit order number per order (random, unique per restaurant, existing orders backfilled by migration `2027_01_07_000000_add_order_ref`). Shown on receipts, kitchen tokens, Order History and the bill page. Order History is one row per order. Customer purchase history (CRM) and exports still list bills and daily numbers; confirm with the owner whether they should change too.
