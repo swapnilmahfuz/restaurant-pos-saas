@@ -32,11 +32,6 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(5)->by('demo-request:ip:'.$request->ip()),
             Limit::perHour(100)->by('demo-request:global'),
         ]);
-        RateLimiter::for('company-lookup', fn (Request $request) => [
-            Limit::perMinute(10)->by('company:ip:'.$request->ip()),
-            Limit::perHour(200)->by('company:global'),
-        ]);
-
         RateLimiter::for('profile-login', fn (Request $request) => [
             Limit::perMinute(30)->by('profile:ip:'.$request->ip()),
             Limit::perMinute(5)->by('profile:who:'.hash('sha256', $request->ip().'|'.(is_scalar($request->input('staff')) ? $request->input('staff') : ''))),
@@ -44,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
 
         foreach (['staff', 'central'] as $guard) {
             RateLimiter::for($guard.'-login', function (Request $request) use ($guard): array {
-                $identity = [$request->input('email'), $guard === 'staff' ? $request->input('restaurant_email') : null];
+                $identity = [$request->input('email')];
                 $identity = array_map(
                     fn ($value) => is_string($value) ? Str::lower(trim(substr($value, 0, 254))) : '',
                     $identity,

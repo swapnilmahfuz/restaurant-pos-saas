@@ -269,3 +269,13 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Request a demo (nav, service cards, contact strip) opens a WhatsApp chat with the owner (`config/landing.php`, default number 8801997509956, prefilled message). The number is not displayed and no call link is shown on the public page for now; the old demo form route and central demo-request list still exist. `site_settings.call_phone` stays a central setting but is not shown.
 - The landing client list is now fixed logos. The central "show on landing" flag still exists but no longer changes the page; decide later whether to remove it.
 - Staff have no link on the public page until `staff.` subdomain sign-in is built; `/staff/login` still works by address.
+
+## Staff host and one-ID sign-in (owner decisions)
+
+- Staff ID = the staff member's own email (existing accounts keep working; no migration). Sign-in form: ID + password. The restaurant email step ("Find your company") is removed.
+- The restaurant is derived from the matching staff record. Only active staff of non-demo, operational restaurants are considered, and the password must match each candidate. Unknown ID and wrong password give the same message and the same hashing work.
+- Same ID and same password in several businesses: after the password is verified the person picks one on `/staff/login/choose`. Only the verified matches are offered, the choice expires after 5 minutes, and picking anything else signs nobody in.
+- Remembered-browser profile chooser is unchanged (signs in with a password only for staff of the remembered restaurant).
+- `STAFF_HOST` (for example `staff.stoneboxlab.com`) moves `/staff*` to that host with a redirect and sends `/` on that host to the sign-in page. Unset = single host, as before. Guest QR pages, receipts, registration, demo and central stay on the main host. The owner creates the subdomain in Hostnin and sets `STAFF_HOST` in `.env`.
+- Sessions are per host (cookie not shared); staff must sign in on the staff host. Central sign-in is unchanged and still on the main host.
+- Open: rate limit is per ID + IP and per IP only; revisit if staff share one office IP heavily.

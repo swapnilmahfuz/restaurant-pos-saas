@@ -55,7 +55,8 @@ Route::post('hooks/{publicId}', [IntegrationsController::class, 'receive'])->whe
 
 Route::prefix('staff')->name('staff.')->group(function (): void {
     Route::get('login', [SessionController::class, 'staffForm'])->name('login');
-    Route::post('login/company', [SessionController::class, 'company'])->middleware('throttle:company-lookup')->name('login.company');
+    Route::get('login/choose', [SessionController::class, 'chooseForm'])->name('login.choose');
+    Route::post('login/choose', [SessionController::class, 'choose'])->middleware('throttle:profile-login')->name('login.choose.submit');
     Route::post('login/profile', [SessionController::class, 'profile'])->middleware('throttle:profile-login')->name('login.profile');
     Route::post('login/change-company', [SessionController::class, 'forgetCompany'])->name('login.change');
     Route::post('login', [SessionController::class, 'staff'])->middleware('throttle:staff-login');
