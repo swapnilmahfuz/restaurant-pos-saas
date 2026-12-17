@@ -15,7 +15,7 @@
         <hr>
         <ul>
             @foreach ($ticket->lines as $line)
-                <li>{{ $line->quantity }} × {{ $line->product_name }}@if ($line->note)<span class="kot-note">NOTE: {{ $line->note }}</span>@endif</li>
+                <li><span class="kot-qty">{{ $line->quantity }} ×</span> <span class="kot-item">{{ $line->product_name }}</span>@if ($line->note)<span class="kot-note">NOTE: {{ $line->note }}</span>@endif</li>
             @endforeach
         </ul>
         @if ($ticket->note)<p class="kot-note">NOTE: {{ $ticket->note }}</p>@endif
