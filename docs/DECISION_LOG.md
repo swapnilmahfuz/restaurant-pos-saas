@@ -364,3 +364,24 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - The heading sits on the left and one row on the right holds Date range, From, To and Apply. Choosing a ready-made range reloads the page; changing a date switches the box to "Custom dates"; Apply shows the dates. A ready-made range wins over the dates the row sends; "Custom dates" uses them. Nothing is stored in the browser.
 - The "Excel: these dates" and "Excel: whole month" buttons left the Sales page; Excel downloads stay under Reports → Excel reports.
 - Fixed: on phones and narrow windows the menu showed in the page flow instead of as the slide-in drawer (the minimize rule overrode it); the sticky rule now applies only above 900 px.
+
+## Active Orders: item-by-item Ready (owner-supplied reference prototype and workbook)
+
+- The Active orders page (kitchen board) now has a Ready button on every item line, a progress bar ("2/3 items ready"), and two order-level buttons. Marking the last item Ready only unlocks the order Ready button; the order stays Preparing until staff press Ready themselves. Undo on any item locks it again. A click covers the whole quantity of a line; order lines are stable by id, so identical products do not mix.
+- Order Ready locks the items, keeps the order on the board and unlocks Delivered. Delivered needs Ready first, takes the delivery time and person, moves the order to the Delivered tab (today's handed-over orders) and never marks anything paid. Tabs: Active, Preparing, Ready, Delivered, each with a count.
+- Everything is enforced on the server inside one transaction: the order row lock, an order version (a device with an old screen is refused and the page shows the latest), a request id per button press (a double tap or retry does nothing twice), the item rule inside the existing "ready" step (so the old direct route obeys it too), roles (kitchen roles; Delivered needs the existing deliver permission), and the branch and restaurant scope. Each action records who and when in the audit trail.
+- The first item marked Ready moves a queued order to Preparing (the existing step, so stock consumption set to "preparing" still posts once). Stock consumption set to "ready" posts once at the order Ready step; re-readying after a reopen cannot post it twice.
+- Reopen: an owner or manager can return a Ready, not-yet-delivered order to Preparing with a written reason (audited). Delivered is final.
+- Payment status ("Paid" or "Not paid · amount due") is shown on each card only for staff who may take payment; kitchen-only roles still see no money.
+- "Synchronize in real time": the board reloads every 10 seconds and every action is a live round trip to the server. No browser storage, no service worker, no offline queue and no push connection (the project rules).
+- There is no cancel-one-item feature in the app today (a whole order is cancelled or refunded), so no per-item "cancelled" state exists to exclude. If one is added, cancelled lines must be left out of the readiness count. A new item always starts pending.
+- Branches whose kitchen output is "Printed tickets only" show the board read-only, as before.
+
+## Active Orders: Rimjhim-style two-step flow (owner decision, replaces the "last item only unlocks Ready" rule above)
+
+- The order card has one big **Ready** button. Pressing it marks the order Ready (every item not yet ticked is marked in the same step), and the button is replaced by **Delivered**. Pressing Delivered takes the order off Active (it appears under the Delivered tab) and frees its token for the next order. Delivered never marks anything paid.
+- Ticking items one by one is optional: staff may tick items as they are made, but Ready does not wait for it, and  An order with no items cannot be Ready.
+- Unchanged: server-side order version and request ids (stale screens and double taps are refused or harmless), roles (kitchen roles Ready; the deliver permission for Delivered), audit with person and time, owner/manager reopen with a reason, summary cards and tabs.
+- Known small edge: the Delivered tab lists orders by their business date, so an order placed yesterday and handed over today shows under yesterday's date in Order history, not in today's Delivered tab.
+
+- Update (owner): ticking the last item makes the whole order Ready by itself (Delivered then replaces Ready), exactly as pressing Ready does. Items can be undone until the order is Ready; after that only an owner or manager can reopen it.

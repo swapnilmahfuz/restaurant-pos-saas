@@ -195,6 +195,7 @@ class InventoryTest extends TestCase
         $order2 = (int) DB::table('pos_orders')->where('bill_id', $open)->value('id');
         $this->assertSame(6, DB::table('stock_movements')->count());
         $this->post('/staff/branches/'.$branch->id.'/kitchen/orders/'.$order2.'/preparing')->assertRedirect();
+        DB::table('pos_order_lines')->where('order_id', $order2)->update(['ready_at' => now()]);
         $this->post('/staff/branches/'.$branch->id.'/kitchen/orders/'.$order2.'/ready')->assertRedirect();
         $this->assertSame(9, DB::table('stock_movements')->count());
         $this->postJson($this->pos($branch).'/requests', ['action' => 'cancel', 'key' => (string) Str::uuid(), 'bill_id' => $open, 'order_id' => $order2, 'reason' => 'Dropped'])->assertUnprocessable();   // food already started: the manager must choose (D42)
