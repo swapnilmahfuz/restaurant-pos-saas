@@ -4,18 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
-use App\Domain\Reports\Closing;
+use App\Domain\Reports\CashCheck;
 use App\Domain\Reports\Expenses;
 use App\Domain\Reports\Export;
 use App\Domain\Reports\Period;
 use App\Domain\Reports\Scope;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportsController
 {
@@ -83,7 +83,7 @@ class ReportsController
             'counter' => $counter, 'list' => $list, 'from' => $from, 'to' => $to, 'label' => $label, 'range' => $request->input('from') ? null : ($request->input('range', 'month')),
             'categories' => Expenses::CATEGORIES, 'total' => (int) (clone $active)->sum('amount_minor'), 'paid' => (int) (clone $active)->sum('paid_minor'),
             'today' => Period::today($counter->branch->business_day_cutoff ?? '00:00'),
-            'closedDays' => $counter->rows('cash_closings')->where('status', 'closed')->whereBetween('business_date', [$from, $to])->pluck('business_date')->map(fn ($d) => substr($d, 0, 10))->all(),
+            'closedDays' => $counter->rows('daily_cash_checks')->where('status', 'closed')->whereBetween('business_date', [$from, $to])->pluck('business_date')->map(fn ($d) => substr($d, 0, 10))->all(),
         ]);
     }
 
@@ -131,58 +131,111 @@ class ReportsController
         return to_route('staff.reports.expenses', $branch)->with('status', 'Expense deleted for good.');
     }
 
-    // ---- cash closing
+    // ---- cash checking and the daily report
 
     private function date(Request $request, Counter $counter): string
     {
         return $request->validate(['date' => ['nullable', 'date_format:Y-m-d']])['date'] ?? Period::today($counter->branch->business_day_cutoff ?? '00:00');
     }
 
+    /** The shift asked for (1..n), the first shift when shifts are on and none was asked, 0 when the whole day is checked. */
+    private function shift(Request $request, Counter $counter): int
+    {
+        $shifts = CashCheck::shifts($counter);
+        $asked = (int) $request->input('shift', 0);
+
+        return $shifts === [] ? 0 : (collect($shifts)->contains('order', $asked) ? $asked : $shifts[0]['order']);
+    }
+
     public function cash(Request $request, string $branch): View
     {
         $counter = $this->counter($request, $branch, 'reports.cash');
         $date = $this->date($request, $counter);
-        $closing = Closing::find($counter, $date);
+        $order = $this->shift($request, $counter);
+        $shifts = array_map(fn ($shift) => $shift + ['closed' => optional(CashCheck::find($counter, $date, $shift['order']))->status === 'closed'], CashCheck::shifts($counter));
 
         return view('reports.cash', [
-            'counter' => $counter, 'date' => $date, 'closing' => $closing, 'cash' => Closing::cash($counter, $date), 'open' => Closing::openBills($counter),
-            'denominations' => Closing::DENOMINATIONS, 'checklist' => Closing::CHECKLIST,
-            'counts' => $closing ? json_decode($closing->denominations, true) : [], 'ticked' => $closing ? json_decode($closing->checklist, true) : [],
+            'counter' => $counter, 'date' => $date, 'order' => $order, 'shifts' => $shifts, 'report' => CashCheck::report($counter, $date, $order),
+            'denominations' => CashCheck::DENOMINATIONS, 'today' => Period::today($counter->branch->business_day_cutoff ?? '00:00'),
         ]);
     }
 
-    public function saveCash(Request $request, string $branch): RedirectResponse|JsonResponse
+    public function saveCash(Request $request, string $branch): RedirectResponse
     {
         $counter = $this->counter($request, $branch, 'reports.cash');
         $input = $request->validate([
-            'date' => ['required', 'date_format:Y-m-d'], 'opening_float' => ['nullable', 'string', Money::INPUT],
-            'denominations' => ['nullable', 'array'], 'denominations.*' => ['nullable', 'integer', 'min:0', 'max:100000'],
-            'checklist' => ['nullable', 'array'], 'checklist.*' => ['string', 'max:20'], 'handover_to' => ['nullable', 'string', 'max:80'], 'notes' => ['nullable', 'string', 'max:500'],
+            'date' => ['required', 'date_format:Y-m-d'], 'shift' => ['nullable', 'integer', 'min:0', 'max:4'], 'op' => ['required', 'uuid'], 'revision' => ['required', 'integer', 'min:0'],
+            'starting' => ['nullable', 'string', 'max:14'], 'bank' => ['nullable', 'string', 'max:14'], 'bkash' => ['nullable', 'string', 'max:14'], 'other' => ['nullable', 'string', 'max:14'],
+            'savings' => ['nullable', 'string', 'max:14'], 'others' => ['nullable', 'string', 'max:14'],
+            'counts' => ['nullable', 'array'], 'counts.*' => ['nullable', 'integer', 'min:0', 'max:1000000'], 'explanation' => ['nullable', 'string', 'max:300'],
         ]);
-        $counter->locked(fn (Counter $locked) => Closing::save($locked, $input['date'], $input));
-        if ($request->wantsJson()) {
-            return response()->json(['saved' => true]);
-        }
+        $order = (int) ($input['shift'] ?? 0);
+        $counter->locked(fn (Counter $locked) => CashCheck::save($locked, $input['date'], $order, $input));
 
-        return to_route('staff.reports.cash', [$branch, 'date' => $input['date']])->with('status', 'Draft saved.');
+        return to_route('staff.reports.cash', [$branch, 'date' => $input['date'], 'shift' => $order])->with('status', 'Cash checking saved.');
     }
 
     public function closeCash(Request $request, string $branch): RedirectResponse
     {
         $counter = $this->counter($request, $branch, 'reports.cash');
-        $date = $request->validate(['date' => ['required', 'date_format:Y-m-d']])['date'];
-        $counter->locked(fn (Counter $locked) => Closing::close($locked, $date));
+        $input = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'shift' => ['nullable', 'integer', 'min:0', 'max:4']]);
+        $order = (int) ($input['shift'] ?? 0);
+        $counter->locked(fn (Counter $locked) => CashCheck::close($locked, $input['date'], $order));
 
-        return to_route('staff.reports.cash', [$branch, 'date' => $date])->with('status', 'The day is closed.');
+        return to_route('staff.reports.cash', [$branch, 'date' => $input['date'], 'shift' => $order])->with('status', $order === 0 ? 'The day is closed.' : 'The shift is closed.');
     }
 
     public function reopenCash(Request $request, string $branch): RedirectResponse
     {
         $counter = $this->counter($request, $branch, 'reports.view');
-        $input = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'reason' => ['required', 'string', 'max:250']]);
-        $counter->locked(fn (Counter $locked) => Closing::reopen($locked, $input['date'], $input['reason']));
+        $input = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'shift' => ['nullable', 'integer', 'min:0', 'max:4'], 'reason' => ['required', 'string', 'max:250']]);
+        $order = (int) ($input['shift'] ?? 0);
+        $counter->locked(fn (Counter $locked) => CashCheck::reopen($locked, $input['date'], $order, $input['reason']));
 
-        return to_route('staff.reports.cash', [$branch, 'date' => $input['date']])->with('status', 'The day was reopened and the owner action is audited.');
+        return to_route('staff.reports.cash', [$branch, 'date' => $input['date'], 'shift' => $order])->with('status', 'Reopened. The owner action is audited.');
+    }
+
+    /** @return list<array> one report for the whole day, or one per shift */
+    private function dailyReports(Counter $counter, string $date): array
+    {
+        $shifts = CashCheck::shifts($counter);
+
+        return $shifts === [] ? [CashCheck::report($counter, $date, 0)] : array_map(fn ($shift) => CashCheck::report($counter, $date, $shift['order']), $shifts);
+    }
+
+    public function daily(Request $request, string $branch): View
+    {
+        $counter = $this->counter($request, $branch, 'reports.cash');
+        $date = $this->date($request, $counter);
+        $reports = $this->dailyReports($counter, $date);
+
+        return view('reports.daily', ['counter' => $counter, 'date' => $date, 'reports' => $reports, 'shifts' => CashCheck::shifts($counter) !== []]);
+    }
+
+    public function dailyCsv(Request $request, string $branch): StreamedResponse
+    {
+        $counter = $this->counter($request, $branch, 'reports.cash');
+        $date = $this->date($request, $counter);
+        $reports = $this->dailyReports($counter, $date);
+        $safe = fn ($value) => preg_match('/^[=+\-@\t\r]/', (string) $value) ? "'".$value : (string) $value;
+        $m = fn (int $minor) => number_format($minor / 100, 2, '.', '');
+
+        return response()->streamDownload(function () use ($reports, $date, $counter, $safe, $m) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Daily cash checking', $date, $safe($counter->branch->name), 'Asia/Dhaka', 'BDT', 'generated '.now('Asia/Dhaka')->format('Y-m-d H:i')]);
+            fputcsv($out, ['Shift', 'Status', 'Starting cash', 'Net sales', 'Expenses paid (cash)', 'Bank POS', 'bKash', 'Other payments', 'Savings / owner transfer', 'Expected cash', 'Counted cash', 'Difference']);
+            foreach ($reports as $r) {
+                fputcsv($out, [$safe($r['name'] ?? 'Whole day'), $r['closed'] ? 'Closed' : ($r['saved'] ? 'Saved, open' : 'Not saved'), $m($r['manual']['starting']), $m($r['sales']), $m($r['paid']), $m($r['manual']['bank']), $m($r['manual']['bkash']), $m($r['manual']['other']), $m($r['manual']['savings']), $m($r['expected']), $r['counted'] ? $m($r['actual']) : 'not counted', $r['difference'] === null ? '' : $m($r['difference'])]);
+            }
+            fputcsv($out, []);
+            fputcsv($out, ['Expense', 'Type', 'Paid amount']);
+            foreach ($reports as $r) {
+                foreach ($r['expenses'] as $e) {
+                    fputcsv($out, [$safe($e['name']), $e['type'], $m($e['amount'])]);
+                }
+            }
+            fclose($out);
+        }, 'daily-cash-'.$date.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     // ---- Excel

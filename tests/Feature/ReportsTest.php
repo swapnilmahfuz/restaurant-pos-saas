@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Pos\Counter;
 use App\Domain\Pos\Permissions;
+use App\Domain\Reports\CashCheck;
 use App\Domain\Reports\Closing;
 use App\Domain\Reports\Export;
 use App\Domain\Reports\Period;
@@ -145,37 +147,119 @@ class ReportsTest extends TestCase
         $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => 'Milk', 'amount' => '20.00'])->assertRedirect();
     }
 
-    public function test_cash_closing_saves_drafts_fixes_expected_cash_and_reopening_is_owner_only(): void
+    public function test_cash_checking_saves_drafts_fixes_expected_cash_and_reopening_is_owner_only(): void
     {
         Carbon::setTestNow('2026-12-17 08:30:00');
         [$tenant, $branch, $owner] = $this->fixture();
         $manager = $this->staff($tenant, $branch, 'manager');
         $product = $this->product($branch, $owner);
         $this->as($owner)->postJson($this->pos($branch).'/requests', $this->first($product, ['quantity' => 4, 'expected_total' => '50.00', 'paid_amount' => '50.00']))->assertOk();
-        $this->postJson($this->pos($branch).'/requests', $this->first($product, ['method' => 'bkash', 'reference' => 'TX1']))->assertStatus(422);   // bKash not enabled: nothing to count
         $root = $this->reports($branch).'/cash';
 
-        $draft = ['date' => '2026-12-17', 'opening_float' => '10.00', 'denominations' => ['50' => 1, '10' => 1, '1' => 0], 'handover_to' => 'Evening', 'notes' => 'All good'];
-        $this->as($manager)->get($root)->assertOk()->assertSee('Not started');
-        $this->postJson($root, $draft)->assertOk()->assertJson(['saved' => true]);
-        $this->assertSame(6000, (int) DB::table('cash_closings')->value('counted_minor'));   // the server counts: 50 + 10
-        $this->postJson($root, $draft + ['checklist' => ['bills']])->assertOk();
-        $this->post($root.'/close', ['date' => '2026-12-17'])->assertSessionHasErrors('checklist');
-        $this->post($root, $draft + ['checklist' => array_keys(Closing::CHECKLIST)])->assertRedirect();
-        $this->post($root.'/close', ['date' => '2026-12-17'])->assertRedirect();
-        $closing = DB::table('cash_closings')->sole();
-        $this->assertSame('closed', $closing->status);
-        $this->assertSame(6000, (int) $closing->expected_minor);      // float 10.00 + cash 50.00
-        $this->assertSame(0, (int) $closing->variance_minor);
+        $draft = ['date' => '2026-12-17', 'shift' => 0, 'op' => (string) Str::uuid(), 'revision' => 0, 'starting' => '10.00', 'counts' => ['50' => 1, '10' => 1], 'explanation' => ''];
+        $this->as($manager)->get($root)->assertOk()->assertSee('Cash Drawer Counting')->assertSee('Daily reports');
+        $this->post($root, $draft)->assertRedirect();
+        $row = DB::table('daily_cash_checks')->sole();
+        $this->assertSame(1000, (int) $row->starting_minor);
+        $this->assertSame(1, (int) $row->revision);
+        $this->post($root, $draft)->assertRedirect();                          // same op: a repeated tap changes nothing
+        $this->assertSame(1, (int) DB::table('daily_cash_checks')->value('revision'));
+        $this->post($root, ['op' => (string) Str::uuid()] + $draft)->assertStatus(409);   // stale revision
+        $this->post($root.'/close', ['date' => '2026-12-17', 'shift' => 0])->assertRedirect();
+        $closed = DB::table('daily_cash_checks')->sole();
+        $this->assertSame('closed', $closed->status);
+        $this->assertSame(6000, (int) json_decode($closed->snapshot, true)['expected']);   // starting 10.00 + net sales 50.00
+        $this->assertSame(0, (int) json_decode($closed->snapshot, true)['difference']);
 
-        $this->post($root, $draft)->assertStatus(409);                  // closed days do not take edits
-        $this->post($root.'/reopen', ['date' => '2026-12-17', 'reason' => 'miscount'])->assertForbidden();
-        $this->as($owner)->post($root.'/reopen', ['date' => '2026-12-17', 'reason' => 'miscount'])->assertRedirect();
-        $this->assertSame('draft', DB::table('cash_closings')->value('status'));
-        $this->assertSame(1, (int) DB::table('cash_closings')->value('reopened_count'));
+        $this->post($root, ['op' => (string) Str::uuid(), 'revision' => 2] + $draft)->assertStatus(409);   // closed days do not take edits
+        $this->post($root.'/reopen', ['date' => '2026-12-17', 'shift' => 0, 'reason' => 'miscount'])->assertForbidden();
+        $this->as($owner)->post($root.'/reopen', ['date' => '2026-12-17', 'shift' => 0, 'reason' => 'miscount'])->assertRedirect();
+        $this->assertSame('draft', DB::table('daily_cash_checks')->value('status'));
+        $this->assertSame(1, (int) DB::table('daily_cash_checks')->value('reopened_count'));
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'cash.reopened']);
         $this->post($root, ['date' => '2099-01-01'] + $draft)->assertStatus(422);   // not the future
-        $this->assertSame(1, DB::table('cash_closings')->count());
+        $this->assertSame(1, DB::table('daily_cash_checks')->count());
+    }
+
+    public function test_cash_checking_expected_cash_rules_tolerance_and_explanations(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $product = $this->product($branch, $owner);
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->first($product, ['quantity' => 4, 'expected_total' => '50.00', 'paid_amount' => '50.00']))->assertOk();
+        $expense = ['category' => 'Ingredients', 'amount' => '20.00', 'paid' => '20.00', 'method' => 'cash', 'expense_date' => '2026-12-17'];
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'description' => 'Milk'] + $expense)->assertRedirect();
+        $this->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'description' => 'Bank rent', 'method' => 'bank'] + $expense)->assertRedirect();
+        $root = $this->reports($branch).'/cash';
+        $base = ['date' => '2026-12-17', 'shift' => 0, 'starting' => '10.00', 'bank' => '5.00', 'savings' => '5.00'];
+        // expected = 10 + 50 - 20 (cash expense only) - 5 bank POS - 5 savings = 30.00
+
+        $report = CashCheck::report($this->counterFor($owner, $branch), '2026-12-17', 0);
+        $this->assertSame(5000, $report['sales']);
+        $this->assertSame(2000, $report['paid']);
+        $this->assertSame(['Today\'s Expense'], array_column($report['expenses'], 'type'));
+
+        // nothing counted yet is not a zero count, and cannot be closed
+        $this->post($root, ['op' => (string) Str::uuid(), 'revision' => 0] + $base)->assertRedirect();
+        $this->assertSame(3000, CashCheck::report($this->counterFor($owner, $branch), '2026-12-17', 0)['expected']);
+        $this->assertNull(CashCheck::report($this->counterFor($owner, $branch), '2026-12-17', 0)['difference']);
+        $this->post($root.'/close', ['date' => '2026-12-17', 'shift' => 0])->assertSessionHasErrors();
+        $this->assertSame('draft', DB::table('daily_cash_checks')->value('status'));
+
+        // within tolerance (1.00 short of 30.00, tolerance 100.00): closes without an explanation
+        $this->post($root, ['op' => (string) Str::uuid(), 'revision' => 1, 'counts' => ['20' => 1, '5' => 1, '2' => 2]] + $base)->assertRedirect();
+        $this->assertSame('tolerance', CashCheck::report($this->counterFor($owner, $branch), '2026-12-17', 0)['band']);
+
+        // beyond tolerance: needs an explanation
+        DB::table('branches')->where('id', $branch->id)->update(['cash_tolerance_minor' => 50]);
+        $this->post($root.'/close', ['date' => '2026-12-17', 'shift' => 0])->assertSessionHasErrors('explanation');
+        $this->post($root, ['op' => (string) Str::uuid(), 'revision' => 2, 'counts' => ['20' => 1, '5' => 1, '2' => 2], 'explanation' => 'Change given to a customer'] + $base)->assertRedirect();
+        $this->post($root.'/close', ['date' => '2026-12-17', 'shift' => 0])->assertRedirect();
+        $this->assertSame('closed', DB::table('daily_cash_checks')->value('status'));
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'cash.closed']);
+        // a closed day is locked for expenses of that day
+        $milk = DB::table('expenses')->where('description', 'Milk')->value('id');
+        $this->post($this->reports($branch).'/expenses/'.$milk.'/delete')->assertStatus(409);
+    }
+
+    public function test_cash_checking_shifts_are_validated_and_split_the_day(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');   // 14:30 in Dhaka
+        [$tenant, $branch, $owner] = $this->fixture();
+        $product = $this->product($branch, $owner);
+        $this->as($owner);
+        $settings = fn (array $extra) => $this->post($this->pos($branch).'/manage/settings', $extra + ['mode' => 'pay_first', 'cutoff' => '00:00', 'methods' => ['cash'], 'cash_settings' => 1]);
+        $settings(['shifts_enabled' => 1, 'shift_name' => ['Day', 'Night'], 'shift_start' => ['06:00', '10:00'], 'shift_end' => ['12:00', '23:00']])->assertSessionHasErrors('shift_name');   // 06-12 and 10-23 overlap
+        $settings(['shifts_enabled' => 1, 'shift_name' => ['Day'], 'shift_start' => ['06:00'], 'shift_end' => ['12:00']])->assertSessionHasErrors('shift_name');                        // one shift is not shifts
+        $this->assertFalse((bool) DB::table('branches')->where('id', $branch->id)->value('shifts_enabled'));
+        $settings(['shifts_enabled' => 1, 'cash_tolerance' => '100.00', 'shift_name' => ['Morning', 'Evening'], 'shift_start' => ['06:00', '12:00'], 'shift_end' => ['12:00', '23:00']])->assertRedirect();
+        $this->assertTrue((bool) DB::table('branches')->where('id', $branch->id)->value('shifts_enabled'));
+
+        $this->postJson($this->pos($branch).'/requests', $this->first($product, ['quantity' => 4, 'expected_total' => '50.00', 'paid_amount' => '50.00']))->assertOk();   // 14:30 = Evening
+        $counter = $this->counterFor($owner, $branch);
+        $this->assertSame(0, CashCheck::report($counter, '2026-12-17', 1)['sales']);
+        $this->assertSame(5000, CashCheck::report($counter, '2026-12-17', 2)['sales']);
+        $this->get($this->reports($branch).'/cash?shift=2')->assertOk()->assertSee('Evening')->assertSee('Morning');
+        $this->post($this->reports($branch).'/cash', ['date' => '2026-12-17', 'shift' => 0, 'op' => (string) Str::uuid(), 'revision' => 0])->assertStatus(422);   // whole day is not a shift day
+        $this->post($this->reports($branch).'/cash', ['date' => '2026-12-17', 'shift' => 2, 'op' => (string) Str::uuid(), 'revision' => 0, 'counts' => ['50' => 1]])->assertRedirect();
+        $this->get($this->reports($branch).'/daily')->assertOk()->assertSee('Morning shift')->assertSee('Evening shift');
+    }
+
+    public function test_daily_report_csv_is_escaped_permissioned_and_isolated(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        [$otherTenant, $otherBranch, $otherOwner] = $this->fixture('Other');
+        $this->as($owner)->post($this->reports($branch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => '=HYPERLINK("x")', 'amount' => '20.00', 'paid' => '20.00', 'method' => 'cash'])->assertRedirect();
+        $this->as($otherOwner)->post($this->reports($otherBranch).'/expenses', ['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => 'Secret beans', 'amount' => '9.00', 'paid' => '9.00', 'method' => 'cash'])->assertRedirect();
+        $this->as($owner);
+        $csv = $this->get($this->reports($branch).'/daily.csv?date=2026-12-17')->assertOk()->streamedContent();
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringNotContainsString('Secret beans', $csv);
+        $page = $this->get($this->reports($branch).'/daily?date=2026-12-17')->assertOk();
+        $this->assertStringContainsString("script-src 'self'", $page->headers->get('Content-Security-Policy'));
+        $this->as($this->staff($tenant, $branch, 'cashier'))->get($this->reports($branch).'/daily')->assertForbidden();
+        $this->as($owner)->get($this->reports($otherBranch).'/daily')->assertNotFound();
     }
 
     public function test_excel_reports_are_permissioned_server_side_workbooks(): void
@@ -282,6 +366,11 @@ class ReportsTest extends TestCase
         return ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_later', 'expected_total' => '12.50', 'lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 1250]]];
     }
 
+    private function counterFor(Staff $staff, Branch $branch): Counter
+    {
+        return Counter::reports($staff, (string) $branch->id);
+    }
+
     private function as(Staff $staff): static
     {
         $this->flushSession();
@@ -318,8 +407,8 @@ class ReportsTest extends TestCase
         $page->assertSee('Delete this expense?')->assertSee('delete-'.$milk, false)->assertSee('edit-'.$milk, false);
 
         // close 16 Dec: that day's expense can no longer be deleted
-        $this->post($this->reports($branch).'/cash', ['date' => '2026-12-16', 'checklist' => array_keys(Closing::CHECKLIST)])->assertRedirect();
-        $this->post($this->reports($branch).'/cash/close', ['date' => '2026-12-16'])->assertRedirect();
+        $this->post($this->reports($branch).'/cash', ['date' => '2026-12-16', 'shift' => 0, 'op' => (string) Str::uuid(), 'revision' => 0, 'counts' => ['1000' => 1], 'explanation' => 'Not counted for real'])->assertRedirect();
+        $this->post($this->reports($branch).'/cash/close', ['date' => '2026-12-16', 'shift' => 0])->assertRedirect();
         $this->post($this->reports($branch).'/expenses/'.$gas.'/delete')->assertStatus(409);
         $this->assertSame(1, DB::table('expenses')->where('id', $gas)->count());
         $this->get($this->reports($branch).'/expenses?range=month')->assertSee('Day closed');

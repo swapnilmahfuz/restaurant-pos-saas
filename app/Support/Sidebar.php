@@ -22,6 +22,7 @@ final class Sidebar
         'exp' => 'M3 7h18v12H3zM3 11h18M16 15h2',
         'cash' => 'M12 3v18M7 8h7a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9',
         'rep' => 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+        'daily' => 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
         'menu' => 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
         'set' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 1a7 7 0 0 0-2-1l-.5-2h-4L10 7a7 7 0 0 0-2 1L6 7 4 11l2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.5 2h4l.5-2a7 7 0 0 0 2-1l2 1 2-4-2-1a7 7 0 0 0 0-2z',
         'users' => 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
@@ -103,6 +104,7 @@ final class Sidebar
             }
             if ($reports?->can('reports.cash')) {
                 $work[] = self::item($request, 'Cash checking', route('staff.reports.cash', $branch), 'cash', ['staff.reports.cash*']);
+                $work[] = self::item($request, 'Daily reports', route('staff.reports.daily', $branch), 'daily', ['staff.reports.daily*']);
             }
             if ($reports?->can('reports.view')) {
                 $work[] = self::item($request, 'Reports', route('staff.reports.dashboard', [$branch, 'range' => 'month']), 'rep', ['staff.reports.pnl', 'staff.reports.export', 'staff.reports.download'], null, $monthly);

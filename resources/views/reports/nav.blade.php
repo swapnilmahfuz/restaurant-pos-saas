@@ -5,7 +5,8 @@
         <a href="{{ route('staff.reports.expenses', $counter->branch) }}">Expenses</a>
     @endif
     @if ($counter->can('reports.cash'))
-        <a href="{{ route('staff.reports.cash', $counter->branch) }}">Cash closing</a>
+        <a href="{{ route('staff.reports.cash', $counter->branch) }}">Cash checking</a>
+        <a href="{{ route('staff.reports.daily', $counter->branch) }}">Daily reports</a>
     @endif
     @if ($counter->can('reports.export'))
         <a href="{{ route('staff.reports.export', $counter->branch) }}">Excel reports</a>

@@ -1,5 +1,8 @@
 @extends('layout')
 @section('title', 'Menu and settings')
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/cash.css') }}?v={{ @filemtime(public_path('css/cash.css')) }}">
+@endpush
 @section('content')
     @include('pos.navigation')
     @php($format = \App\Domain\Pos\Money::display(...))
@@ -49,6 +52,23 @@
                         @endforeach
                     </select>
                 </label>
+                <fieldset>
+                    <legend>Cash checking</legend>
+                    <input type="hidden" name="cash_settings" value="1">
+                    <label class="option"><input type="checkbox" name="shifts_enabled" value="1" @checked($counter->branch->shifts_enabled)> Check cash shift by shift (otherwise one check for the whole business day)</label>
+                    @php($rows = array_pad(array_values((array) $counter->branch->shifts), 4, ['name' => '', 'start' => '', 'end' => '']))
+                    @for ($i = 0; $i < 4; $i++)
+                        <div class="shift-row">
+                            <label>Shift {{ $i + 1 }} name <input name="shift_name[]" maxlength="40" value="{{ old('shift_name.'.$i, $rows[$i]['name']) }}"></label>
+                            <label>From <input type="time" name="shift_start[]" value="{{ old('shift_start.'.$i, $rows[$i]['start']) }}"></label>
+                            <label>To <input type="time" name="shift_end[]" value="{{ old('shift_end.'.$i, $rows[$i]['end']) }}"></label>
+                        </div>
+                    @endfor
+                    <p><small>Two to four shifts, in order, not overlapping, inside the business day. Sales and expenses are split by the time they were recorded. Leave unused rows empty.</small></p>
+                    @error('shift_name')<p class="err" role="alert">{{ $message }}</p>@enderror
+                    <label>Cash difference tolerance (৳) <input name="cash_tolerance" inputmode="decimal" maxlength="10" value="{{ number_format($counter->branch->cash_tolerance_minor / 100, 2, '.', '') }}"></label>
+                    <p><small>A difference up to this amount shows as "Within tolerance" and needs no explanation.</small></p>
+                </fieldset>
                 <button>Save billing settings</button>
             </form>
         </section>
