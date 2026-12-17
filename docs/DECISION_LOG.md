@@ -305,3 +305,12 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Reports: Top selling items show Qty (all units), free units, and Sales from paid units. Hourly totals already use settled bill totals, so free value is excluded; voided bills are excluded as before. Exports add a Complimentary column.
 - Not copied from the reference: its offline queue, service worker and browser store. This POS stays online-only.
 - Old orders migrate with zero free units. Rollback: the migration `down()` drops the reasons table and the column; before that, orders with free units would lose their free marking.
+
+## Sales dashboard redesign (owner approved the demo)
+
+- The sales page (`/staff/branches/{branch}/reports`) now shows: four cards (settled sales, orders, active preparing/ready, delivered), Payment Breakdown, Order Status, an hourly area chart with exact amounts on hover/tap/arrow keys, Top Selling Items (Qty, Comp., Sales with category), and a "Sales details" section (net sales, refunds, average order, items sold, settled sales breakdown, sales by order type with a percentage bar).
+- Removed: the daily "Sales trend" bars, the payment-method donut and the old hourly bar chart. All their numbers remain available elsewhere on the page or in the Excel reports.
+- Order Status counts accepted orders placed in the period by business date: preparing (queued or preparing), ready, delivered. Voided and cancelled orders are excluded; sandbox and production never mix.
+- The chart script is `public/dashboard.js`; the route is now in the `script-src 'self'` list. No inline script or style.
+- Item thumbnails are an initial letter (no product photos here). Money keeps the existing plain format.
+- Open: whether to show product photos in Top Selling Items on desktop.

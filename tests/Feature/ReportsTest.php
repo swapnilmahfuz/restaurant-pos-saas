@@ -65,7 +65,7 @@ class ReportsTest extends TestCase
         $this->postJson($this->pos($branch).'/requests', ['action' => 'void', 'key' => (string) Str::uuid(), 'bill_id' => $unpaid[1], 'reason' => 'x'])->assertOk();
 
         $page = $this->get($this->reports($branch))->assertOk();
-        $page->assertSee('Settled gross sales')->assertSee('35.00')->assertSee('Net sales (after refunds)')->assertSee('10.00');   // gross 35.00, refunds 25.00, net 10.00
+        $page->assertSee('Settled sales')->assertSee('35.00')->assertSee('Net sales after refunds')->assertSee('10.00')->assertSee('Sales details')->assertSee('Sales by order type');   // gross 35.00, refunds 25.00, net 10.00
         $summary = (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->summary('2026-12-17', '2026-12-17');
         $this->assertSame(3500, $summary['gross']);
         $this->assertSame(2500, $summary['refunds']);
@@ -76,8 +76,10 @@ class ReportsTest extends TestCase
         $this->assertSame(3, $summary['items']);
         $this->assertSame(1750, $summary['average']);
         $this->assertSame(3500, $summary['hours'][14]);
-        $this->assertSame([['name' => 'Flat white', 'quantity' => 3, 'comp' => 0, 'amount' => 3750, 'deleted' => false]], $summary['top']);
-        $page->assertSee('14:00–14:59')->assertSee('Top selling items')->assertSee('3 sold')->assertSee('Payment methods')->assertSee('Excel: whole month');
+        $this->assertSame([['name' => 'Flat white', 'category' => 'Coffee', 'quantity' => 3, 'comp' => 0, 'amount' => 3750, 'deleted' => false]], $summary['top']);
+        $page->assertSee('14:00–14:59')->assertSee('Top Selling Items')->assertSee('3 sold')->assertSee('Payment Breakdown')->assertSee('Order Status')->assertDontSee('Sales trend')->assertSee('Excel: whole month');
+        $this->assertSame(['preparing' => 2, 'ready' => 0, 'delivered' => 0], (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->orderStatus('2026-12-17', '2026-12-17'));
+        $this->get($this->reports($branch))->assertHeader('Content-Security-Policy');
         $this->assertSame(['cash' => 3500], (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->paymentMix('2026-12-17', '2026-12-17'));
 
         // other days and ranges

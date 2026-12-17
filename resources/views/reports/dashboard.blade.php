@@ -1,5 +1,9 @@
 @extends('layout')
 @section('title', 'Sales · '.($all ? 'all branches' : $counter->branch->name))
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ @filemtime(public_path('css/dashboard.css')) }}">
+    <script src="{{ asset('dashboard.js') }}?v={{ @filemtime(public_path('dashboard.js')) }}" defer></script>
+@endpush
 @section('content')
     @include('reports.nav')
     @php($m = \App\Domain\Pos\Money::display(...))
@@ -17,128 +21,125 @@
         @endif
     </section>
     <p>Showing <strong>{{ $label }}</strong> ({{ $from }} to {{ $to }}, Asia/Dhaka). Sales count when a bill is paid; voids are excluded; refunds count on the day they are recorded.</p>
-    <dl class="cards three">
-        <div><dt>Settled gross sales</dt><dd>{{ $m($summary['gross']) }}</dd></div>
-        <div><dt>Settled orders</dt><dd>{{ $summary['orders'] }}</dd></div>
-        <div><dt>Average order value</dt><dd>{{ $m($summary['average']) }}</dd></div>
-        <div><dt>Net sales (after refunds)</dt><dd>{{ $m($summary['net']) }}</dd></div>
-        <div><dt>Refunds</dt><dd>{{ $m($summary['refunds']) }}</dd></div>
-        <div><dt>Items sold</dt><dd>{{ $summary['items'] }}</dd></div>
-    </dl>
+    @php($ic = fn (string $d) => new \Illuminate\Support\HtmlString('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>'))
+    <div class="dx-kpis">
+        <section class="dx-card"><span class="dx-ico">{{ $ic('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>') }}</span><strong>{{ $m($summary['gross']) }}</strong><small>Settled sales</small></section>
+        <section class="dx-card"><span class="dx-ico">{{ $ic('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>') }}</span><strong>{{ $summary['orders'] }}</strong><small>Orders</small></section>
+        <section class="dx-card"><span class="dx-ico">{{ $ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') }}</span><strong>{{ $status['preparing'] + $status['ready'] }}</strong><small>Active: preparing / ready</small></section>
+        <section class="dx-card"><span class="dx-ico">{{ $ic('<path d="M5 12l5 5 9-10"/>') }}</span><strong>{{ $status['delivered'] }}</strong><small>Delivered orders</small></section>
+    </div>
 
-    <section>
-        <h2>Settled sales breakdown</h2>
-        <table class="breakdown">
-            <thead><tr><th>Sub total</th><th>VAT</th><th>SD</th><th>Service charge</th><th>Discount</th><th>Rounding</th></tr></thead>
-            <tbody><tr><td>{{ $m($summary['subtotal']) }}</td><td>{{ $m($summary['vat']) }}</td><td>{{ $m($summary['sd']) }}</td><td>{{ $m($summary['service']) }}</td><td>{{ $m($summary['discount']) }}</td><td>{{ $m($summary['rounding']) }}</td></tr></tbody>
-        </table>
-        <p><small>Sub total is before discount and taxes. VAT, SD and service include amounts that were already inside the item prices.</small></p>
-    </section>
-
-    <section>
-        <h2>Settled sales by order type</h2>
-        <table>
-            <thead><tr><th>Order type</th><th class="n">Orders</th><th class="n">Amount</th></tr></thead>
-            <tbody>
-                @foreach (\App\Domain\Pos\Billing::ORDER_TYPES as $code => $label)
-                    <tr><td>{{ $label }}</td><td class="n">{{ $types[$code]['orders'] ?? 0 }}</td><td class="n">{{ $m($types[$code]['amount'] ?? 0) }}</td></tr>
+    <div class="dx-two">
+        <section class="dx-panel">
+            <h2>Payment Breakdown</h2>
+            @php($names = \App\Domain\Pos\Counter::METHODS)
+            @php($paidTotal = max(1, array_sum(array_column($methods, 'amount'))))
+            <div class="dx-pay">
+                @foreach (array_unique(array_merge($counter->methods(), array_keys($methods))) as $code)
+                    <div><strong>{{ $names[$code] ?? ucfirst($code) }}</strong><progress max="{{ $paidTotal }}" value="{{ $methods[$code]['amount'] ?? 0 }}" aria-label="{{ $names[$code] ?? ucfirst($code) }} share"></progress><b>{{ $m($methods[$code]['amount'] ?? 0) }}<small>{{ $methods[$code]['orders'] ?? 0 }} orders</small></b></div>
                 @endforeach
-                @foreach (\App\Domain\Pos\Billing::DELIVERY_CHANNELS as $code => $label)
-                    @if (isset($channels[$code]))
-                        <tr><td>&nbsp;&nbsp;Delivery · {{ $label }}</td><td class="n">{{ $channels[$code]['orders'] }}</td><td class="n">{{ $m($channels[$code]['amount']) }}</td></tr>
-                    @endif
-                @endforeach
-            </tbody>
-        </table>
-    </section>
-
-    <div class="grid-2">
-        <section>
-            <h2>Top selling items</h2>
-            @php($topMax = max(1, ...array_column($summary['top'], 'quantity') ?: [1]))
-            <ol class="rank">
-                @forelse ($summary['top'] as $item)
-                    <li>
-                        <span class="rank-no">{{ $loop->iteration }}</span>
-                        <span class="rank-body">
-                            <b>{{ $item['name'] }}@if ($item['deleted']) <small>(deleted item)</small>@endif</b>
-                            <svg viewBox="0 0 100 4" preserveAspectRatio="none" class="rank-bar" aria-hidden="true"><rect width="100" height="4" rx="2" fill="#edf2ee"/><rect width="{{ round(100 * $item['quantity'] / $topMax, 1) }}" height="4" rx="2" fill="#995940"/></svg>
-                        </span>
-                        <span class="rank-val"><b>{{ $item['quantity'] }} sold{{ $item['comp'] > 0 ? ' · '.$item['comp'].' free' : '' }}</b><small>{{ $m($item['amount']) }}</small></span>
-                    </li>
-                @empty
-                    <li>No sales in this period.</li>
-                @endforelse
-            </ol>
-            <p><small>Item amounts are paid quantity × price before discounts and charges; complimentary units count in the quantity but add nothing to the amount.</small></p>
+            </div>
         </section>
-
-        <section>
-            <h2>Settled breakdown by payment method</h2>
-            <table>
-                <thead><tr><th>Method</th><th class="n">Orders</th><th class="n">Amount</th></tr></thead>
-                <tbody>
-                    @php($names = \App\Domain\Pos\Counter::METHODS)
-                    @foreach (array_unique(array_merge($counter->methods(), array_keys($methods))) as $code)
-                        <tr><td>{{ $names[$code] ?? ucfirst($code) }}</td><td class="n">{{ $methods[$code]['orders'] ?? 0 }}</td><td class="n">{{ $m($methods[$code]['amount'] ?? 0) }}</td></tr>
-                    @endforeach
-                </tbody>
-            </table>
-            @php($mixTotal = max(1, array_sum($mix)))
-            @php($palette = ['#995940', '#b9775a', '#dcb59c', '#dca15c', '#6e3f2e', '#e6d8cc'])
-            @if ($mix)
-                <div class="donut-row">
-                    <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="Payment methods share">
-                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#edf2ee" stroke-width="6"/>
-                        @php($offset = 0)
-                        @foreach ($mix as $method => $amount)
-                            @php($share = 100 * $amount / $mixTotal)
-                            <circle cx="21" cy="21" r="15.915" fill="none" stroke="{{ $palette[$loop->index % count($palette)] }}" stroke-width="6" stroke-dasharray="{{ round($share, 2) }} {{ round(100 - $share, 2) }}" stroke-dashoffset="{{ round(-$offset, 2) }}" transform="rotate(-90 21 21)"><title>{{ $method }} · {{ $m($amount) }}</title></circle>
-                            @php($offset += $share)
-                        @endforeach
-                    </svg>
-                    <ul class="legend">
-                        @foreach ($mix as $method => $amount)
-                            <li><i class="dot" data-c="{{ $loop->index % count($palette) }}"></i><span>{{ ucfirst($method) }}</span><b>{{ round(100 * $amount / $mixTotal) }}%</b><small>{{ $m($amount) }}</small></li>
-                        @endforeach
-                    </ul>
-                </div>
-            @else
-                <p>No payments in this period.</p>
-            @endif
+        <section class="dx-panel">
+            <h2>Order Status</h2>
+            <div class="dx-status">
+                <p>Preparing<b>{{ $status['preparing'] }}</b></p>
+                <p>Ready<b>{{ $status['ready'] }}</b></p>
+                <p>Delivered<b>{{ $status['delivered'] }}</b></p>
+            </div>
+            <small>Orders placed in this period</small>
         </section>
     </div>
 
-    @if (count($daily) > 1)
-        @php($dayMax = max(1, ...array_map(fn ($d) => $d['gross'], $daily)))
-        @php($n = count($daily))
-        <h2>Sales trend</h2>
-        <svg viewBox="0 0 744 230" role="img" aria-label="Daily gross sales" class="chart">
-            @foreach ($daily as $date => $day)
-                @php($height = (int) round(170 * $day['gross'] / $dayMax))
-                @php($w = max(4, min(40, (int) floor(720 / $n) - 4)))
-                @php($x = 12 + $loop->index * (720 / $n))
-                <g>
-                    <title>{{ $date }} · {{ $m($day['gross']) }}</title>
-                    <rect x="{{ round($x, 1) }}" y="{{ 190 - $height }}" width="{{ $w }}" height="{{ max($height, 1) }}" rx="3" fill="{{ $day['gross'] > 0 ? '#995940' : '#c7d3cc' }}"/>
-                    @if ($n <= 31 || $loop->index % ceil($n / 31) === 0)<text x="{{ round($x + $w / 2, 1) }}" y="210" font-size="9" text-anchor="middle">{{ substr($date, 8, 2) }}</text>@endif
-                </g>
+    <section class="dx-panel">
+        <h2>Total Sales</h2>
+        <small>Hourly sales after discounts · Dhaka time · voids excluded</small>
+        <svg class="dx-hourly" id="dx-hourly" role="slider" tabindex="0" aria-label="Hourly sales" aria-valuemin="0" aria-valuemax="23" data-hours="{{ json_encode(array_values($summary['hours'])) }}"></svg>
+        <table class="dx-sr">
+            <caption>Sales by hour</caption>
+            @foreach ($summary['hours'] as $hour => $amount)
+                @if ($amount > 0)<tr><th>{{ sprintf('%02d:00–%02d:59', $hour, $hour) }}</th><td>{{ $m($amount) }}</td></tr>@endif
             @endforeach
-        </svg>
-        <p><small>Each bar is one business day. Hover a bar for the date and amount.</small></p>
-    @endif
+        </table>
+    </section>
 
-    @php($max = max(1, ...$summary['hours']))
-    <h2>Sales by hour</h2>
-    <svg viewBox="0 0 744 230" role="img" aria-label="Sales by hour of day" class="chart">
-        @foreach ($summary['hours'] as $hour => $amount)
-            @php($height = (int) round(180 * $amount / $max))
-            <g>
-                <title>{{ sprintf('%02d:00–%02d:59', $hour, $hour) }} · {{ $m($amount) }}</title>
-                <rect x="{{ 12 + $hour * 30 }}" y="{{ 190 - $height }}" width="24" height="{{ max($height, 1) }}" rx="3" fill="{{ $amount > 0 ? '#995940' : '#c7d3cc' }}"/>
-                <text x="{{ 24 + $hour * 30 }}" y="210" font-size="10" text-anchor="middle">{{ $hour }}</text>
-            </g>
-        @endforeach
-    </svg>
-    <p><small>Hours use the Asia/Dhaka clock; multi-day ranges add the same hour of every day.</small></p>
+    <section class="dx-panel">
+        <h2>Top Selling Items</h2>
+        <small>Ranked by quantity, then sales · Qty includes free units · Comp. = free units · Sales use paid units only, before order discounts</small>
+        <div class="dx-table-wrap">
+            <table class="dx-ranked">
+                <thead><tr><th>Food Item</th><th>Category</th><th>Qty</th><th>Comp.</th><th>Sales</th></tr></thead>
+                <tbody>
+                    @forelse ($summary['top'] as $item)
+                        <tr>
+                            <td><span class="dx-thumb" aria-hidden="true">{{ mb_strtoupper(mb_substr($item['name'], 0, 1)) }}</span><span class="dx-name">{{ $item['name'] }}@if ($item['deleted']) <small>(deleted item)</small>@endif</span><span class="dx-mobile-cat">{{ $item['category'] ?? '' }}</span></td>
+                            <td>{{ $item['category'] ?? '—' }}</td>
+                            <td>{{ $item['quantity'] }} sold</td>
+                            <td>{{ $item['comp'] }}</td>
+                            <td>{{ $m($item['amount']) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="dx-empty">No sales in this period.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <p class="dx-foot"><a href="{{ route('staff.pos.history', $counter->branch) }}">Recent orders are in Order history →</a></p>
+    </section>
+
+    <section class="dx-details" aria-labelledby="dx-details-title">
+        <h2 id="dx-details-title">Sales details</h2>
+        <p class="dx-sub">Settled sales for this period.</p>
+        <div class="dx-sum">
+            <div class="dx-stat on"><span>Net sales after refunds</span>{{ $ic('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>') }}<b>{{ $m($summary['net']) }}</b></div>
+            <div class="dx-stat"><span>Refunds</span>{{ $ic('<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>') }}<b>{{ $m($summary['refunds']) }}</b></div>
+            <div class="dx-stat"><span>Average order</span>{{ $ic('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>') }}<b>{{ $m($summary['average']) }}</b></div>
+            <div class="dx-stat"><span>Items sold</span>{{ $ic('<path d="M6 6h15l-1.6 8H7.6L6 3H3M9 20h.01M18 20h.01"/>') }}<b>{{ $summary['items'] }}</b></div>
+        </div>
+        <div class="dx-lower">
+            <section class="dx-panel">
+                <h3>{{ $ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>') }} Settled sales breakdown</h3>
+                <dl class="dx-rows">
+                    <div><dt>Subtotal</dt><dd>{{ $m($summary['subtotal']) }}</dd></div>
+                    <div><dt>VAT</dt><dd>{{ $m($summary['vat']) }}</dd></div>
+                    <div><dt>SD</dt><dd>{{ $m($summary['sd']) }}</dd></div>
+                    <div><dt>Service</dt><dd>{{ $m($summary['service']) }}</dd></div>
+                    <div><dt>Discount</dt><dd>{{ $m($summary['discount']) }}</dd></div>
+                    <div><dt>Rounding</dt><dd>{{ $m($summary['rounding']) }}</dd></div>
+                </dl>
+                <p class="dx-note">Sub total is before discount and taxes. VAT, SD and service include amounts that were already inside the item prices.</p>
+            </section>
+            <section class="dx-panel">
+                @php($icons = ['takeaway' => '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>', 'dine_in' => '<path d="M4 3v8a2 2 0 0 0 2 2v8M8 3v8M6 3v8M16 21V3c-2 1-3 4-3 8h3"/>', 'delivery' => '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01"/>'])
+                @php($kinds = collect(\App\Domain\Pos\Billing::ORDER_TYPES)->map(fn ($label, $code) => ['code' => $code, 'label' => $label, 'orders' => (int) ($types[$code]['orders'] ?? 0), 'amount' => (int) ($types[$code]['amount'] ?? 0)])->sortByDesc('amount')->values())
+                @php($typeTotal = $kinds->sum('amount'))
+                <h3>{{ $ic('<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>') }} Sales by order type</h3>
+                @if ($typeTotal > 0)
+                    <div class="dx-bar" role="img" aria-label="Share of settled sales by order type">
+                        @foreach ($kinds->where('amount', '>', 0)->values() as $i => $kind)
+                            <span class="seg c{{ $i }}" data-grow="{{ $kind['amount'] }}">{{ round(100 * $kind['amount'] / $typeTotal) }}%</span>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="dx-bar empty" role="img" aria-label="No settled sales"><span class="seg">No settled sales in this period</span></div>
+                @endif
+                <ul class="dx-types">
+                    @foreach ($kinds as $i => $kind)
+                        <li>
+                            <i class="dot c{{ $kind['amount'] > 0 ? $kinds->where('amount', '>', 0)->values()->search(fn ($k) => $k['code'] === $kind['code']) : 2 }}"></i>
+                            <span class="dx-ico">{{ $ic($icons[$kind['code']]) }}</span>
+                            <span class="dx-type"><b>{{ $kind['label'] }}</b><small>{{ $kind['orders'] }} {{ $kind['orders'] === 1 ? 'order' : 'orders' }}</small>
+                                @if ($kind['code'] === 'delivery')
+                                    @foreach (\App\Domain\Pos\Billing::DELIVERY_CHANNELS as $code => $label)
+                                        @if (isset($channels[$code]))<small class="dx-chan">{{ $label }} · {{ $channels[$code]['orders'] }} · {{ $m($channels[$code]['amount']) }}</small>@endif
+                                    @endforeach
+                                @endif
+                            </span>
+                            <strong>{{ $m($kind['amount']) }}</strong>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        </div>
+    </section>
 @endsection
