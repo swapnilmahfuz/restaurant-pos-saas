@@ -258,7 +258,7 @@ class Installer
             $this->applyEnv($text);
             $this->artisan(['migrate' => ['--force' => true]]);
             $this->createSuperAdmin($in, $port);
-            $this->artisan(['config:cache' => [], 'view:cache' => []]);
+            $this->artisan(['config:cache' => [], 'route:cache' => [], 'view:cache' => []]);
         } catch (\Throwable $e) {
             // The database was verified empty a moment ago, so everything in it was created by this run: clean it so Install can be pressed again.
             @unlink($this->envPath);
@@ -478,7 +478,7 @@ class Installer
     public function finishUpdate(): array
     {
         try {
-            $this->artisan(['migrate' => ['--force' => true], 'optimize:clear' => [], 'config:cache' => [], 'view:cache' => []]);
+            $this->artisan(['migrate' => ['--force' => true], 'optimize:clear' => [], 'config:cache' => [], 'route:cache' => [], 'view:cache' => []]);
             $this->artisan(['up' => []]);
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => 'The database step stopped, so the site stays in maintenance mode: '.mb_substr($e->getMessage(), 0, 300)

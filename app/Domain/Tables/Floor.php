@@ -26,7 +26,7 @@ final class Floor
 
     public static function hasModule(Counter $counter): bool
     {
-        return app(ModuleAccess::class)->forBranch($counter->staff, (string) $counter->branch->id)->contains('code', 'tables');
+        return $counter->hasModule('tables');
     }
 
     public static function newToken(): string
