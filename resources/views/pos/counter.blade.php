@@ -34,7 +34,7 @@
                     </div>
                 </section>
                 <section class="pos-order" aria-labelledby="cart-heading">
-                    <div class="op-title"><h2 id="cart-heading">Current Order</h2><button type="button" id="cart-clear" class="link">Clear</button></div>
+                    <div class="op-title"><h2 id="cart-heading">Current Order <span class="op-count" id="cart-count-badge" hidden>0</span></h2><button type="button" id="cart-clear" class="link">Clear</button></div>
                     <p class="chip-note">{{ $tableVisit ? 'Table '.$table->code : ($guestRequest ? 'Guest request · Table '.$table->code : ($visit ? 'Visit #'.$visit->id : 'Counter sale')) }} · {{ $payFirst ? 'Pay First' : 'Pay Later' }}</p>
                     <div class="op-scroll">
                     <div class="op-tabs" role="group" aria-label="Order sections">
@@ -44,7 +44,12 @@
                     <div data-panel="details">
                         <div class="op-row">
                             @unless ($visit || $tableVisit || $guestRequest)
-                                <label>Order type
+                                <div class="type-chips" role="group" aria-label="Order type">
+                                    @foreach (['dine_in' => '<path d="M4 3v8a2 2 0 0 0 2 2v8M8 3v8M6 3v8M16 21V3c-2 1-3 4-3 8h3"/>', 'takeaway' => '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>', 'delivery' => '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01"/>'] as $code => $path)
+                                        <button type="button" class="type-chip" data-type="{{ $code }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $path !!}</svg>{{ \App\Domain\Pos\Billing::ORDER_TYPES[$code] }}</button>
+                                    @endforeach
+                                </div>
+                                <label class="sr-only">Order type
                                     <select name="order_type">
                                         @foreach (\App\Domain\Pos\Billing::ORDER_TYPES as $code => $label)
                                             <option value="{{ $code }}">{{ $label }}</option>
@@ -77,7 +82,7 @@
                         @if ($payFirst)
                             <div class="token-box">
                                 <div class="token-row">
-                                    <label>Wooden token <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true"></label>
+                                    <label><span class="token-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM13 6v12"/></svg>Token</span> <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true"></label>
                                     <span class="option"><label><input type="checkbox" name="additional_order" value="1"> Additional order</label>
                                         <button type="button" class="info" aria-describedby="additional-tip" aria-label="What is an additional order?">i</button>
                                         <span id="additional-tip" class="tip" role="tooltip">More food for a customer who still holds a token. Type that same token.</span></span>
@@ -138,6 +143,7 @@
                     </div>
                     <div class="pos-bar">
                         <p class="pos-total">Total <output id="cart-total">0.00</output></p>
+                        <a class="cart-jump" href="#cart-heading">Order <output id="cart-count">0</output></a>
                         @if ($payFirst)
                             <a href="#pay-modal" class="pay-open" id="pay-open">Pay <output id="pay-open-total">0.00</output> →</a>
                         @else

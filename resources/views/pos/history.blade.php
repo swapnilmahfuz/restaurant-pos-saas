@@ -11,7 +11,7 @@
     </form>
     <div class="page-head">
         <div>
-            <p>Search order numbers or wooden collection tokens.</p>
+            <p>Search order numbers or tokens.</p>
         </div>
         <div class="range-controls">
             <input type="date" form="history-form" name="date" value="{{ $date }}" aria-label="Date">
@@ -32,7 +32,7 @@
             </div>
             <div class="table-wrap">
             <table class="history-table">
-                <thead><tr><th>Order #</th><th>Wooden token</th><th>Date &amp; time</th><th>Type</th><th>Payment</th><th class="num">Total</th><th>Status</th><th>Action</th></tr></thead>
+                <thead><tr><th>Order #</th><th>Token</th><th>Date &amp; time</th><th>Type</th><th>Payment</th><th class="num">Total</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
                 @foreach ($orders as $order)
                     @php($bill = $bills[$order->bill_id])
@@ -72,7 +72,7 @@
                     <div><h2>Order #{{ $order->order_ref }}</h2><p class="d-sub">{{ \Illuminate\Support\Carbon::parse($order->created_at, 'UTC')->timezone('Asia/Dhaka')->format('d/m/Y, H:i') }} · {{ str_replace('_', ' ', $bill->order_type) }}</p></div>
                     <a class="modal-close" href="#" aria-label="Close">×</a>
                 </div>
-                <p class="d-token">Wooden token <strong>{{ $order->collection_token ?: '—' }}</strong></p>
+                <p class="d-token">Token <strong>{{ $order->collection_token ?: '—' }}</strong></p>
                 <ul class="d-lines">
                     @foreach ($lines->get($order->id, []) as $line)
                         <li>{{ $line->quantity }} × {{ $line->product_name }} · {{ $money(($line->quantity - $line->comp_quantity) * $line->unit_price_minor) }}@if ($line->comp_quantity > 0) · {{ $line->comp_quantity }} complimentary @endif @if ($line->note) · {{ $line->note }}@endif</li>

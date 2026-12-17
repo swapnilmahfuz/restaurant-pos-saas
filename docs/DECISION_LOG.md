@@ -314,3 +314,13 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - The chart script is `public/dashboard.js`; the route is now in the `script-src 'self'` list. No inline script or style.
 - Item thumbnails are an initial letter (no product photos here). Money keeps the existing plain format.
 - Open: whether to show product photos in Top Selling Items on desktop.
+
+## New Sale window redesign and "Token" wording (owner request)
+
+- The visible words "Wooden token" are now "Token" everywhere: New Sale, Order History, the printed receipt ("TOKEN") and the docs. Database fields (`collection_token`) and code names are unchanged.
+- New Sale keeps every field and rule. Order type is now three icon buttons (Dine In, Takeaway, Delivery) that drive the same hidden select, so table, delivery and guest rules work as before. Token has an icon; a count badge shows the units in the order.
+- Desktop: the product list and the order panel scroll on their own; search, categories and the Total / Pay bar stay visible.
+- Narrow screens (tablet, waiter phone): categories scroll sideways, controls are at least 44 px, Total, Order count, Pay and Back are pinned at the bottom, and the payment window opens as a bottom sheet.
+- Palette for this screen: accent #B6532A, peach #F9E9DF, border #EADDD4, text #251914 / #79665C.
+- Unchanged owner rule: sales are still not taken on phone-sized screens except by waiters, so the phone layout is for waiters; tablets and POS terminals get the full screen.
+- UI lock hashes were regenerated for the changed locked files (pos-sale.css, pos-pay.css, pos.js, counter, history and receipt views).

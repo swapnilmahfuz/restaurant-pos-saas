@@ -414,6 +414,11 @@ function button(text, click) {
 }
 
 function renderCart() {
+    const units = lines.reduce((sum, line) => sum + line.quantity, 0);
+    document.querySelector('#cart-count').textContent = units;
+    const badge = document.querySelector('#cart-count-badge');
+    badge.textContent = units;
+    badge.hidden = units === 0;
     const display = document.querySelector('#cart-lines');
     display.replaceChildren();
     if (!lines.length) {
@@ -731,6 +736,13 @@ if (cart) {
         if (pick) pick.hidden = type !== 'dine_in';
         document.querySelector('#delivery-fields').hidden = type !== 'delivery';
         if (type === 'delivery') showTab('guest');
+        for (const chip of cart.querySelectorAll('.type-chip')) chip.setAttribute('aria-pressed', chip.dataset.type === type ? 'true' : 'false');
+    });
+    // The order-type buttons drive the same field, so every existing rule keeps working
+    for (const chip of cart.querySelectorAll('.type-chip')) chip.addEventListener('click', () => {
+        cart.elements.order_type.value = chip.dataset.type;
+        cart.elements.order_type.dispatchEvent(new Event('change', {bubbles: true}));
+        requirePaymentReview();
     });
     for (const scope of cart.querySelectorAll('[name=discount_scope]')) scope.addEventListener('change', () => {
         const each = itemWise();

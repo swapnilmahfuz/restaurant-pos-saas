@@ -1,6 +1,7 @@
 /* New sale screen. LOCKED: see docs/UI_LOCK.md. Do not edit in a PR for another screen.
    Layout and type follow Cafe Rimjhim (pos.css .sale / .cart-panel): menu left, one order panel right,
    only the order body scrolls; the Total and Pay button stay pinned at the bottom. */
+#counter-cart { --brand: #b6532a; --brand-dark: #8f3f1e; --brand-soft: #f9e9df; --line: #eaddd4; --ink: #251914; --muted: #79665c; }
 #counter-cart > fieldset { min-width: 0; }
 .pos-shell { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 1rem; align-items: start; }
 .pos-menu, .pos-order { min-width: 0; }
@@ -99,8 +100,71 @@ button.info:hover, button.info:focus-visible { background: var(--brand); color: 
 .pay-open output { font: inherit; }
 a.back-bar { display: block; padding: .85rem; text-align: center; background: #fff; color: var(--brand-dark); border: 2px solid var(--brand-dark); border-radius: 12px; font-weight: 800; text-decoration: none; }
 
+
+/* ---- order type buttons, token, count (the select stays as the real field) ---- */
+.type-chips { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.type-chip { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .4rem .5rem; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; font-weight: 700; font-size: .88rem; box-shadow: none; }
+.type-chip svg { width: 1.1rem; height: 1.1rem; flex: none; color: var(--brand); }
+.type-chip:hover { background: var(--brand-soft); border-color: var(--brand); }
+.type-chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.type-chip[aria-pressed="true"] svg { color: #fff; }
+.type-chip:focus-visible, .stepper button:focus-visible, .product-card:focus-visible, #pos-categories button:focus-visible { outline: 3px solid #e59650; outline-offset: 2px; }
+.token-label { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; color: var(--ink); }
+.token-label svg { width: 1.05rem; height: 1.05rem; color: var(--brand); }
+.op-count { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .4rem; margin-left: .3rem; border-radius: 999px; background: var(--brand); color: #fff; font-size: .8rem; vertical-align: middle; }
+.op-count[hidden] { display: none; }
+.cart-jump { display: none; }
+.product-card[disabled], .product-card[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+#pos-products:empty::before, .product-grid .empty { content: "No food items to show."; grid-column: 1 / -1; padding: 2rem 0; text-align: center; color: var(--muted); }
+.product-grid .empty { margin: 0; }
+
+/* ---- laptop and desktop: products and order scroll on their own ---- */
+@media (min-width: 1101px) {
+    .pos-menu { position: sticky; top: 4.4rem; display: flex; flex-direction: column; max-height: calc(100dvh - 5.4rem); }
+    .pos-menu .product-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding: .1rem .2rem .6rem 0; scrollbar-gutter: stable; }
+    .pos-menu .pos-actions { flex: none; padding-top: .5rem; }
+}
 @media (max-width: 1100px) {
     .pos-shell { grid-template-columns: minmax(0, 1fr); }
     .pos-order { position: static; max-height: none; }
     .op-scroll { overflow: visible; }
 }
+
+/* ---- tablet and mobile: horizontal categories, touch-size controls, pinned bottom bar ---- */
+@media (max-width: 1100px) {
+    #counter-cart { padding-bottom: 9.5rem; }
+    #pos-categories { flex-wrap: nowrap; overflow-x: auto; margin-inline: -.2rem; padding: .2rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    #pos-categories::-webkit-scrollbar { display: none; }
+    #pos-categories button { flex: none; min-height: 44px; padding-inline: 1.1rem; }
+    input.pos-search { min-height: 3rem; }
+    .stepper button { width: 44px; height: 44px; font-size: 1.2rem; }
+    button.remove { min-width: 44px; min-height: 44px; }
+    .cart-row .comp-btn, .unit-flip, button.unit-flip { min-height: 44px; min-width: 44px; }
+    .pos-actions button, .op-tabs button, button.link { min-height: 44px; }
+    button.link { min-width: 44px; }
+    .pos-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0; padding: .6rem .9rem calc(.6rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(37, 25, 20, .12); grid-template-columns: 2fr 1fr; align-items: center; }
+    .pos-total { grid-column: 1; font-size: 1.15rem; }
+    .cart-jump { display: flex; justify-content: center; align-items: center; gap: .3rem; grid-column: 2; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; color: var(--brand-dark); font-weight: 800; text-decoration: none; background: var(--brand-soft); }
+    .pay-open, a.pay-open, a.back-bar { min-height: 44px; display: flex; justify-content: center; align-items: center; gap: .3rem; padding-block: .6rem; }
+}
+@media (max-width: 520px) {
+    .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .pc-art { height: 6.5rem; }
+    .pc-plus { width: 44px; height: 44px; }
+    .type-chip { flex-direction: column; gap: .15rem; font-size: .8rem; }
+    .token-row { grid-template-columns: 1fr; }
+}
+@media (hover: none) { .product-card:hover { transform: none; } }
+.pay-open, a.pay-open { white-space: nowrap; }
+
+/* cart line: name and line total on top; stepper, C and remove underneath */
+.cart-row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+.cart-row .cart-name { grid-column: 1 / 4; grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
+.cart-row .cart-total { grid-column: 4; grid-row: 1; }
+.cart-row .stepper { grid-column: 1; grid-row: 2; justify-self: start; }
+.cart-row .comp-btn { grid-column: 2; grid-row: 2; justify-self: start; }
+.cart-row button.remove { grid-column: 4; grid-row: 2; justify-self: end; }
+.cart-row .cart-free, .cart-row .line-disc, .cart-row .cart-note { grid-column: 1 / -1; }
+.cart-row .comp-btn { min-width: 2.2rem; }
+#counter-cart .comp-btn { background: #fff; border: 1px solid var(--brand); color: var(--brand); }
+#counter-cart .comp-btn.on { background: var(--brand); color: #fff; }
