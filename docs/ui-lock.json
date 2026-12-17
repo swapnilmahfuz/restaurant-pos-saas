@@ -3,7 +3,7 @@
         "new-sale": {
             "status": "locked",
             "files": {
-                "public/css/pos-sale.css": "907f50ca57259ca231453db257a637fb47530c38da1552bc19905d00b9c0d543",
+                "public/css/pos-sale.css": "23597bf09ff881b3b8d1b81ad4f58aadb1a9c521dd01a3ed1f9c3dd18952ee1f",
                 "resources/views/pos/counter.blade.php": "bc1f838634951371d50d6a299fb7daeca1faba0510bb11a801ccdd4e064de8c8"
             }
         },

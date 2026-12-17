@@ -658,12 +658,12 @@ async function refreshMenu(page = menuPage) {
                     picture.loading = 'lazy';
                     art.append(picture);
                 } else {
+                    art.classList.add('nophoto');
                     art.textContent = String(product.name).trim().charAt(0).toUpperCase();
                 }
                 const name = document.createElement('span');
                 name.className = 'pc-name';
                 name.textContent = product.name;
-                art.append(name);
                 const price = document.createElement('span');
                 price.className = 'pc-price';
                 price.textContent = 'BDT ' + format(Number(product.price_minor));
@@ -674,7 +674,7 @@ async function refreshMenu(page = menuPage) {
                 const foot = document.createElement('span');
                 foot.className = 'pc-foot';
                 foot.append(price, plus);
-                card.append(art, foot);
+                card.append(art, name, foot);
                 if (product.description) card.title = product.description;
                 card.addEventListener('click', () => addProduct(product));
                 return card;
