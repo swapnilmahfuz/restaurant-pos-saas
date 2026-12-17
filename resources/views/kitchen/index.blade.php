@@ -2,9 +2,6 @@
 @section('title', 'Kitchen · '.$counter->branch->name)
 @push('head')<meta http-equiv="refresh" content="10">@endpush
 @section('content')
-    <nav class="pos-nav" aria-label="Kitchen workspace">
-        <a href="{{ route('staff.kitchen.index', $counter->branch) }}">Reload</a>
-    </nav>
     @include('kitchen.overdue', ['overdue' => \App\Domain\Kitchen\Tickets::overdue($counter), 'link' => false])
     <p>This board reloads every 10 seconds. Tickets show no prices.</p>
     <div class="ticket-grid">

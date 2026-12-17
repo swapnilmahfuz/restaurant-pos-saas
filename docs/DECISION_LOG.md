@@ -351,3 +351,10 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - The Daily report page shows the plain report (whole day, or whole-day plus per-shift sections), a PNG download drawn in the browser (only once the day is saved; no denominations), Print / Save as PDF, and a CSV export (formula characters escaped).
 - The old cash_closings table stays as history and for the older Excel "cash closings" export; new checks are stored in daily_cash_checks. A day closed in either place blocks edits of that day's expenses.
 - Decided by the owner: reservation advances taken in cash stay as their own drawer line (shown only when non-zero), and Savings/Owner Transfer is a hand-typed number.
+
+## Sidebar groups replace the pill tab bars (owner-approved demo)
+
+- The pill tab bars on every workspace page are gone; every link lives in the left menu. A big item with small items opens on click and stays open for the page you are on; the page is highlighted. Nothing is stored in the browser.
+- Order: Dashboard, New sale, Active orders, Order history, Expenses, Service (Open visits, Ready to serve, Complimentary items), Tables (Tables, Guest requests), Reservations, Customers, Menu management, Cash checking (Check cash, Daily reports), Reports (Sales report, Profit and loss, Excel reports), Inventory, Procurement, Payroll, Integrations, then Printing and settings, Users and access, My password.
+- Each link still shows only when the member's role, permission and licensed modules allow it. "All modules" now holds only modules without their own pages. "Free items" is renamed "Complimentary items".
+- The guest-request count shows beside "Guest requests" on the Tables pages and refreshes there.
