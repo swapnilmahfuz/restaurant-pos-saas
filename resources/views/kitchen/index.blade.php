@@ -10,7 +10,7 @@
     @php($canDeliver = $counter->can('orders.deliver'))
     @if (session('status'))<p role="status" class="ao-flash">{{ session('status') }}</p>@endif
     @include('kitchen.overdue', ['overdue' => \App\Domain\Kitchen\Tickets::overdue($counter), 'link' => false])
-    <p class="ao-sub">Mark each item Ready, then confirm the whole order Ready, then Delivered. Delivered never means Paid. This board reloads every 10 seconds, so every device stays in step.</p>
+    <p class="ao-sub">Press Ready when the food is made, then Delivered when it is handed over. Ticking items one by one is optional. Delivered clears the order and frees its token; it never means Paid. This board reloads every 10 seconds, so every device stays in step.</p>
     @php($overdueCount = \App\Domain\Kitchen\Tickets::overdue($counter))
     <div class="ao-kpis">
         <a class="ao-kpi" href="{{ route('staff.kitchen.index', [$counter->branch, 'view' => 'preparing']) }}"><span class="ao-ico">…</span><strong>{{ $counts['preparing'] }}</strong><small>Preparing</small></a>
@@ -57,22 +57,25 @@
                 @endforeach
             </ul>
             @unless ($delivered)
-                <p class="ao-progress"><progress max="{{ max(1, $total) }}" value="{{ $done }}" aria-label="Items ready"></progress> <span>Progress: {{ $done }}/{{ $total }} items ready</span></p>
+                <p class="ao-progress"><progress max="{{ max(1, $total) }}" value="{{ $done }}" aria-label="Items ready"></progress> <span>Items ticked: {{ $done }}/{{ $total }}</span></p>
             @endunless
             @if (isset($payments[$ticket->id]))
                 <p class="ao-pay {{ $payments[$ticket->id]['paid'] ? 'paid' : 'owing' }}">{{ $payments[$ticket->id]['paid'] ? 'Paid' : 'Not paid · '.$m($payments[$ticket->id]['due']).' due' }}</p>
             @endif
             @if ($acts && ! $delivered)
                 <div class="ao-foot">
-                    <form method="POST" action="{{ route('staff.kitchen.confirm', [$counter->branch, $ticket->id]) }}">
-                        @csrf <input type="hidden" name="op" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="version" value="{{ $ticket->kitchen_version }}"><input type="hidden" name="view" value="{{ $view }}">
-                        <button type="submit" class="ao-ready" @disabled(! $all || $isReady)>{{ $isReady ? '✓ Ready' : 'Ready' }}</button>
-                    </form>
-                    @if ($canDeliver)
+                    @if (! $isReady)
+                        <form method="POST" action="{{ route('staff.kitchen.confirm', [$counter->branch, $ticket->id]) }}">
+                            @csrf <input type="hidden" name="op" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="version" value="{{ $ticket->kitchen_version }}"><input type="hidden" name="view" value="{{ $view }}">
+                            <button type="submit" class="ao-ready" @disabled($total === 0)>Ready</button>
+                        </form>
+                    @elseif ($canDeliver)
                         <form method="POST" action="{{ route('staff.kitchen.deliver', [$counter->branch, $ticket->id]) }}">
                             @csrf <input type="hidden" name="op" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="version" value="{{ $ticket->kitchen_version }}"><input type="hidden" name="view" value="{{ $view }}">
-                            <button type="submit" class="ao-deliver" @disabled(! $isReady)>Delivered</button>
+                            <button type="submit" class="ao-deliver">Delivered</button>
                         </form>
+                    @else
+                        <span class="ao-ready is-done">✓ Ready</span>
                     @endif
                 </div>
                 @if ($isReady && in_array($counter->staff->role, ['owner', 'manager'], true))

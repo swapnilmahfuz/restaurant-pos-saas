@@ -29,12 +29,10 @@ class KitchenReceiptsTest extends TestCase
         $this->as($chef)->get($kitchen)->assertOk()->assertSee('No tickets waiting');
 
         $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => 'W-17']))->assertOk();
-        $page = $this->as($chef)->get($kitchen)->assertOk()->assertSee('Flat white')->assertSee('Token W-17')->assertSee('0/1 items ready')->assertDontSee('Start preparing');
+        $page = $this->as($chef)->get($kitchen)->assertOk()->assertSee('Flat white')->assertSee('Token W-17')->assertSee('Items ticked: 0/1')->assertDontSee('Start preparing');
         $page->assertDontSee('12.50')->assertDontSee('1250');
         $orderId = DB::table('pos_orders')->value('id');
 
-        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertStatus(409);        // every item must be Ready first
-        DB::table('pos_order_lines')->where('order_id', $orderId)->update(['ready_at' => now()]);
         $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();         // queued goes straight to ready once every item is
         $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();         // repeating is harmless
         $this->post($kitchen.'/orders/'.$orderId.'/preparing')->assertRedirect();     // going back is ignored once ready

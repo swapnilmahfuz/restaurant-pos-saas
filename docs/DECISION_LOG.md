@@ -376,3 +376,10 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - "Synchronize in real time": the board reloads every 10 seconds and every action is a live round trip to the server. No browser storage, no service worker, no offline queue and no push connection (the project rules).
 - There is no cancel-one-item feature in the app today (a whole order is cancelled or refunded), so no per-item "cancelled" state exists to exclude. If one is added, cancelled lines must be left out of the readiness count. A new item always starts pending.
 - Branches whose kitchen output is "Printed tickets only" show the board read-only, as before.
+
+## Active Orders: Rimjhim-style two-step flow (owner decision, replaces the "last item only unlocks Ready" rule above)
+
+- The order card has one big **Ready** button. Pressing it marks the order Ready (every item not yet ticked is marked in the same step), and the button is replaced by **Delivered**. Pressing Delivered takes the order off Active (it appears under the Delivered tab) and frees its token for the next order. Delivered never marks anything paid.
+- Ticking items one by one is optional: staff may tick items as they are made, but Ready does not wait for it, and ticking all items never readies the order by itself. An order with no items cannot be Ready.
+- Unchanged: server-side order version and request ids (stale screens and double taps are refused or harmless), roles (kitchen roles Ready; the deliver permission for Delivered), audit with person and time, owner/manager reopen with a reason, summary cards and tabs.
+- Known small edge: the Delivered tab lists orders by their business date, so an order placed yesterday and handed over today shows under yesterday's date in Order history, not in today's Delivered tab.

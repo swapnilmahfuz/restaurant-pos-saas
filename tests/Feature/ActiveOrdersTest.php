@@ -34,30 +34,26 @@ class ActiveOrdersTest extends TestCase
         $confirm = fn () => $this->post($root.'/orders/'.$order.'/confirm-ready', ['version' => $version(), 'op' => (string) Str::uuid()]);
         $deliver = fn () => $this->post($root.'/orders/'.$order.'/deliver', ['version' => $version(), 'op' => (string) Str::uuid()]);
 
-        $this->as($chef)->get($root)->assertOk()->assertSee('0/2 items ready')->assertSee('Progress')->assertDontSee('37.50');
-        // the order Ready button is locked and refused by the server until every item is ready
-        $this->assertStringContainsString('disabled', $this->get($root)->getContent());
-        $confirm()->assertStatus(409);
-        $this->assertSame('queued', DB::table('pos_orders')->value('preparation_status'));
+        $this->as($chef)->get($root)->assertOk()->assertSee('Items ticked: 0/2')->assertDontSee('37.50');
 
         $line($a, true)->assertRedirect();
         $this->assertSame('preparing', DB::table('pos_orders')->value('preparation_status'));   // first item starts preparing
         $this->assertNotNull(DB::table('pos_order_lines')->where('id', $a)->value('ready_at'));
         $this->assertNull(DB::table('pos_order_lines')->where('id', $b)->value('ready_at'));       // the other item is unchanged
-        $confirm()->assertStatus(409);                                                               // 1 of 2 is not enough
         $line($a, false)->assertRedirect();                                                          // undo
         $this->assertNull(DB::table('pos_order_lines')->where('id', $a)->value('ready_at'));
         $line($a, true)->assertRedirect();
-        $this->get($root)->assertSee('1/2 items ready');
+        $this->get($root)->assertSee('Items ticked: 1/2');
         $line($b, true)->assertRedirect();
-        $this->assertSame('preparing', DB::table('pos_orders')->value('preparation_status'));       // the last item does NOT ready the order
-        $this->get($root)->assertSee('2/2 items ready');
+        $this->assertSame('preparing', DB::table('pos_orders')->value('preparation_status'));       // ticking never readies the order by itself
+        $this->get($root)->assertSee('Items ticked: 2/2');
 
         $deliver()->assertStatus(409);                                                               // Delivered needs Ready first
         $confirm()->assertRedirect();
         $this->assertSame('ready', DB::table('pos_orders')->value('preparation_status'));
         $this->assertNotNull(DB::table('pos_orders')->value('ready_at'));
         $line($b, false)->assertStatus(409);                                                         // items are locked after Ready
+        $this->get($root)->assertOk()->assertSee('is-done', false)->assertDontSee('class="ao-ready"', false);   // Ready is replaced (a chef sees a Ready mark, no Delivered)
         $this->assertNotNull(DB::table('pos_order_lines')->where('id', $b)->value('ready_at'));
         $this->get($root)->assertOk()->assertSee('Flat white');                                      // still on the board
         $deliver()->assertStatus(403);                                                               // a chef cannot hand over
@@ -75,6 +71,28 @@ class ActiveOrdersTest extends TestCase
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'kitchen.line_ready']);
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'kitchen.line_undo']);
         $deliver()->assertStatus(409);                                                               // Delivered is terminal
+    }
+
+    public function test_ready_without_ticking_items_marks_them_all_and_the_token_is_released_on_delivery(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $product = $this->product($branch, $owner);
+        $root = '/staff/branches/'.$branch->id.'/kitchen';
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => '12']))->assertOk();
+        $order = (int) DB::table('pos_orders')->value('id');
+        $send = fn (string $action) => $this->post($root.'/orders/'.$order.'/'.$action, ['version' => (int) DB::table('pos_orders')->where('id', $order)->value('kitchen_version'), 'op' => (string) Str::uuid()]);
+
+        // the token is with the customer while the order is open, and no new order may take it
+        $this->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => '12']))->assertUnprocessable()->assertJsonValidationErrors('token');
+        $send('deliver')->assertStatus(409);                                  // Ready comes first
+        $send('confirm-ready')->assertRedirect();                             // one press: every item is marked and the order is Ready
+        $this->assertSame(0, DB::table('pos_order_lines')->whereNull('ready_at')->count());
+        $this->assertSame('ready', DB::table('pos_orders')->value('preparation_status'));
+        $this->get($root)->assertSee('Flat white')->assertSee('ao-deliver', false);
+        $send('deliver')->assertRedirect();                                   // Delivered: leaves Active, frees the token
+        $this->get($root)->assertDontSee('Flat white');
+        $this->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => '12']))->assertOk();   // the next order can use token 12
+        $this->assertSame(2, DB::table('pos_orders')->where('collection_token', '12')->count());
     }
 
     public function test_repeated_requests_stale_screens_reopen_and_isolation(): void

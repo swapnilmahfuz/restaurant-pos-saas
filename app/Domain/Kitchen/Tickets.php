@@ -115,9 +115,10 @@ final class Tickets
         }
         abort_unless(in_array($order->preparation_status, ['queued', 'preparing'], true) && ($to === 'ready' || $order->preparation_status === 'queued'), 409, 'This ticket is not in the expected state. Reload the board.');
         if ($to === 'ready') {
-            // an order is Ready only when it has items and every item is ready
+            // an order needs at least one item; pressing Ready marks every item still unticked as ready in the same step
             $lines = $counter->rows('pos_order_lines')->where('order_id', $id);
-            abort_unless((clone $lines)->exists() && ! (clone $lines)->whereNull('ready_at')->exists(), 409, 'Mark every item Ready first.');
+            abort_unless((clone $lines)->exists(), 409, 'An order with no items cannot be Ready.');
+            (clone $lines)->whereNull('ready_at')->update(['ready_at' => now(), 'ready_by' => $counter->staff->id]);
         }
         $changes = ['preparation_status' => $to, 'prepared_by' => $counter->staff->id, 'updated_at' => now(), 'kitchen_version' => DB::raw('kitchen_version + 1')];
         if ($to === 'ready') {
