@@ -29,11 +29,13 @@ class KitchenReceiptsTest extends TestCase
         $this->as($chef)->get($kitchen)->assertOk()->assertSee('No tickets waiting');
 
         $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => 'W-17']))->assertOk();
-        $page = $this->as($chef)->get($kitchen)->assertOk()->assertSee('Flat white')->assertSee('Token W-17')->assertSee('Food ready')->assertDontSee('Start preparing');
+        $page = $this->as($chef)->get($kitchen)->assertOk()->assertSee('Flat white')->assertSee('Token W-17')->assertSee('0/1 items ready')->assertDontSee('Start preparing');
         $page->assertDontSee('12.50')->assertDontSee('1250');
         $orderId = DB::table('pos_orders')->value('id');
 
-        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();         // one button: queued goes straight to ready
+        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertStatus(409);        // every item must be Ready first
+        DB::table('pos_order_lines')->where('order_id', $orderId)->update(['ready_at' => now()]);
+        $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();         // queued goes straight to ready once every item is
         $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();         // repeating is harmless
         $this->post($kitchen.'/orders/'.$orderId.'/preparing')->assertRedirect();     // going back is ignored once ready
         $this->assertNotNull(DB::table('pos_orders')->value('preparing_at'));
@@ -112,7 +114,7 @@ class KitchenReceiptsTest extends TestCase
 
         $this->as($chef)->get($kitchen.'/orders/'.$orderId.'/ticket')->assertNotFound();   // display only
         $this->settings($owner, $branch, ['kitchen_output' => 'both']);
-        $this->as($chef)->get($kitchen)->assertSee('Print ticket')->assertSee('Food ready');
+        $this->as($chef)->get($kitchen)->assertSee('Print ticket')->assertSee('Delivered');
         $this->get($kitchen.'/orders/'.$orderId.'/ticket')->assertOk()->assertSee('Flat white')->assertDontSee('12.50');
         $this->settings($owner, $branch, ['kitchen_output' => 'print']);
         $this->as($chef)->get($kitchen)->assertSee('Print ticket')->assertDontSee('Food ready');
@@ -136,10 +138,11 @@ class KitchenReceiptsTest extends TestCase
         $orderId = DB::table('pos_orders')->value('id');
 
         // the owner sees both buttons, Delivered waits for Food ready; there is no Start preparing step
-        $this->get($kitchen)->assertOk()->assertSee('Food ready')->assertSee('Delivered')->assertDontSee('Start preparing');
+        $this->get($kitchen)->assertOk()->assertSee('Ready')->assertSee('Delivered')->assertDontSee('Start preparing');
         $this->post($this->pos($branch).'/orders/'.$orderId.'/serve', ['back' => 'kitchen'])->assertStatus(409);
         // a chef marks food ready but cannot hand it over
-        $this->as($chef)->get($kitchen)->assertOk()->assertSee('Food ready')->assertDontSee('Delivered');
+        $this->as($chef)->get($kitchen)->assertOk()->assertSee('Ready')->assertDontSee('ao-deliver', false);
+        DB::table('pos_order_lines')->where('order_id', $orderId)->update(['ready_at' => now()]);
         $this->post($kitchen.'/orders/'.$orderId.'/ready')->assertRedirect();
 
         // while the order is with the customer the token stays frozen; delivering releases it
@@ -172,6 +175,7 @@ class KitchenReceiptsTest extends TestCase
 
         $this->as($waiter)->post($serve)->assertStatus(409);   // not ready yet
         $this->as($chef)->post('/staff/branches/'.$branch->id.'/kitchen/orders/'.$order.'/preparing')->assertRedirect();
+        DB::table('pos_order_lines')->where('order_id', $order)->update(['ready_at' => now()]);
         $this->post('/staff/branches/'.$branch->id.'/kitchen/orders/'.$order.'/ready')->assertRedirect();
 
         $this->as($second)->post($serve)->assertForbidden();

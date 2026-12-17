@@ -5,6 +5,7 @@ namespace App\Domain\Kitchen;
 use App\Domain\Inventory\Consumption;
 use App\Domain\Pos\Counter;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Kitchen tickets and item delivery. A ticket is an accepted order, so Pay First tickets exist only after payment and
@@ -24,21 +25,53 @@ final class Tickets
             ->where('created_at', '<=', now()->subMinutes(self::OVERDUE_MINUTES))->count();
     }
 
-    /** Tickets still to be made or collected, oldest first, without any financial data. */
-    public static function board(Counter $counter): Collection
+    private const BOARD_COLUMNS = ['id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at', 'delivered_at', 'delivered_by', 'kitchen_version'];
+
+    /** Tickets still to be made or collected, oldest first, without any financial data. The "delivered" view lists today's handed-over orders, newest first. */
+    public static function board(Counter $counter, string $view = 'active'): Collection
     {
-        $orders = $counter->rows('pos_orders')->where('status', 'accepted')->whereIn('preparation_status', ['queued', 'preparing', 'ready'])
-            ->whereNull('delivered_at')
-            ->select('id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')
-            ->orderBy('id')->limit(100)->get();
+        $query = $counter->rows('pos_orders')->where('status', 'accepted')->select(self::BOARD_COLUMNS);
+        $orders = match ($view) {
+            'delivered' => $query->whereNotNull('delivered_at')->where('business_date', $counter->businessDate())->orderByDesc('delivered_at')->limit(100)->get(),
+            'preparing' => $query->whereIn('preparation_status', ['queued', 'preparing'])->whereNull('delivered_at')->orderBy('id')->limit(100)->get(),
+            'ready' => $query->where('preparation_status', 'ready')->whereNull('delivered_at')->orderBy('id')->limit(100)->get(),
+            default => $query->whereIn('preparation_status', ['queued', 'preparing', 'ready'])->whereNull('delivered_at')->orderBy('id')->limit(100)->get(),
+        };
 
         return self::withDetails($counter, $orders);
+    }
+
+    /** How many orders each Active Orders tab holds. */
+    public static function counts(Counter $counter): array
+    {
+        $open = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereIn('preparation_status', ['queued', 'preparing', 'ready'])->selectRaw('preparation_status as s, COUNT(*) as n')->groupBy('preparation_status')->pluck('n', 's');
+        $delivered = $counter->rows('pos_orders')->where('status', 'accepted')->whereNotNull('delivered_at')->where('business_date', $counter->businessDate())->count();
+        $preparing = (int) ($open['queued'] ?? 0) + (int) ($open['preparing'] ?? 0);
+
+        return ['active' => $preparing + (int) ($open['ready'] ?? 0), 'preparing' => $preparing, 'ready' => (int) ($open['ready'] ?? 0), 'delivered' => $delivered];
+    }
+
+    /** Paid or still owing, per order, for staff who may take payment. Kitchen-only roles never see money. */
+    public static function payments(Counter $counter, Collection $orders): array
+    {
+        if (! $counter->can('pos.settle')) {
+            return [];
+        }
+        $bills = $counter->rows('pos_bills')->whereIn('id', $orders->pluck('bill_id')->unique())->get(['id', 'status'])->keyBy('id');
+        $owing = $counter->rows('pos_orders')->whereIn('bill_id', $orders->pluck('bill_id')->unique())->where('status', 'accepted')->groupBy('bill_id')->selectRaw('bill_id, SUM(total_minor) as due')->pluck('due', 'bill_id');
+        $out = [];
+        foreach ($orders as $order) {
+            $paid = ($bills[$order->bill_id]->status ?? null) === 'settled';
+            $out[$order->id] = ['paid' => $paid, 'due' => $paid ? 0 : (int) ($owing[$order->bill_id] ?? 0)];
+        }
+
+        return $out;
     }
 
     public static function ticket(Counter $counter, int|string $id): object
     {
         $order = $counter->rows('pos_orders')->where('id', $id)->where('status', 'accepted')
-            ->select('id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'preparing_at', 'ready_at')->firstOrFail();
+            ->select(self::BOARD_COLUMNS)->firstOrFail();
 
         $ticket = self::withDetails($counter, collect([$order]))->first();
         $ticket->order_type = $counter->rows('pos_bills')->where('id', $order->bill_id)->value('order_type');
@@ -49,14 +82,16 @@ final class Tickets
     private static function withDetails(Counter $counter, Collection $orders): Collection
     {
         $lines = $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')
-            ->get(['id', 'order_id', 'product_name', 'quantity', 'note', 'served_at'])->groupBy('order_id');
+            ->get(['id', 'order_id', 'product_name', 'quantity', 'note', 'served_at', 'ready_at'])->groupBy('order_id');
         $tables = $counter->rows('dining_tables')->whereIn('id', $orders->pluck('table_id')->filter())->pluck('code', 'id');
         $bills = $orders->pluck('bill_id')->unique();
+        $types = $counter->rows('pos_bills')->whereIn('id', $bills)->pluck('order_type', 'id');
         // earlier live orders of the same bill make a ticket an "additional order"
         $first = $counter->rows('pos_orders')->whereIn('bill_id', $bills)->where('status', '!=', 'cancelled')->groupBy('bill_id')->selectRaw('bill_id, MIN(id) as first_id')->pluck('first_id', 'bill_id');
 
-        return $orders->map(function ($order) use ($counter, $lines, $tables, $first) {
+        return $orders->map(function ($order) use ($counter, $lines, $tables, $first, $types) {
             $order->lines = $lines->get($order->id, collect());
+            $order->order_type = $types[$order->bill_id] ?? null;
             $order->table = $order->table_id ? ($tables[$order->table_id] ?? null) : null;
             $order->additional = (int) ($first[$order->bill_id] ?? $order->id) < (int) $order->id
                 || ($order->collection_token !== null && $counter->rows('pos_orders')->where('id', '<', $order->id)->where('status', 'accepted')->whereNull('delivered_at')
@@ -79,7 +114,12 @@ final class Tickets
             return;
         }
         abort_unless(in_array($order->preparation_status, ['queued', 'preparing'], true) && ($to === 'ready' || $order->preparation_status === 'queued'), 409, 'This ticket is not in the expected state. Reload the board.');
-        $changes = ['preparation_status' => $to, 'prepared_by' => $counter->staff->id, 'updated_at' => now()];
+        if ($to === 'ready') {
+            // an order is Ready only when it has items and every item is ready
+            $lines = $counter->rows('pos_order_lines')->where('order_id', $id);
+            abort_unless((clone $lines)->exists() && ! (clone $lines)->whereNull('ready_at')->exists(), 409, 'Mark every item Ready first.');
+        }
+        $changes = ['preparation_status' => $to, 'prepared_by' => $counter->staff->id, 'updated_at' => now(), 'kitchen_version' => DB::raw('kitchen_version + 1')];
         if ($to === 'ready') {
             $changes += ['ready_at' => now()] + ($order->preparing_at === null ? ['preparing_at' => now()] : []);
         } else {

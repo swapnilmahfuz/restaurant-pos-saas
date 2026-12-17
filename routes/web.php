@@ -217,6 +217,10 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
         Route::prefix('branches/{branch}/kitchen')->name('kitchen.')->group(function (): void {
             Route::get('/', [KitchenController::class, 'index'])->name('index');
             Route::post('orders/{order}/{to}', [KitchenController::class, 'advance'])->whereNumber('order')->whereIn('to', ['preparing', 'ready'])->name('advance');
+            Route::post('orders/{order}/lines/{line}', [KitchenController::class, 'line'])->whereNumber(['order', 'line'])->name('line');
+            Route::post('orders/{order}/confirm-ready', [KitchenController::class, 'confirmReady'])->whereNumber('order')->name('confirm');
+            Route::post('orders/{order}/deliver', [KitchenController::class, 'deliver'])->whereNumber('order')->name('deliver');
+            Route::post('orders/{order}/reopen', [KitchenController::class, 'reopen'])->whereNumber('order')->name('reopen');
             Route::get('orders/{order}/ticket', [KitchenController::class, 'ticket'])->whereNumber('order')->name('ticket');
         });
         Route::prefix('branches/{branch}/tables')->name('tables.')->group(function (): void {

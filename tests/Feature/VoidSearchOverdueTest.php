@@ -137,6 +137,7 @@ class VoidSearchOverdueTest extends TestCase
         $this->get($root)->assertOk()->assertSee('1 order waiting more than 30 minutes');
 
         // ready clears the warning even while the food waits to be handed over
+        DB::table('pos_order_lines')->where('order_id', $order)->update(['ready_at' => now()]);
         $this->post($kitchen.'/orders/'.$order.'/ready')->assertRedirect();
         $this->get($kitchen)->assertDontSee('waiting more than 30 minutes');
         $this->get($root)->assertDontSee('waiting more than 30 minutes');

@@ -1,42 +1,88 @@
 @extends('layout')
-@section('title', 'Kitchen · '.$counter->branch->name)
-@push('head')<meta http-equiv="refresh" content="10">@endpush
+@section('title', 'Active orders')
+@push('head')
+    <meta http-equiv="refresh" content="10">
+    <link rel="stylesheet" href="{{ asset('css/active.css') }}?v={{ @filemtime(public_path('css/active.css')) }}">
+@endpush
 @section('content')
+    @php($m = \App\Domain\Pos\Money::display(...))
+    @php($acts = $counter->branch->kitchen_output !== 'print')
+    @php($canDeliver = $counter->can('orders.deliver'))
+    @if (session('status'))<p role="status" class="ao-flash">{{ session('status') }}</p>@endif
     @include('kitchen.overdue', ['overdue' => \App\Domain\Kitchen\Tickets::overdue($counter), 'link' => false])
-    <p>This board reloads every 10 seconds. Tickets show no prices.</p>
-    <div class="ticket-grid">
+    <p class="ao-sub">Mark each item Ready, then confirm the whole order Ready, then Delivered. Delivered never means Paid. This board reloads every 10 seconds, so every device stays in step.</p>
+    <div class="ao-tabs" role="group" aria-label="Filter orders">
+        @foreach (\App\Domain\Kitchen\OrderFlow::VIEWS as $code => $name)
+            <a href="{{ route('staff.kitchen.index', [$counter->branch, 'view' => $code]) }}" @if ($view === $code) aria-current="true" @endif>{{ $name }} <b>{{ $counts[$code] }}</b></a>
+        @endforeach
+    </div>
+    <div class="ao-grid">
     @forelse ($tickets as $ticket)
         @php($minutes = (int) \Illuminate\Support\Carbon::parse($ticket->created_at)->diffInMinutes(now()))
-        <article class="ticket st-{{ $ticket->preparation_status }} @if ($minutes >= \App\Domain\Kitchen\Tickets::OVERDUE_MINUTES && $ticket->preparation_status !== 'ready') late @endif">
-            <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) #{{ $ticket->order_ref }}
-                @if ($ticket->table) · Table {{ $ticket->table }} @endif
-</h2>
-            @if ($ticket->additional)<p><span class="additional">ADDITIONAL ORDER</span></p>@endif
+        @php($active = $ticket->lines)
+        @php($done = $active->whereNotNull('ready_at')->count())
+        @php($total = $active->count())
+        @php($all = $total > 0 && $done === $total)
+        @php($isReady = $ticket->preparation_status === 'ready')
+        @php($delivered = $ticket->delivered_at !== null)
+        <article class="ao-card {{ $delivered ? 'st-delivered' : ($isReady ? 'st-ready' : 'st-preparing') }} @if (! $isReady && ! $delivered && $minutes >= \App\Domain\Kitchen\Tickets::OVERDUE_MINUTES) late @endif">
+            <div class="ao-top">
+                <span class="ao-pill">{{ $delivered ? 'Delivered' : ($isReady ? 'Ready' : 'Preparing') }}</span>
+                <small>{{ $delivered ? 'Delivered '.\Illuminate\Support\Carbon::parse($ticket->delivered_at, 'UTC')->timezone('Asia/Dhaka')->format('h:i A').(isset($staff[$ticket->delivered_by]) ? ' · '.$staff[$ticket->delivered_by] : '') : $minutes.' min ago' }}</small>
+            </div>
+            <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) <span class="ao-ref">Order #{{ $ticket->order_ref }}</span></h2>
+            <p class="ao-meta">{{ strtoupper(str_replace('_', ' ', $ticket->order_type ?? 'dine_in')) }}@if ($ticket->table) · Table {{ $ticket->table }}@endif @if ($ticket->additional)<span class="ao-add">ADDITIONAL ORDER</span>@endif</p>
             @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
-            <p>{{ $ticket->preparation_status === 'ready' ? 'Ready' : 'Preparing' }} · waiting {{ $minutes }} min</p>
-            <ul>
-                @foreach ($ticket->lines as $line)
-                    <li><strong>{{ $line->quantity }} × {{ $line->product_name }}</strong>@if ($line->note) — {{ $line->note }}@endif</li>
+            <ul class="ao-lines">
+                @foreach ($active as $line)
+                    @php($lineReady = $line->ready_at !== null)
+                    <li class="{{ $lineReady ? 'on' : '' }}">
+                        <span class="ao-item"><strong>{{ $line->quantity }} × {{ $line->product_name }}</strong>@if ($line->note)<small>{{ $line->note }}</small>@endif</span>
+                        @if ($acts && ! $isReady && ! $delivered)
+                            <form method="POST" action="{{ route('staff.kitchen.line', [$counter->branch, $ticket->id, $line->id]) }}">
+                                @csrf <input type="hidden" name="op" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="version" value="{{ $ticket->kitchen_version }}"><input type="hidden" name="view" value="{{ $view }}"><input type="hidden" name="ready" value="{{ $lineReady ? 0 : 1 }}">
+                                <button type="submit" class="ao-line-btn {{ $lineReady ? 'is-ready' : '' }}" aria-pressed="{{ $lineReady ? 'true' : 'false' }}">{{ $lineReady ? '✓ Ready · Undo' : 'Ready' }}</button>
+                            </form>
+                        @else
+                            <span class="ao-line-btn is-ready locked" aria-label="{{ $lineReady ? 'Ready' : 'Not marked' }}">{{ $lineReady ? '✓ Ready' : '—' }}</span>
+                        @endif
+                    </li>
                 @endforeach
             </ul>
-            @if ($counter->branch->kitchen_output !== 'print')
-                <div class="ticket-actions">
-                    @if ($ticket->preparation_status !== 'ready')
-                        <form method="POST" action="{{ route('staff.kitchen.advance', [$counter->branch, $ticket->id, 'ready']) }}">@csrf<button type="submit">Food ready</button></form>
-                    @else
-                        <span class="pill ok">Food ready</span>
-                    @endif
-                    @if ($counter->can('orders.deliver'))
-                        <form method="POST" action="{{ route('staff.pos.serve', [$counter->branch, $ticket->id]) }}">@csrf<input type="hidden" name="back" value="kitchen"><button type="submit" @disabled($ticket->preparation_status !== 'ready') title="Mark food ready first">Delivered</button></form>
+            @unless ($delivered)
+                <p class="ao-progress"><progress max="{{ max(1, $total) }}" value="{{ $done }}" aria-label="Items ready"></progress> <span>Progress: {{ $done }}/{{ $total }} items ready</span></p>
+            @endunless
+            @if (isset($payments[$ticket->id]))
+                <p class="ao-pay {{ $payments[$ticket->id]['paid'] ? 'paid' : 'owing' }}">{{ $payments[$ticket->id]['paid'] ? 'Paid' : 'Not paid · '.$m($payments[$ticket->id]['due']).' due' }}</p>
+            @endif
+            @if ($acts && ! $delivered)
+                <div class="ao-foot">
+                    <form method="POST" action="{{ route('staff.kitchen.confirm', [$counter->branch, $ticket->id]) }}">
+                        @csrf <input type="hidden" name="op" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="version" value="{{ $ticket->kitchen_version }}"><input type="hidden" name="view" value="{{ $view }}">
+                        <button type="submit" class="ao-ready" @disabled(! $all || $isReady)>{{ $isReady ? '✓ Ready' : 'Ready' }}</button>
+                    </form>
+                    @if ($canDeliver)
+                        <form method="POST" action="{{ route('staff.kitchen.deliver', [$counter->branch, $ticket->id]) }}">
+                            @csrf <input type="hidden" name="op" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="version" value="{{ $ticket->kitchen_version }}"><input type="hidden" name="view" value="{{ $view }}">
+                            <button type="submit" class="ao-deliver" @disabled(! $isReady)>Delivered</button>
+                        </form>
                     @endif
                 </div>
+                @if ($isReady && in_array($counter->staff->role, ['owner', 'manager'], true))
+                    <details class="ao-reopen"><summary>Reopen (mistake)</summary>
+                        <form method="POST" action="{{ route('staff.kitchen.reopen', [$counter->branch, $ticket->id]) }}">
+                            @csrf <input type="hidden" name="op" value="{{ \Illuminate\Support\Str::uuid() }}"><input type="hidden" name="version" value="{{ $ticket->kitchen_version }}"><input type="hidden" name="view" value="{{ $view }}">
+                            <label>Reason <input name="reason" maxlength="250" required></label><button type="submit">Reopen as Preparing</button>
+                        </form>
+                    </details>
+                @endif
             @endif
             @if ($counter->branch->kitchen_output !== 'kds')
                 <p><a href="{{ route('staff.kitchen.ticket', [$counter->branch, $ticket->id]) }}">Print ticket</a></p>
             @endif
         </article>
     @empty
-        <p>No tickets waiting.</p>
+        <p class="ao-empty">{{ $view === 'delivered' ? 'Nothing has been delivered yet today.' : 'No tickets waiting.' }}</p>
     @endforelse
     </div>
 @endsection
