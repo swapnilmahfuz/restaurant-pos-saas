@@ -187,7 +187,7 @@ class ComplimentaryTest extends TestCase
         $this->product($branch, 'Coffee', '105.00');
         $page = $this->get($this->root($branch))->assertOk();
         $page->assertSee('Token')->assertSee('type-chip', false)->assertSee('name="order_type"', false)->assertDontSee('Wooden')->assertDontSee('wooden');
-        $page->assertSee('id="setup-dialog"', false)->assertSee('id="setup-open"', false)->assertSee('id="op-split"', false);
+        $page->assertSee('id="setup-close"', false)->assertSee('id="setup-dialog"', false)->assertSee('id="setup-open"', false)->assertSee('id="op-split"', false);
         $this->assertMatchesRegularExpression('/id="pay-modal".*name="collection_token"/s', $page->getContent());
         $this->assertDoesNotMatchRegularExpression('/id="setup-dialog".*name="collection_token".*<\/dialog>/sU', $page->getContent());
         $page->assertSee('side-min', false);
