@@ -389,3 +389,12 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 ## Active Orders: the four cards are the filters (owner decision)
 
 - The small Active / Preparing / Ready / Delivered tabs are removed; they only repeated the cards. The four cards (Preparing, Ready to collect, Overdue 30+ min, Delivered today) are the filters: clicking one shows that list, the open card is outlined, and clicking it again (or "Show all active orders") returns to every active order. "Overdue" is a new list of orders still being made for 30 minutes or more.
+
+## Expenses (Rimjhim-style), owner-approved demo
+- Expenses page: four summary cards (total, paid, unpaid, entries), status chips (Paid, Partially paid, Unpaid), a top-right "Add expense" button that jumps to the form, edit popup, Mark paid, owner-only delete, and an expenses-by-category list that adds up to the total.
+- Mark paid posts only the remaining balance, today. A settled expense retried changes nothing. An edit form built from an older copy (version number) is refused.
+- Payment date: staff (manager) use today only for the expense date and payment date; the owner may use earlier dates, never a future one, and the payment date cannot be before the expense date. A cash payment is counted in Cash checking on its payment date (an earlier date is placed mid-day of that business day); a payment dated on a closed day is refused. Bank, bKash and card payments never change expected cash.
+- No reason is asked for an edit (owner answer). Delete stays "for good" with a short audit note, still refused on a closed day (owner answers). No "Deleted expenses" page, and Cash checking and Daily reports are unchanged (owner answer).
+- Owners can add expense categories (names, unique per business, "Uncategorised" is always last). Categories stay stored as names; a category change moves no money.
+- Offline queues and synchronization from the reference are not built (project rule: online only). The same protections are server-side: version check, row lock, one request key per new expense.
+- Open: Mark paid on an expense that already has a payment method keeps that method on the record but uses the method chosen in the popup for the drawer decision.

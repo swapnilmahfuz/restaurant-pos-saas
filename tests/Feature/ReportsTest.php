@@ -104,6 +104,61 @@ class ReportsTest extends TestCase
         $this->as($owner->refresh())->get($this->reports($branch))->assertOk()->assertSee('Sandbox')->assertSee('12.50');
     }
 
+    public function test_mark_paid_payment_dates_categories_and_staff_limits(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $manager = $this->staff($tenant, $branch, 'manager');
+        $url = $this->reports($branch).'/expenses';
+        $base = fn (array $x) => array_merge(['key' => (string) Str::uuid(), 'expense_date' => '2026-12-17', 'category' => 'Utilities', 'description' => 'Electricity', 'amount' => '100.00', 'paid' => '40.00', 'method' => 'cash'], $x);
+        $make = fn (array $x = []) => $base($x);
+
+        // add: 40 of 100 paid in cash from the till, shown with its status and balance
+        $this->as($manager)->get($url.'?range=today')->assertOk()->assertSee('Add expense')->assertSee('Total expense');
+        $this->post($url, $make())->assertRedirect();
+        $id = (int) DB::table('expenses')->value('id');
+        $this->assertSame(4000, (int) DB::table('drawer_movements')->sum('amount_minor'));
+        $this->get($url.'?range=today')->assertSee('Partially paid');
+
+        // Mark Paid posts only the remainder, once; a retry (settled) changes nothing
+        $this->post($url.'/'.$id.'/pay', ['method' => 'cash'])->assertRedirect();
+        $this->post($url.'/'.$id.'/pay', ['method' => 'cash'])->assertRedirect();
+        $this->assertSame(10000, (int) DB::table('expenses')->value('paid_minor'));
+        $this->assertSame(10000, (int) DB::table('drawer_movements')->where('direction', 'out')->sum('amount_minor'));
+        $this->assertSame(2, DB::table('drawer_movements')->count());
+
+        // staff work on today only, and cannot edit, delete or add categories
+        $this->post($url, $make(['description' => 'Old', 'expense_date' => '2026-12-10']))->assertSessionHasErrors('expense_date');
+        $this->post($url.'/'.$id.'/update', ['expense_date' => '2026-12-17', 'category' => 'Rent', 'description' => 'x', 'amount' => '1', 'paid' => '1'])->assertForbidden();
+        $this->post($url.'/'.$id.'/delete')->assertForbidden();
+        $this->post($url.'/categories', ['category_name' => 'Gas'])->assertForbidden();
+
+        // the owner adds a category (no duplicates), then uses it; a category change moves no money
+        $this->as($owner)->post($url.'/categories', ['category_name' => 'Gas'])->assertRedirect();
+        $this->post($url.'/categories', ['category_name' => 'gas'])->assertSessionHasErrors('category_name');
+        $this->post($url, $make(['description' => 'Gas bottle', 'category' => 'Gas', 'paid' => '0']))->assertRedirect();
+        $gas = (int) DB::table('expenses')->where('description', 'Gas bottle')->value('id');
+        $moves = DB::table('drawer_movements')->count();
+        $this->post($url.'/'.$gas.'/update', ['expense_date' => '2026-12-17', 'category' => 'Utilities', 'description' => 'Gas bottle', 'amount' => '100.00', 'paid' => '0'])->assertRedirect();
+        $this->assertSame($moves, DB::table('drawer_movements')->count());
+        $page = $this->get($url.'?range=today')->assertOk()->assertSee('Gas');
+        $this->assertSame(20000, (int) DB::table('expenses')->sum('amount_minor'));   // by-category totals reconcile with the total card
+
+        // a stale edit form is refused; a correct one works without any reason
+        $this->post($url.'/'.$gas.'/update', ['version' => 1, 'expense_date' => '2026-12-17', 'category' => 'Utilities', 'description' => 'Gas bottle', 'amount' => '100.00', 'paid' => '0'])->assertSessionHasErrors('version');
+
+        // the owner back-dates a payment: the cash leaves the till on that day, not today; a closed day refuses it
+        $this->post($url.'/'.$gas.'/update', ['expense_date' => '2026-12-15', 'payment_date' => '2026-12-16', 'category' => 'Utilities', 'description' => 'Gas bottle', 'amount' => '100.00', 'paid' => '30.00', 'version' => (int) DB::table('expenses')->where('id', $gas)->value('version')])->assertRedirect();
+        $movement = DB::table('drawer_movements')->where('expense_id', $gas)->sole();
+        [$start, $end] = Period::window('2026-12-16', '2026-12-16', '00:00');
+        $this->assertTrue((string) $movement->created_at >= $start && (string) $movement->created_at < $end);   // counted on the payment date, not today
+        $this->post($url.'/'.$gas.'/update', ['expense_date' => '2026-12-15', 'payment_date' => '2026-12-18', 'category' => 'Utilities', 'description' => 'Gas bottle', 'amount' => '100.00', 'paid' => '40.00'])->assertSessionHasErrors('payment_date');   // future
+        $this->post($this->reports($branch).'/cash', ['date' => '2026-12-16', 'shift' => 0, 'op' => (string) Str::uuid(), 'revision' => 0, 'counts' => ['1000' => 1], 'explanation' => 'x'])->assertRedirect();
+        $this->post($this->reports($branch).'/cash/close', ['date' => '2026-12-16', 'shift' => 0])->assertRedirect();
+        $this->post($url.'/'.$gas.'/update', ['expense_date' => '2026-12-15', 'payment_date' => '2026-12-16', 'category' => 'Utilities', 'description' => 'Gas bottle', 'amount' => '100.00', 'paid' => '50.00'])->assertStatus(409);
+
+    }
+
     public function test_expenses_are_recorded_once_edited_only_by_the_owner_and_shape_the_profit(): void
     {
         Carbon::setTestNow('2026-12-17 08:30:00');
@@ -125,18 +180,18 @@ class ReportsTest extends TestCase
 
         // the unpaid part still counts: profit = 50.00 - 20.00
         $this->get($this->reports($branch).'/pnl?range=today')->assertOk()->assertSee('30.00');
-        $this->get($this->reports($branch).'/expenses?range=today')->assertSee('unpaid 15.00');
+        $this->get($this->reports($branch).'/expenses?range=today')->assertSee('Total unpaid')->assertSee('15.00')->assertSee('Partially paid');
 
-        $change = ['expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => 'Milk and eggs', 'amount' => '25.00', 'paid' => '25.00', 'reason' => 'Added eggs'];
+        $change = ['expense_date' => '2026-12-17', 'category' => 'Ingredients', 'description' => 'Milk and eggs', 'amount' => '25.00', 'paid' => '25.00'];
         $this->post($this->reports($branch).'/expenses/'.$expense->id.'/update', $change)->assertForbidden();
         $this->post($this->reports($branch).'/expenses/'.$expense->id.'/void', ['reason' => 'x'])->assertForbidden();
-        $this->as($owner)->post($this->reports($branch).'/expenses/'.$expense->id.'/update', array_diff_key($change, ['reason' => 1]))->assertSessionHasErrors('reason');
+        $this->as($owner);
         $this->post($this->reports($branch).'/expenses/'.$expense->id.'/update', $change)->assertRedirect();
         $this->assertSame(2500, (int) DB::table('expenses')->value('amount_minor'));
         $event = DB::table('expense_events')->where('event', 'edited')->sole();
         $this->assertSame(2000, json_decode($event->before, true)['amount_minor']);
         $this->assertSame(2500, json_decode($event->after, true)['amount_minor']);
-        $this->assertSame('Added eggs', $event->reason);
+        $this->assertNull($event->reason);   // no reason is asked for an edit
         $this->assertDatabaseHas('pos_audit_events', ['event' => 'expense.edited']);
 
         $this->post($this->reports($branch).'/expenses/'.$expense->id.'/void', ['reason' => 'Wrong branch'])->assertRedirect();

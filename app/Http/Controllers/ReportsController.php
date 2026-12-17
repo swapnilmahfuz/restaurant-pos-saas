@@ -94,7 +94,9 @@ class ReportsController
 
         return view('reports.expenses', [
             'counter' => $counter, 'list' => $list, 'from' => $from, 'to' => $to, 'label' => $label, 'range' => $this->rangeName($request, 'month'),
-            'categories' => Expenses::CATEGORIES, 'total' => (int) (clone $active)->sum('amount_minor'), 'paid' => (int) (clone $active)->sum('paid_minor'),
+            'categories' => Expenses::categories($counter->staff->restaurant_id), 'total' => (int) (clone $active)->sum('amount_minor'), 'paid' => (int) (clone $active)->sum('paid_minor'),
+            'count' => (clone $active)->count(), 'byCategory' => (clone $active)->selectRaw('category, SUM(amount_minor) as total')->groupBy('category')->orderByDesc('total')->pluck('total', 'category')->map(fn ($v) => (int) $v)->all(),
+            'managed' => Expenses::managedIds($counter, $list->pluck('id')->all()),
             'today' => Period::today($counter->branch->business_day_cutoff ?? '00:00'),
             'closedDays' => $counter->rows('daily_cash_checks')->where('status', 'closed')->whereBetween('business_date', [$from, $to])->pluck('business_date')->map(fn ($d) => substr($d, 0, 10))->all(),
         ]);
@@ -103,16 +105,21 @@ class ReportsController
     private function expenseRules(): array
     {
         return [
-            'expense_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'category' => ['required', Rule::in(Expenses::CATEGORIES)],
+            'expense_date' => ['required', 'date_format:Y-m-d'], 'payment_date' => ['nullable', 'date_format:Y-m-d'],
             'description' => ['required', 'string', 'max:200'], 'amount' => ['required', 'string', Money::INPUT], 'paid' => ['nullable', 'string', Money::INPUT],
             'reference' => ['nullable', 'string', 'max:120'], 'method' => ['nullable', Rule::in([...array_keys(Counter::METHODS), 'none'])],
         ];
     }
 
+    private function expenseCategory(Counter $counter): array
+    {
+        return ['category' => ['required', Rule::in(Expenses::categories($counter->staff->restaurant_id))]];
+    }
+
     public function storeExpense(Request $request, string $branch): RedirectResponse
     {
         $counter = $this->counter($request, $branch, 'reports.expenses');
-        $input = $request->validate($this->expenseRules() + ['key' => ['required', 'uuid']]);
+        $input = $request->validate($this->expenseRules() + $this->expenseCategory($counter) + ['key' => ['required', 'uuid']]);
         $counter->locked(fn (Counter $locked) => Expenses::record($locked, $input));
 
         return to_route('staff.reports.expenses', $branch)->with('status', 'Expense saved.');
@@ -121,10 +128,28 @@ class ReportsController
     public function updateExpense(Request $request, string $branch, string $expense): RedirectResponse
     {
         $counter = $this->counter($request, $branch, 'reports.view');
-        $input = $request->validate($this->expenseRules() + ['reason' => ['required', 'string', 'max:250']]);
+        $input = $request->validate($this->expenseRules() + $this->expenseCategory($counter) + ['version' => ['nullable', 'integer', 'min:1']]);
         $counter->locked(fn (Counter $locked) => Expenses::update($locked, (int) $expense, $input));
 
-        return to_route('staff.reports.expenses', $branch)->with('status', 'Expense changed and recorded in the audit trail.');
+        return to_route('staff.reports.expenses', $branch)->with('status', 'Expense saved.');
+    }
+
+    public function payExpense(Request $request, string $branch, string $expense): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch, 'reports.expenses');
+        $input = $request->validate(['method' => ['nullable', Rule::in([...array_keys(Counter::METHODS), 'none'])], 'version' => ['nullable', 'integer', 'min:1']]);
+        $counter->locked(fn (Counter $locked) => Expenses::markPaid($locked, (int) $expense, $input['method'] ?? null, isset($input['version']) ? (int) $input['version'] : null));
+
+        return to_route('staff.reports.expenses', $branch)->with('status', 'Marked paid: only the remaining balance was posted today.');
+    }
+
+    public function addExpenseCategory(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch, 'reports.view');
+        $input = $request->validate(['category_name' => ['required', 'string', 'max:40']]);
+        $counter->locked(fn (Counter $locked) => Expenses::addCategory($locked, $input['category_name']));
+
+        return to_route('staff.reports.expenses', $branch)->with('status', 'Category added.');
     }
 
     public function voidExpense(Request $request, string $branch, string $expense): RedirectResponse
