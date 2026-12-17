@@ -658,6 +658,7 @@ async function refreshMenu(page = menuPage) {
                     picture.loading = 'lazy';
                     art.append(picture);
                 } else {
+                    art.classList.add('nophoto');
                     art.textContent = String(product.name).trim().charAt(0).toUpperCase();
                 }
                 const name = document.createElement('span');
