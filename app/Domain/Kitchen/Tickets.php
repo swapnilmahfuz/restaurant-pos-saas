@@ -90,13 +90,16 @@ final class Tickets
         // earlier live orders of the same bill make a ticket an "additional order"
         $first = $counter->rows('pos_orders')->whereIn('bill_id', $bills)->where('status', '!=', 'cancelled')->groupBy('bill_id')->selectRaw('bill_id, MIN(id) as first_id')->pluck('first_id', 'bill_id');
 
-        return $orders->map(function ($order) use ($counter, $lines, $tables, $first, $types) {
+        // one query for every held token, not one per ticket
+        $held = $orders->whereNotNull('collection_token')->isEmpty() ? collect() : $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')
+            ->whereNotNull('collection_token')->get(['id', 'collection_token'])->map(fn ($row) => [(int) $row->id, mb_strtolower((string) $row->collection_token)]);
+
+        return $orders->map(function ($order) use ($held, $lines, $tables, $first, $types) {
             $order->lines = $lines->get($order->id, collect());
             $order->order_type = $types[$order->bill_id] ?? null;
             $order->table = $order->table_id ? ($tables[$order->table_id] ?? null) : null;
             $order->additional = (int) ($first[$order->bill_id] ?? $order->id) < (int) $order->id
-                || ($order->collection_token !== null && $counter->rows('pos_orders')->where('id', '<', $order->id)->where('status', 'accepted')->whereNull('delivered_at')
-                    ->whereRaw('LOWER(collection_token) = ?', [mb_strtolower((string) $order->collection_token)])->exists());   // more food for a customer who still holds the token
+                || ($order->collection_token !== null && $held->contains(fn ($row) => $row[0] < (int) $order->id && $row[1] === mb_strtolower((string) $order->collection_token)));   // more food for a customer who still holds the token
 
             return $order;
         });

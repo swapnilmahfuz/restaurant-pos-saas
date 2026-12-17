@@ -105,6 +105,16 @@ final class Counter
         return in_array($this->staff->role, ['owner', 'manager'], true);
     }
 
+    private ?array $modules = null;
+
+    /** The branch's granted module codes, looked up once per counter and not once per bill row. */
+    public function hasModule(string $code): bool
+    {
+        $this->modules ??= app(ModuleAccess::class)->forBranch($this->staff, (string) $this->branch->id)->pluck('code')->all();
+
+        return in_array($code, $this->modules, true);
+    }
+
     private ?array $granted = null;
 
     public function can(string $permission): bool

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Domain\Commercial\ModuleAccess;
 use App\Domain\Pos\Counter;
 use App\Domain\Tables\Floor;
+use App\Models\Staff;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -40,8 +41,17 @@ final class Sidebar
         'building' => 'M4 21V8l8-5 8 5v13M9 21v-6h6v6',
     ];
 
+    /** One counter check per menu build: the Service, Menu and Cash groups all need the same one. */
+    private static array $posCounters = [];
+
+    private static function posCounter(Staff $staff, string $branch): ?Counter
+    {
+        return self::$posCounters[$staff->id.':'.$branch] ??= self::counter(fn () => Counter::open($staff, $branch));
+    }
+
     public static function build(Request $request): array
     {
+        self::$posCounters = [];
         if ($request->user('central')) {
             return [
                 'title' => 'Stonebox',
@@ -117,7 +127,7 @@ final class Sidebar
                 $work[] = self::item($request, 'Expenses', route('staff.reports.expenses', $branch), 'exp', ['staff.reports.expenses']);
             }
             if ($pos) {
-                $counter = self::counter(fn () => Counter::open($staff, (string) $branch->id));
+                $counter = self::posCounter($staff, (string) $branch->id);
                 $work[] = $grp('Service', 'sale', [
                     self::item($request, 'Open visits', route('staff.pos.history', [$branch, 'status' => 'open']), 'orders', [], null, $historyOpen),
                     $counter?->can('orders.deliver') ? self::item($request, 'Ready to serve', route('staff.pos.ready', $branch), 'orders', ['staff.pos.ready']) : null,
@@ -138,7 +148,7 @@ final class Sidebar
             if ($has('crm') && $has('pos') && $inCrew) {
                 $work[] = self::item($request, 'Customers', route('staff.crm.index', $branch), 'crm', ['staff.crm.*']);
             }
-            $manager = $pos ? self::counter(fn () => Counter::open($staff, (string) $branch->id)) : null;
+            $manager = $pos ? self::posCounter($staff, (string) $branch->id) : null;
             if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
                 $menu = self::item($request, 'Menu management', route('staff.pos.items', $branch), 'menu', [], null, $request->routeIs('staff.pos.items', 'staff.pos.manage'));
                 $menu['children'] = [
@@ -200,7 +210,7 @@ final class Sidebar
             $groups = [['heading' => 'Workspace', 'items' => $work ?: [self::item($request, $branch->name, route('staff.branches.show', $branch), 'building', ['staff.branches.show'])]]];
 
             $setup = [];
-            $manager = $pos ? self::counter(fn () => Counter::open($staff, (string) $branch->id)) : null;
+            $manager = $pos ? self::posCounter($staff, (string) $branch->id) : null;
             if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
                 $setup[] = self::item($request, 'Printing and settings', route('staff.pos.manage', $branch).'#settings', 'set', [], null, false);
             }

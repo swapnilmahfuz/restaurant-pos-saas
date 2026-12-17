@@ -48,7 +48,7 @@ final class Receipt
     /** Staff side: needs the Receipts module for this staff member and branch. */
     public static function allowed(Counter $counter): bool
     {
-        return app(ModuleAccess::class)->forBranch($counter->staff, (string) $counter->branch->id)->contains('code', 'receipts');
+        return $counter->hasModule('receipts');
     }
 
     public static function link(Counter $counter, int $bill): void
