@@ -3,8 +3,8 @@
         "new-sale": {
             "status": "locked",
             "files": {
-                "public/css/pos-sale.css": "a8bbc94ad26f87fa0e3a30938ebf379511b7a8a99e12d4b3cdbd9fae1d720c95",
-                "resources/views/pos/counter.blade.php": "e9ace01a6b5874b7c574849123c9d154b9281a8e9a102d22c069fdc133b6b586"
+                "public/css/pos-sale.css": "907f50ca57259ca231453db257a637fb47530c38da1552bc19905d00b9c0d543",
+                "resources/views/pos/counter.blade.php": "bc1f838634951371d50d6a299fb7daeca1faba0510bb11a801ccdd4e064de8c8"
             }
         },
         "payment": {

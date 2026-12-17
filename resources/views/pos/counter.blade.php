@@ -114,6 +114,7 @@
             @endif
             @unless ($visit || $tableVisit || $guestRequest)
                 <dialog id="setup-dialog" class="setup-dialog" aria-labelledby="setup-title">
+                    <button type="button" id="setup-close" class="modal-close setup-close" aria-label="Close">&times;</button>
                     <h2 id="setup-title">New sale</h2>
                         <div class="setup-fields">
                             @unless ($visit || $tableVisit || $guestRequest)

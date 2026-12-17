@@ -784,6 +784,7 @@ if (cart) {
     if (setup) {
         for (const field of [cart.elements.table_id, cart.elements.waiter_id, cart.elements.delivery_channel]) field?.addEventListener('change', syncSetup);
         document.querySelector('#setup-start').addEventListener('click', () => { syncSetup(); setup.close(); cart.elements.search.focus(); });
+        document.querySelector('#setup-close').addEventListener('click', () => setup.close());
         document.querySelector('#setup-open').addEventListener('click', () => setup.showModal());
         setup.addEventListener('close', syncSetup);
         syncSetup();
