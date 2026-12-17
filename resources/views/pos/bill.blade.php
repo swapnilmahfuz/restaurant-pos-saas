@@ -90,6 +90,7 @@
             <ul>
                 @foreach ($lines->get($order->id, []) as $line)
                     <li>{{ $line->quantity }} × {{ $line->product_name }} at {{ $format($line->unit_price_minor) }}
+                        @if ($line->comp_quantity > 0) · {{ $line->comp_quantity }} complimentary @endif
                         @if ($line->note) · {{ $line->note }} @endif
                         @if ($line->refunded_qty > 0) · refunded {{ $line->refunded_qty }} ({{ $format($line->refunded_minor) }}) @endif</li>
                 @endforeach

@@ -14,7 +14,7 @@
     <noscript><p>Enable JavaScript to use the live counter.</p></noscript>
     @php($payFirst = $counter->branch->pos_billing_mode === 'pay_first')
     <form id="counter-cart" @class(['sale-form' => $counter->staff->role !== 'waiter']) data-menu="{{ route('staff.pos.menu', $counter->branch) }}"
-        data-mode="{{ $counter->branch->pos_billing_mode }}" data-visit="{{ $visit?->id }}"
+        data-mode="{{ $counter->branch->pos_billing_mode }}" @if ($counter->can('pos.complimentary')) data-comp="1" @endif data-visit="{{ $visit?->id }}"
         data-table-visit="{{ $tableVisit?->id }}" data-guest-request="{{ $guestRequest?->id }}"
         data-advances="{{ json_encode($advanceByTable, JSON_THROW_ON_ERROR) }}" data-context-table="{{ $contextTable }}"
         @if ($prefill) data-prefill="{{ json_encode($prefill, JSON_THROW_ON_ERROR) }}" @endif>

@@ -146,6 +146,7 @@ final class Billing
         $previousTotal = $bill ? $this->totals($counter, $bill->id)['total_minor'] : 0;
         abort_if($previousTotal + $total > Money::MAX_MINOR, 422, 'This addition would exceed the maximum bill amount.');
         $payments = $mode === 'pay_first' ? $this->payments($counter, $input, $total) : [];
+        $free = array_sum(array_column($snapshots, 'comp_quantity'));
 
         // Optional customer: typed at the counter, noted on the table visit, or sent by the guest. Never required, never blocks the sale.
         $customer = null;
@@ -198,10 +199,19 @@ final class Billing
             'waiter_id' => $waiter, 'note' => filled($input['order_note'] ?? null) ? trim($input['order_note']) : null,
             'created_at' => now(), 'updated_at' => now(),
         ]);
-        DB::table('pos_order_lines')->insert(array_map(
-            fn ($line) => $counter->scope() + ['order_id' => $order] + $line,
-            $snapshots,
-        ));
+        foreach ($snapshots as $i => $line) {
+            $lineId = DB::table('pos_order_lines')->insertGetId($counter->scope() + ['order_id' => $order] + $line);
+            if ($line['comp_quantity'] > 0) {
+                // the private reason is kept apart from the line; only the owner can read it, and it never reaches audit, receipts or reports
+                DB::table('pos_line_complimentary')->insert($counter->scope() + [
+                    'order_line_id' => $lineId, 'quantity' => $line['comp_quantity'], 'reason' => trim($input['lines'][$i]['comp_reason']),
+                    'staff_id' => $counter->staff->id, 'created_at' => now(),
+                ]);
+            }
+        }
+        if ($free > 0) {
+            $counter->audit('complimentary.given', ['bill_id' => $bill->id, 'order_id' => $order, 'free_units' => $free, 'lines' => count(array_filter(array_column($snapshots, 'comp_quantity')))]);
+        }
 
         if ($waiter !== null && $visit && $visit->waiter_id === null && $counter->staff->role !== 'waiter' && $counter->can('tables.visits')) {
             Floor::assignWaiter($counter, (int) $visit->id, $waiter);   // the table visit follows the waiter chosen on its first order
@@ -238,10 +248,23 @@ final class Billing
         foreach ($lines as $line) {
             $product = $menu->get($line['product_id']);
             abort_unless($product && (! $verifyPrices || (int) $product->price_minor === (int) $line['unit_price_minor']), 409, 'The menu changed. Refresh it, then remove and re-add any changed items.');
-            $subtotal += (int) $product->price_minor * (int) $line['quantity'];
+            // Complimentary units stay on the line (kitchen, stock and delivery use the full quantity) but are never priced.
+            $comp = (int) ($line['comp'] ?? 0);
+            if ($comp < 0 || $comp > (int) $line['quantity']) {
+                throw ValidationException::withMessages(['complimentary' => 'The free quantity must be a whole number from 1 up to the item quantity.']);
+            }
+            if ($comp > 0) {
+                abort_unless($counter->can('pos.complimentary'), 403, 'You are not allowed to give complimentary items.');
+                $reason = trim((string) ($line['comp_reason'] ?? ''));
+                if ($verifyPrices && ($reason === '' || mb_strlen($reason) > 300)) {
+                    throw ValidationException::withMessages(['complimentary' => 'Enter a private reason (up to 300 characters) for each complimentary item.']);
+                }
+            }
+            $subtotal += (int) $product->price_minor * ((int) $line['quantity'] - $comp);
             $snapshots[] = [
                 'product_id' => $product->id, 'product_name' => $product->name,
                 'unit_price_minor' => $product->price_minor, 'quantity' => $line['quantity'], 'note' => $line['note'] ?? null,
+                'comp_quantity' => $comp,
             ];
         }
         abort_if($subtotal > Money::MAX_MINOR, 422, 'This order exceeds the maximum bill amount.');
@@ -250,7 +273,7 @@ final class Billing
         // Item wise: each cart line may carry its own discount (an amount for the whole line, or a percent of it).
         $own = [];
         foreach ($lines as $i => $line) {
-            $own[$i] = self::lineDiscount($line, (int) $snapshots[$i]['unit_price_minor'] * (int) $snapshots[$i]['quantity']);
+            $own[$i] = self::lineDiscount($line, (int) $snapshots[$i]['unit_price_minor'] * ((int) $snapshots[$i]['quantity'] - (int) $snapshots[$i]['comp_quantity']));
         }
         $itemWise = array_sum($own) > 0;
         if ($itemWise) {
@@ -271,12 +294,12 @@ final class Billing
         }
         $included = ['vat_incl_minor' => 0, 'sd_incl_minor' => 0, 'service_incl_minor' => 0];
         $manual = ['vat' => Money::minor($input['vat'] ?? '0'), 'sd' => Money::minor($input['sd'] ?? '0'), 'service' => Money::minor($input['service'] ?? '0')];
-        $weights = array_map(fn ($line) => (int) $line['unit_price_minor'] * (int) $line['quantity'], $snapshots);
+        $weights = array_map(fn ($line) => (int) $line['unit_price_minor'] * ((int) $line['quantity'] - (int) $line['comp_quantity']), $snapshots);
         if (Tax::configured($restaurant)) {
             if (array_sum($manual) > 0) {
                 throw ValidationException::withMessages(['vat' => 'Taxes are worked out from the menu. Remove the typed VAT, SD and service charge.']);
             }
-            $tax = Tax::calculate($snapshots, Tax::profiles($restaurant, array_column($snapshots, 'product_id')));
+            $tax = Tax::calculate(array_map(fn ($line) => ['quantity' => (int) $line['quantity'] - (int) $line['comp_quantity']] + $line, $snapshots), Tax::profiles($restaurant, array_column($snapshots, 'product_id')));
             foreach (['vat', 'sd', 'service'] as $kind) {
                 $amounts[$kind.'_minor'] = $tax[$kind];
                 $included[$kind.'_incl_minor'] = $tax[$kind.'_incl'];
@@ -353,7 +376,7 @@ final class Billing
         if ($total - $applied > 0) {
             $payments = $this->payments($counter, $input, $total - $applied);
         } elseif (! ($input['confirmed'] ?? false)) {
-            throw ValidationException::withMessages(['payment' => 'Explicitly confirm that the advance covers this bill.']);
+            throw ValidationException::withMessages(['payment' => 'Explicitly confirm that nothing is due on this bill (an advance or complimentary items cover it).']);
         }
         if ($advance && $applied > 0) {
             Bookings::applyToBill($counter, $advance, $bill->id, $applied);
@@ -375,6 +398,14 @@ final class Billing
         $legacy = ! isset($input['payments']);
         $rows = $input['payments'] ?? [['method' => $input['method'] ?? null, 'amount' => $input['paid_amount'] ?? null, 'reference' => $input['reference'] ?? null]];
         $fail = fn () => throw ValidationException::withMessages(['payment' => 'Explicitly confirm payment with an enabled method and enter a reference for non-cash payments.']);
+        if ($due === 0) {
+            // everything on the order is complimentary: nothing is paid, so no payment is recorded; only an explicit confirmation is needed
+            if (! ($input['confirmed'] ?? false) || array_filter($input['payments'] ?? []) !== [] || filled($input['paid_amount'] ?? null)) {
+                throw ValidationException::withMessages(['payment' => 'Nothing is due because every item is complimentary. Confirm that, without entering a payment.']);
+            }
+
+            return [];
+        }
         if (! ($input['confirmed'] ?? false) || $rows === [] || count($rows) > 4) {
             $fail();
         }
@@ -471,7 +502,7 @@ final class Billing
      */
     private function refund(Counter $counter, PosBill $bill, $orders, array $input): array
     {
-        $open = $counter->rows('pos_order_lines')->whereIn('order_id', (clone $orders)->where('status', 'accepted')->pluck('id'))->whereColumn('refunded_qty', '<', 'quantity')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $open = $counter->rows('pos_order_lines')->whereIn('order_id', (clone $orders)->where('status', 'accepted')->pluck('id'))->whereRaw('refunded_qty < quantity - comp_quantity')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
         abort_if($open->isEmpty(), 409, 'Everything on this bill was already refunded.');
         $wanted = [];
         foreach ($input['lines'] ?? [] as $row) {
@@ -480,25 +511,25 @@ final class Billing
         $partial = isset($input['lines']);
         if (! $partial) {
             foreach ($open as $line) {
-                $wanted[$line->id] = (int) $line->quantity - (int) $line->refunded_qty;
+                $wanted[$line->id] = (int) $line->quantity - (int) $line->comp_quantity - (int) $line->refunded_qty;
             }
         }
         $total = 0;
         $parts = [];
         foreach ($wanted as $id => $quantity) {
             $line = $open->get($id);
-            $left = $line ? (int) $line->quantity - (int) $line->refunded_qty : 0;
+            $left = $line ? (int) $line->quantity - (int) $line->comp_quantity - (int) $line->refunded_qty : 0;
             if (! $line || $quantity < 1 || $quantity > $left) {
                 throw ValidationException::withMessages(['refund' => 'Pick dishes and quantities that are still on this bill and not yet refunded.']);
             }
-            $value = (int) $line->quantity * (int) $line->unit_price_minor - (int) $line->discount_minor + (int) $line->tax_excl_minor - (int) $line->refunded_minor;
+            $value = ((int) $line->quantity - (int) $line->comp_quantity) * (int) $line->unit_price_minor - (int) $line->discount_minor + (int) $line->tax_excl_minor - (int) $line->refunded_minor;
             $amount = $quantity === $left ? $value : intdiv($value * $quantity * 2 + $left, 2 * $left);
             $parts[$id] = [$quantity, $amount];
             $total += $amount;
         }
         // The last refund of a bill also gives back the rounding that was added to (or taken off) the total, so the customer
         // always gets back exactly what was paid.
-        if ($open->every(fn ($line) => ($wanted[$line->id] ?? 0) === (int) $line->quantity - (int) $line->refunded_qty)) {
+        if ($open->every(fn ($line) => ($wanted[$line->id] ?? 0) === (int) $line->quantity - (int) $line->comp_quantity - (int) $line->refunded_qty)) {
             $rounding = (int) (clone $orders)->where('status', 'accepted')->sum('rounding_minor');
             $last = array_key_last($parts);
             $adjusted = max(0, $parts[$last][1] + $rounding);
@@ -556,10 +587,10 @@ final class Billing
             $counter->rows('pos_order_lines')->where('id', $id)->update(['refunded_qty' => DB::raw('refunded_qty + '.$quantity), 'refunded_minor' => DB::raw('refunded_minor + '.$amount)]);
             DB::table('pos_refund_lines')->insert($counter->scope() + ['bill_id' => $bill->id, 'order_line_id' => $id, 'quantity' => $quantity, 'amount_minor' => $amount, 'staff_id' => $counter->staff->id, 'reason' => $input['reason'], 'created_at' => now()]);
         }
-        $remaining = $counter->rows('pos_order_lines')->whereIn('order_id', (clone $orders)->where('status', 'accepted')->pluck('id'))->whereColumn('refunded_qty', '<', 'quantity')->exists();
+        $remaining = $counter->rows('pos_order_lines')->whereIn('order_id', (clone $orders)->where('status', 'accepted')->pluck('id'))->whereRaw('refunded_qty < quantity - comp_quantity')->exists();
         // Food the kitchen already started: the manager chose to return the stock or write it off. Stock moves per order, so it can
         // only be returned once every dish of that order is refunded; the kitchen ticket is cancelled at the same point.
-        $finished = array_values(array_filter($started, fn ($order) => ! $counter->rows('pos_order_lines')->where('order_id', $order)->whereColumn('refunded_qty', '<', 'quantity')->exists()));
+        $finished = array_values(array_filter($started, fn ($order) => ! $counter->rows('pos_order_lines')->where('order_id', $order)->whereRaw('refunded_qty < quantity - comp_quantity')->exists()));
         if ($finished) {
             $counter->rows('pos_orders')->whereIn('id', $finished)->whereNull('delivered_at')->update(['preparation_status' => 'cancelled', 'updated_at' => now()]);
             Consumption::reverse($counter, $stock === 'return' ? $finished : [], 'Refunded after preparation started');

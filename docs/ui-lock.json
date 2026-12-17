@@ -4,7 +4,7 @@
             "status": "locked",
             "files": {
                 "public/css/pos-sale.css": "a2651747904f499ce65139bc886c7cfa7c7c71750c5ebc361a37a18552ea0290",
-                "resources/views/pos/counter.blade.php": "5d08d1ce3b957ab8ebf750c168cdc42811bf15d8927bec084ebfc33325f2ad68"
+                "resources/views/pos/counter.blade.php": "54566ac91fafdbd0cf0c82fb94349e85cbfce2c6cd9ddfdf2c43962abf31bdad"
             }
         },
         "payment": {
@@ -19,7 +19,7 @@
             "files": {
                 "public/css/pos-slips.css": "28c365ae4c95f2e5f7f2c0b586e4b9df69addd5d50f64cf09843ec6a13a5b62d",
                 "resources/views/pos/connection.blade.php": "3dd1c5fe70c56a33450534d0b6d8f26ab94436c8c708f00ce8f2c374b9c5f5ef",
-                "resources/views/receipts/body.blade.php": "eafd8aeafbe71a5359e8377bd4a597f32daf425292344c233de1647d86d07852",
+                "resources/views/receipts/body.blade.php": "cb252b24c26382ce470a37b35a700afc49138c1cf782a06ec02db0b9f3111336",
                 "resources/views/receipts/print.blade.php": "4dacaaa4754cd0bb1c72a5430c5f1463b029780f5b0a03f768003247a90f3c35",
                 "resources/views/receipts/show.blade.php": "920fd2da7a6a5635ce69ecd1b6ea62f26d9610218374c8f73f972c912ad4fd7d",
                 "resources/views/kitchen/ticket.blade.php": "b18c42c91375516429c3dad1e1cea8322f65c9ed629553fb3d251818ad279c37"
@@ -29,7 +29,7 @@
             "status": "locked",
             "files": {
                 "public/css/history.css": "653b76e56e7e9a070e105eea1c4ef2bf0bc26e1b89f99168dad0fe64ddcc980a",
-                "resources/views/pos/history.blade.php": "1c18e5f0674541d76a622f134e3c12afdcd8b1cdce4f3fb06532345713bc45ed"
+                "resources/views/pos/history.blade.php": "d8e503144c5744eca808cdd4a1ddeddc8665b69fdba411944d60ca58065ec6f8"
             }
         }
     }

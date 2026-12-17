@@ -331,7 +331,7 @@ function valueOf(key) {
 }
 
 function calculate() {
-    const subtotal = lines.reduce((total, row) => total + row.unit_price_minor * row.quantity, 0);
+    const subtotal = lines.reduce((total, row) => total + row.unit_price_minor * (row.quantity - (row.comp || 0)), 0);
     if (!quote) return {subtotal, discount: 0, charges: 0, total: 0, valid: false};
     return {subtotal: quote.subtotal_minor, discount: quote.discount_minor, quote,
         charges: quote.vat_minor + quote.sd_minor + quote.service_minor, total: quote.total_minor, valid: true};
@@ -385,7 +385,7 @@ function refreshQuote() {
                 method: 'POST',
                 headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': connection.dataset.csrf},
                 body: JSON.stringify({
-                    lines: lines.map(line => ({product_id: line.product_id, quantity: line.quantity, ...lineDiscount(line)})),
+                    lines: lines.map(line => ({product_id: line.product_id, quantity: line.quantity, ...(line.comp ? {comp: line.comp} : {}), ...lineDiscount(line)})),
                     ...Object.fromEntries(moneyKeys.filter(key => cart.elements[key]).map(key => [key, valueOf(key)])),
                     ...discountFields(),
                 }),
@@ -438,6 +438,10 @@ function renderCart() {
         count.textContent = line.quantity;
         const change = delta => {
             const next = line.quantity + delta;
+            if (delta < 0 && next < (line.comp || 0)) {
+                notice('Remove or lower the complimentary count of ' + line.name + ' before reducing it further.');
+                return;
+            }
             if (next < 1) {
                 lines.splice(lines.indexOf(line), 1);
                 requirePaymentReview();
@@ -447,7 +451,7 @@ function renderCart() {
             if (next > 99) return;
             line.quantity = next;
             count.textContent = next;
-            total.textContent = format(line.unit_price_minor * next);
+            total.textContent = format(line.unit_price_minor * (next - (line.comp || 0)));
             requirePaymentReview();
             refreshQuote();
         };
@@ -458,7 +462,7 @@ function renderCart() {
         stepper.append(minus, count, plus);
         const total = document.createElement('span');
         total.className = 'cart-total';
-        total.textContent = format(line.unit_price_minor * line.quantity);
+        total.textContent = format(line.unit_price_minor * (line.quantity - (line.comp || 0)));
         const remove = button('✕', () => {
             lines.splice(lines.indexOf(line), 1);
             requirePaymentReview();
@@ -500,10 +504,81 @@ function renderCart() {
             refreshQuote();
         });
         off.append(offLabel, offBox, offUnit);
-        row.append(name, stepper, total, remove, off, noteBox);
+        const free = document.createElement('span');
+        free.className = 'cart-free';
+        free.hidden = !line.comp;
+        free.textContent = line.comp ? line.comp + ' complimentary' : '';
+        if (cart.dataset.comp) {
+            const c = button('C', () => openComplimentary(line));
+            c.className = 'comp-btn' + (line.comp ? ' on' : '');
+            c.setAttribute('aria-label', 'Complimentary for ' + line.name);
+            c.title = 'Complimentary';
+            row.append(name, stepper, c, total, remove, free, off, noteBox);
+        } else {
+            row.append(name, stepper, total, remove, free, off, noteBox);
+        }
         display.append(row);
     }
     refreshQuote();
+}
+
+/** The complimentary dialog: how many of this line's units are free, and a private reason. The server prices it; the reason is never shown back. */
+function openComplimentary(line) {
+    const box = document.createElement('dialog');
+    box.className = 'comp-dialog';
+    box.setAttribute('aria-label', 'Complimentary ' + line.name);
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    const head = document.createElement('h2');
+    head.textContent = 'Complimentary: ' + line.name;
+    const info = document.createElement('p');
+    info.textContent = 'Ordered quantity: ' + line.quantity + '. Free units are still prepared and delivered but cost nothing.';
+    const qtyLabel = document.createElement('label');
+    qtyLabel.textContent = 'Free quantity';
+    const qty = document.createElement('input');
+    qty.type = 'number'; qty.min = '1'; qty.max = String(line.quantity); qty.step = '1';
+    qty.value = String(line.comp || 1);
+    qtyLabel.append(qty);
+    const shown = document.createElement('p');
+    shown.className = 'comp-count';
+    const reasonLabel = document.createElement('label');
+    reasonLabel.textContent = 'Private reason (owner only)';
+    const reason = document.createElement('textarea');
+    reason.maxLength = 300; reason.rows = 3; reason.required = true;
+    reason.value = line.comp_reason || '';
+    reasonLabel.append(reason);
+    const error = document.createElement('p');
+    error.className = 'comp-error'; error.setAttribute('role', 'alert');
+    const update = () => { shown.textContent = (Number(qty.value) || 0) + ' of ' + line.quantity + ' free'; };
+    qty.addEventListener('input', update);
+    update();
+    const save = button('Save', () => {
+        const n = Number(qty.value);
+        if (!Number.isInteger(n) || n < 1 || n > line.quantity) { error.textContent = 'Enter a whole number from 1 to ' + line.quantity + '.'; return; }
+        if (!reason.value.trim()) { error.textContent = 'A private reason is required.'; return; }
+        line.comp = n; line.comp_reason = reason.value.trim();
+        requirePaymentReview();
+        box.close();
+        renderCart();
+    });
+    const actions = document.createElement('div');
+    actions.className = 'comp-actions';
+    actions.append(save);
+    if (line.comp) {
+        actions.append(button('Remove complimentary', () => {
+            line.comp = 0; line.comp_reason = '';
+            requirePaymentReview();
+            box.close();
+            renderCart();
+        }));
+    }
+    actions.append(button('Cancel', () => box.close()));
+    form.append(head, info, qtyLabel, shown, reasonLabel, error, actions);
+    box.append(form);
+    box.addEventListener('close', () => box.remove());
+    document.body.append(box);
+    box.showModal();
+    qty.focus();
 }
 
 function showTab(name) {
@@ -522,7 +597,7 @@ function addProduct(product) {
             notice('This order has reached its line limit.');
             return;
         }
-        lines.push({product_id: Number(product.id), name: product.name, unit_price_minor: Number(product.price_minor), quantity: 1, note: '', disc: '', unit: 'percent'});
+        lines.push({product_id: Number(product.id), name: product.name, unit_price_minor: Number(product.price_minor), quantity: 1, note: '', disc: '', unit: 'percent', comp: 0, comp_reason: ''});
     }
     renderCart();
 }
@@ -700,6 +775,7 @@ if (cart) {
             cart.elements.collection_token.focus();
             return;
         }
+        if (totals.total === 0 && !window.confirm('Every item is complimentary, so nothing is due and no payment will be recorded. Send this order?')) return;
         const type = data.get('order_type');
         submit({
             action: 'order', mode: cart.dataset.mode,
@@ -711,9 +787,9 @@ if (cart) {
             bill_id: cart.dataset.visit ? Number(cart.dataset.visit) : null,
             ...(cart.dataset.tableVisit ? {table_visit_id: Number(cart.dataset.tableVisit)} : {}),
             ...(cart.dataset.guestRequest ? {guest_request_id: Number(cart.dataset.guestRequest)} : {}),
-            lines: lines.map(({name, disc, unit, ...line}) => ({...line, ...lineDiscount({disc, unit})})),
+            lines: lines.map(({name, disc, unit, comp, comp_reason, ...line}) => ({...line, ...(comp ? {comp, comp_reason} : {}), ...lineDiscount({disc, unit})})),
             expected_total: format(totals.total),
-            ...(cart.dataset.mode === 'pay_first' ? {payments: collectPayments(cart, format(totals.total))} : {}),
+            ...(cart.dataset.mode === 'pay_first' && totals.total > 0 ? {payments: collectPayments(cart, format(totals.total))} : {}),
             ...Object.fromEntries(['visit_label', 'collection_token', 'customer_name', 'customer_phone', ...moneyKeys].map(field => [field, data.get(field)])),
             ...discountFields(),
             confirmed: true,   // pressing Confirm payment and order is the confirmation

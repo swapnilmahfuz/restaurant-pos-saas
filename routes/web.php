@@ -76,6 +76,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('menu', [CounterController::class, 'menu'])->name('menu');
             Route::post('quote', [CounterController::class, 'quote'])->middleware('throttle:240,1')->name('quote');
             Route::get('history', [CounterController::class, 'history'])->name('history');
+            Route::get('complimentary', [CounterController::class, 'complimentary'])->name('complimentary');
             Route::get('bills/{bill}', [CounterController::class, 'show'])->whereNumber('bill')->name('bill');
             Route::get('requests/{key}', [CounterController::class, 'status'])->whereUuid('key')->name('status');
             Route::post('requests', [CounterController::class, 'submit'])->name('submit');
