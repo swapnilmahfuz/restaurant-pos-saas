@@ -385,3 +385,7 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Known small edge: the Delivered tab lists orders by their business date, so an order placed yesterday and handed over today shows under yesterday's date in Order history, not in today's Delivered tab.
 
 - Update (owner): ticking the last item makes the whole order Ready by itself (Delivered then replaces Ready), exactly as pressing Ready does. Items can be undone until the order is Ready; after that only an owner or manager can reopen it.
+
+## Active Orders: the four cards are the filters (owner decision)
+
+- The small Active / Preparing / Ready / Delivered tabs are removed; they only repeated the cards. The four cards (Preparing, Ready to collect, Overdue 30+ min, Delivered today) are the filters: clicking one shows that list, the open card is outlined, and clicking it again (or "Show all active orders") returns to every active order. "Overdue" is a new list of orders still being made for 30 minutes or more.

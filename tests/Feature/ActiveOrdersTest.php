@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Models\Staff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -90,6 +91,24 @@ class ActiveOrdersTest extends TestCase
         $this->get($root)->assertDontSee('Flat white');
         $this->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => '12']))->assertOk();   // the next order can use token 12
         $this->assertSame(2, DB::table('pos_orders')->where('collection_token', '12')->count());
+    }
+
+    public function test_the_four_cards_are_the_filters(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $product = $this->product($branch, $owner);
+        $root = '/staff/branches/'.$branch->id.'/kitchen';
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product))->assertOk();
+
+        $page = $this->get($root)->assertOk()->assertDontSee('ao-tabs', false)->assertSee('Flat white');
+        $this->assertSame(4, preg_match_all('/class="ao-kpi[ "]/', $page->getContent()));
+        $this->get($root.'?view=preparing')->assertSee('Flat white')->assertSee('Show all active orders');
+        $this->get($root.'?view=ready')->assertDontSee('Flat white');
+        $this->get($root.'?view=overdue')->assertDontSee('Flat white');
+        Carbon::setTestNow(now()->addMinutes(31));
+        $this->get($root.'?view=overdue')->assertSee('Flat white');
+        Carbon::setTestNow();
+        $this->get($root.'?view=bogus')->assertOk()->assertSee('Flat white');   // an unknown filter shows everything
     }
 
     public function test_repeated_requests_stale_screens_reopen_and_isolation(): void
