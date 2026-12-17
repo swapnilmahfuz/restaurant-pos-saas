@@ -76,6 +76,7 @@ $field = fn ($name, $label, $type = 'text', $default = '') => '<label for="'.$na
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Install · Restaurant POS</title>
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="install.css">
 </head><body><main>
 <h1>Restaurant POS · Install and update</h1>
