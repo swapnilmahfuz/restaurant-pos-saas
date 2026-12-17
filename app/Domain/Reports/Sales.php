@@ -52,9 +52,10 @@ final class Sales
             $lines = (clone $orders)->join('pos_order_lines as l', fn ($join) => $join->on('l.restaurant_id', '=', 'o.restaurant_id')->on('l.order_id', '=', 'o.id'));
             $out['items'] += (int) (clone $lines)->sum('l.quantity');
             foreach ((clone $lines)->leftJoin('menu_products as mp', fn ($join) => $join->on('mp.restaurant_id', '=', 'l.restaurant_id')->on('mp.id', '=', 'l.product_id'))
-                ->groupBy('l.product_id', 'l.product_name')->selectRaw('l.product_name as name, SUM(l.quantity) as quantity, SUM(l.comp_quantity) as comp, SUM((l.quantity - l.comp_quantity) * l.unit_price_minor) as amount, MAX(CASE WHEN mp.deleted_at IS NULL THEN 0 ELSE 1 END) as gone')->get() as $item) {
+                ->leftJoin('menu_categories as mc', fn ($join) => $join->on('mc.restaurant_id', '=', 'mp.restaurant_id')->on('mc.id', '=', 'mp.category_id'))
+                ->groupBy('l.product_id', 'l.product_name')->selectRaw('MAX(mc.name) as category, l.product_name as name, SUM(l.quantity) as quantity, SUM(l.comp_quantity) as comp, SUM((l.quantity - l.comp_quantity) * l.unit_price_minor) as amount, MAX(CASE WHEN mp.deleted_at IS NULL THEN 0 ELSE 1 END) as gone')->get() as $item) {
                 $key = mb_strtolower($item->name);
-                $out['top'][$key] ??= ['name' => $item->name, 'quantity' => 0, 'comp' => 0, 'amount' => 0, 'deleted' => true];
+                $out['top'][$key] ??= ['name' => $item->name, 'category' => $item->category, 'quantity' => 0, 'comp' => 0, 'amount' => 0, 'deleted' => true];
                 $out['top'][$key]['deleted'] = $out['top'][$key]['deleted'] && (bool) $item->gone;
                 $out['top'][$key]['quantity'] += (int) $item->quantity;
                 $out['top'][$key]['comp'] += (int) $item->comp;
@@ -70,6 +71,28 @@ final class Sales
         $out['top'] = array_slice($out['top'], 0, 10);
         $out['net'] = $out['gross'] - $out['refunds'];
         $out['average'] = $out['orders'] > 0 ? intdiv($out['gross'], $out['orders']) : 0;
+
+        return $out;
+    }
+
+    /**
+     * Kitchen state of the orders placed in the period (by business date): still being made, ready to serve, delivered.
+     * Voided and cancelled orders are not counted; sandbox and production never mix.
+     *
+     * @return array{preparing:int, ready:int, delivered:int}
+     */
+    public function orderStatus(string $from, string $to): array
+    {
+        $out = ['preparing' => 0, 'ready' => 0, 'delivered' => 0];
+        foreach ($this->branches as $branch) {
+            $rows = DB::table('pos_orders as o')->join('pos_bills as b', fn ($join) => $join->on('b.restaurant_id', '=', 'o.restaurant_id')->on('b.id', '=', 'o.bill_id'))
+                ->where('o.restaurant_id', $this->restaurant)->where('o.branch_id', $branch['id'])->where('b.simulated', ! $this->production)
+                ->where('o.status', 'accepted')->whereBetween('o.business_date', [$from, $to])
+                ->selectRaw("SUM(CASE WHEN o.delivered_at IS NOT NULL THEN 1 ELSE 0 END) as delivered, SUM(CASE WHEN o.delivered_at IS NULL AND o.preparation_status = 'ready' THEN 1 ELSE 0 END) as ready, SUM(CASE WHEN o.delivered_at IS NULL AND o.preparation_status IN ('queued', 'preparing') THEN 1 ELSE 0 END) as preparing")->first();
+            foreach ($out as $key => $_) {
+                $out[$key] += (int) ($rows->$key ?? 0);
+            }
+        }
 
         return $out;
     }

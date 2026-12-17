@@ -39,7 +39,7 @@ class OrderTypesRoundingTest extends TestCase
         $this->assertSame(['foodpanda', '01700000000'], [$bill->delivery_channel, $bill->delivery_phone]);
         $this->get($root.'/bills/'.$bill->id)->assertOk();
 
-        $this->get('/staff/branches/'.$branch->id.'/reports')->assertOk()->assertSee('Settled sales by order type')->assertSee('Foodpanda');
+        $this->get('/staff/branches/'.$branch->id.'/reports')->assertOk()->assertSee('Sales by order type')->assertSee('Foodpanda');
     }
 
     public function test_waiter_and_order_note_are_stored_and_the_note_reaches_the_kitchen(): void
