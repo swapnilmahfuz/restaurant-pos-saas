@@ -180,6 +180,20 @@ class ComplimentaryTest extends TestCase
         $this->assertSame(21_000, $summary['top'][0]['amount']);
     }
 
+    public function test_new_sale_uses_token_wording_and_order_type_buttons(): void
+    {
+        [, $branch, $owner] = $this->fixture();
+        $this->as($owner);
+        $this->product($branch, 'Coffee', '105.00');
+        $page = $this->get($this->root($branch))->assertOk();
+        $page->assertSee('Token')->assertSee('type-chip', false)->assertSee('name="order_type"', false)->assertDontSee('Wooden')->assertDontSee('wooden');
+        $page->assertSee('id="setup-dialog"', false)->assertSee('id="setup-open"', false)->assertSee('id="op-split"', false);
+        $this->assertMatchesRegularExpression('/id="pay-modal".*name="collection_token"/s', $page->getContent());
+        $this->assertDoesNotMatchRegularExpression('/id="setup-dialog".*name="collection_token".*<\/dialog>/sU', $page->getContent());
+        $page->assertSee('side-min', false);
+        $this->get($this->root($branch).'/history')->assertOk()->assertDontSee('Wooden')->assertDontSee('wooden');
+    }
+
     private function enableMethods(Branch $branch, array $methods): void
     {
         DB::table('branches')->where('id', $branch->id)->update(['pos_payment_methods' => json_encode($methods)]);

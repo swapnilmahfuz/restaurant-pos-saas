@@ -21,10 +21,10 @@ A PR for another item must not touch them. A PR that is meant to change a locked
 Next screens to lock one by one: kitchen board, order history, bill, menu management, login.
 
 ## Printed slips (locked)
-Layouts follow the Cafe Rimjhim "Printed Slip Layouts" preview. Money receipt: restaurant name, branch, status line (PAID RECEIPT / PAYMENT SLIP / REFUNDED), "WOODEN COLLECTION TOKEN" with the large token, order number, items with prices, totals, payments, footer. Kitchen token: "KITCHEN TOKEN", order number, order type, time, large token, items and notes, no prices. Files: `receipts/body`, `receipts/print`, `receipts/show`, `kitchen/ticket`, `css/pos-slips.css`.
+Layouts follow the Cafe Rimjhim "Printed Slip Layouts" preview. Money receipt: restaurant name, branch, status line (PAID RECEIPT / PAYMENT SLIP / REFUNDED), "TOKEN" with the large token, order number, items with prices, totals, payments, footer. Kitchen token: "KITCHEN TOKEN", order number, order type, time, large token, items and notes, no prices. Files: `receipts/body`, `receipts/print`, `receipts/show`, `kitchen/ticket`, `css/pos-slips.css`.
 
 ## Order History (locked)
-One row per order (Order #, Wooden token, Date & time, Type, Payment, Total, Status, Action), search by order number or token, sort, one date filter. Details opens a window with items, totals, payment, and Receipt / Kitchen slip / Refund or Void / Open order. Files: `pos/history`, `css/history.css`.
+One row per order (Order #, Token, Date & time, Type, Payment, Total, Status, Action), search by order number or token, sort, one date filter. Details opens a window with items, totals, payment, and Receipt / Kitchen slip / Refund or Void / Open order. Files: `pos/history`, `css/history.css`.
 After a sale there is no token card, print panel or "View confirmed bill" link: one line says "Order saved · Token N" while the receipt and then the kitchen token print.
 
 ## Order number

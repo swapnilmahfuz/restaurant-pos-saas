@@ -36,3 +36,10 @@ output.pay-change { display: none; }
 .payment-actions .payment-cancel { display: grid; place-items: center; padding: .85rem 1.2rem; background: #fff; color: var(--ink); border: 1px solid #decfc3; border-radius: 10px; font-weight: 700; text-decoration: none; }
 .payment-actions .pay-confirm { flex: 1; margin: 0; padding: .9rem; background: var(--brand); color: #fff; font-size: 1.05rem; }
 @media (max-width: 480px) { .quick-cash { grid-template-columns: repeat(3, 1fr); } }
+
+@media (max-width: 600px) {
+    .pay-box { max-width: none; width: 100%; max-height: 94dvh; margin-top: auto; border-radius: 18px 18px 0 0; padding: 1.1rem; }
+    .payment-methods .tile, .payment-actions .payment-cancel, .payment-actions .pay-confirm { min-height: 44px; }
+    .payment-due strong { font-size: 1.9rem; }
+}
+@media (max-width: 600px) { .modal:target, .modal.open { align-items: flex-end; padding: 0; } }

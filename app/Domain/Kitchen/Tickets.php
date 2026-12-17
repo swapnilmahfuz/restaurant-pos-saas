@@ -110,7 +110,7 @@ final class Tickets
     }
 
     /**
-     * Tokens (physical pagers or wooden tokens) that are with customers: orders not yet handed over. A token comes back to the
+     * Tokens (physical pagers or tokens) that are with customers: orders not yet handed over. A token comes back to the
      * team when the food is handed over, or when the order is cancelled or refunded, and can then go to the next customer.
      *
      * @return array<int,string> in numeric order where they are numbers

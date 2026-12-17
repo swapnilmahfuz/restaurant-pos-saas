@@ -3,14 +3,14 @@
         "new-sale": {
             "status": "locked",
             "files": {
-                "public/css/pos-sale.css": "a2651747904f499ce65139bc886c7cfa7c7c71750c5ebc361a37a18552ea0290",
-                "resources/views/pos/counter.blade.php": "54566ac91fafdbd0cf0c82fb94349e85cbfce2c6cd9ddfdf2c43962abf31bdad"
+                "public/css/pos-sale.css": "a8bbc94ad26f87fa0e3a30938ebf379511b7a8a99e12d4b3cdbd9fae1d720c95",
+                "resources/views/pos/counter.blade.php": "e9ace01a6b5874b7c574849123c9d154b9281a8e9a102d22c069fdc133b6b586"
             }
         },
         "payment": {
             "status": "locked",
             "files": {
-                "public/css/pos-pay.css": "16ef92dc0994c3b5444c7d265704389f6284b5329a188cba9770504bf895d045",
+                "public/css/pos-pay.css": "aa4b17da2e5e34028183831d907f297c2706c6149ad2488f86c6db21db767d02",
                 "resources/views/pos/payment-fields.blade.php": "9c950c99085083bee1d45892e153c900c86dd2ea24fd16f81abb9c3fcdcc1ea1"
             }
         },
@@ -19,7 +19,7 @@
             "files": {
                 "public/css/pos-slips.css": "28c365ae4c95f2e5f7f2c0b586e4b9df69addd5d50f64cf09843ec6a13a5b62d",
                 "resources/views/pos/connection.blade.php": "3dd1c5fe70c56a33450534d0b6d8f26ab94436c8c708f00ce8f2c374b9c5f5ef",
-                "resources/views/receipts/body.blade.php": "cb252b24c26382ce470a37b35a700afc49138c1cf782a06ec02db0b9f3111336",
+                "resources/views/receipts/body.blade.php": "433e4fb2e5e9177172c9d79590f0103ef9fe5b3258df8f41e5890be5ec043341",
                 "resources/views/receipts/print.blade.php": "4dacaaa4754cd0bb1c72a5430c5f1463b029780f5b0a03f768003247a90f3c35",
                 "resources/views/receipts/show.blade.php": "920fd2da7a6a5635ce69ecd1b6ea62f26d9610218374c8f73f972c912ad4fd7d",
                 "resources/views/kitchen/ticket.blade.php": "b18c42c91375516429c3dad1e1cea8322f65c9ed629553fb3d251818ad279c37"
@@ -29,7 +29,7 @@
             "status": "locked",
             "files": {
                 "public/css/history.css": "653b76e56e7e9a070e105eea1c4ef2bf0bc26e1b89f99168dad0fe64ddcc980a",
-                "resources/views/pos/history.blade.php": "d8e503144c5744eca808cdd4a1ddeddc8665b69fdba411944d60ca58065ec6f8"
+                "resources/views/pos/history.blade.php": "608f36c22da74ad1cd65f82bfe08faa31535f138dfa91411c2d524b3aeb8fe91"
             }
         }
     }

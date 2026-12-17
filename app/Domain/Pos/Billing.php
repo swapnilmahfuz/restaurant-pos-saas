@@ -171,7 +171,7 @@ final class Billing
             Customers::linkBill($counter, $bill->id, $customer);
         }
 
-        // Pay First: the physical token (pager or wooden token) given to the customer, for tracking the order until handover.
+        // Pay First: the physical token (pager or token) given to the customer, for tracking the order until handover.
         // It must be typed, and a token still with another order cannot be given out again.
         $token = null;
         if ($mode === 'pay_first') {

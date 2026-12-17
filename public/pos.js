@@ -414,6 +414,11 @@ function button(text, click) {
 }
 
 function renderCart() {
+    const units = lines.reduce((sum, line) => sum + line.quantity, 0);
+    document.querySelector('#cart-count').textContent = units;
+    const badge = document.querySelector('#cart-count-badge');
+    badge.textContent = units;
+    badge.hidden = units === 0;
     const display = document.querySelector('#cart-lines');
     display.replaceChildren();
     if (!lines.length) {
@@ -581,9 +586,17 @@ function openComplimentary(line) {
     qty.focus();
 }
 
-function showTab(name) {
-    for (const tab of cart.querySelectorAll('.op-tabs [data-tab]')) tab.classList.toggle('on', tab.dataset.tab === name);
-    for (const panel of cart.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
+// One line under the title says what the order is; the pop-up changes it (order type, table, waiter, delivery details)
+function syncSetup() {
+    const info = document.querySelector('#setup-info');
+    if (!info || !cart.elements.order_type) return;
+    const chosen = select => select?.selectedOptions[0]?.value ? select.selectedOptions[0].textContent.split(' · ')[0].trim() : '';
+    const type = cart.elements.order_type;
+    const parts = [type.selectedOptions[0].textContent.trim()];
+    if (type.value === 'dine_in' && cart.elements.table_id) parts.push(chosen(cart.elements.table_id) || 'No table yet');
+    if (type.value === 'delivery' && cart.elements.delivery_channel) parts.push(cart.elements.delivery_channel.selectedOptions[0].textContent.trim());
+    if (cart.elements.waiter_id) parts.push(chosen(cart.elements.waiter_id) || 'No waiter');
+    info.textContent = parts.join(' · ');
 }
 
 function addProduct(product) {
@@ -730,7 +743,14 @@ if (cart) {
         const pick = document.querySelector('#table-pick');
         if (pick) pick.hidden = type !== 'dine_in';
         document.querySelector('#delivery-fields').hidden = type !== 'delivery';
-        if (type === 'delivery') showTab('guest');
+        syncSetup();
+        for (const chip of cart.querySelectorAll('.type-chip')) chip.setAttribute('aria-pressed', chip.dataset.type === type ? 'true' : 'false');
+    });
+    // The order-type buttons drive the same field, so every existing rule keeps working
+    for (const chip of cart.querySelectorAll('.type-chip')) chip.addEventListener('click', () => {
+        cart.elements.order_type.value = chip.dataset.type;
+        cart.elements.order_type.dispatchEvent(new Event('change', {bubbles: true}));
+        requirePaymentReview();
     });
     for (const scope of cart.querySelectorAll('[name=discount_scope]')) scope.addEventListener('change', () => {
         const each = itemWise();
@@ -739,7 +759,36 @@ if (cart) {
         requirePaymentReview();
         renderCart();
     });
-    for (const tab of cart.querySelectorAll('.op-tabs [data-tab]')) tab.addEventListener('click', () => showTab(tab.dataset.tab));
+    // Drag (or arrow keys) to give the order list more or less room; kept only while the page is open
+    const split = document.querySelector('#op-split'), sum = document.querySelector('#op-sum');
+    if (split && sum) {
+        const setH = height => {
+            const room = Math.max(120, cart.querySelector('.pos-order').clientHeight - 260);
+            sum.style.maxHeight = height === null ? '' : 'none';
+            sum.style.height = height === null ? '' : Math.max(70, Math.min(room, height)) + 'px';
+            split.setAttribute('aria-valuenow', String(Math.round(sum.offsetHeight)));
+        };
+        let startY = 0, startH = 0;
+        split.addEventListener('pointerdown', event => { startY = event.clientY; startH = sum.offsetHeight; split.setPointerCapture(event.pointerId); split.classList.add('drag'); });
+        split.addEventListener('pointermove', event => { if (split.hasPointerCapture(event.pointerId)) setH(startH - (event.clientY - startY)); });
+        split.addEventListener('pointerup', () => split.classList.remove('drag'));
+        split.addEventListener('dblclick', () => setH(null));
+        split.addEventListener('keydown', event => {
+            const step = {ArrowUp: 24, ArrowDown: -24}[event.key];
+            if (step) { event.preventDefault(); setH(sum.offsetHeight + step); }
+            else if (event.key === 'Home') { event.preventDefault(); setH(70); }
+            else if (event.key === 'End') { event.preventDefault(); setH(9999); }
+        });
+    }
+    const setup = document.querySelector('#setup-dialog');
+    if (setup) {
+        for (const field of [cart.elements.table_id, cart.elements.waiter_id, cart.elements.delivery_channel]) field?.addEventListener('change', syncSetup);
+        document.querySelector('#setup-start').addEventListener('click', () => { syncSetup(); setup.close(); cart.elements.search.focus(); });
+        document.querySelector('#setup-open').addEventListener('click', () => setup.showModal());
+        setup.addEventListener('close', syncSetup);
+        syncSetup();
+        setup.showModal();
+    }
     document.querySelector('#cart-clear').addEventListener('click', () => {
         if (!lines.length || !confirm('Remove every item from this order?')) return;
         lines.length = 0;

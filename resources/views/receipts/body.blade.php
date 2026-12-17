@@ -13,7 +13,7 @@
 <p class="slip-sub">{{ \App\Domain\Pos\Billing::ORDER_TYPES[$data['order_type']] }}@if ($data['delivery_channel']) · {{ \App\Domain\Pos\Billing::DELIVERY_CHANNELS[$data['delivery_channel']] }}@endif</p>
 @foreach ($data['orders'] as $order)
     <hr>
-    @if ($order->collection_token)<p class="slip-sub">WOODEN COLLECTION TOKEN</p><p class="slip-token">{{ $order->collection_token }}</p>@endif
+    @if ($order->collection_token)<p class="slip-sub">TOKEN</p><p class="slip-token">{{ $order->collection_token }}</p>@endif
     <p class="slip-sub">Order #{{ $order->order_ref }}</p>
     <hr>
     @foreach ($data['lines']->get($order->id, []) as $line)
