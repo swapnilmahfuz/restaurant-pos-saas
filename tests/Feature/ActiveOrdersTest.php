@@ -44,12 +44,9 @@ class ActiveOrdersTest extends TestCase
         $this->assertNull(DB::table('pos_order_lines')->where('id', $a)->value('ready_at'));
         $line($a, true)->assertRedirect();
         $this->get($root)->assertSee('Items ticked: 1/2');
-        $line($b, true)->assertRedirect();
-        $this->assertSame('preparing', DB::table('pos_orders')->value('preparation_status'));       // ticking never readies the order by itself
-        $this->get($root)->assertSee('Items ticked: 2/2');
-
+        $this->assertSame('preparing', DB::table('pos_orders')->value('preparation_status'));       // one of two ticked: still Preparing
         $deliver()->assertStatus(409);                                                               // Delivered needs Ready first
-        $confirm()->assertRedirect();
+        $line($b, true)->assertRedirect();
         $this->assertSame('ready', DB::table('pos_orders')->value('preparation_status'));
         $this->assertNotNull(DB::table('pos_orders')->value('ready_at'));
         $line($b, false)->assertStatus(409);                                                         // items are locked after Ready
@@ -101,9 +98,9 @@ class ActiveOrdersTest extends TestCase
         [$other, $otherBranch, $otherOwner] = $this->fixture('Other');
         $product = $this->product($branch, $owner);
         $root = '/staff/branches/'.$branch->id.'/kitchen';
-        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product))->assertOk();
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product, ['lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 1250], ['product_id' => $product, 'quantity' => 2, 'unit_price_minor' => 1250]], 'expected_total' => '37.50', 'paid_amount' => '37.50']))->assertOk();
         $order = (int) DB::table('pos_orders')->value('id');
-        $lineId = (int) DB::table('pos_order_lines')->value('id');
+        $lineId = (int) DB::table('pos_order_lines')->orderBy('id')->value('id');
         $op = (string) Str::uuid();
 
         $this->post($root.'/orders/'.$order.'/lines/'.$lineId, ['ready' => 1, 'version' => 0, 'op' => $op])->assertRedirect();

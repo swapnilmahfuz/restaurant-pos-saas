@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The Active Orders sequence, enforced here and not on the screen:
- *   every item Ready (one by one, undo allowed) -> the order Ready button unlocks -> staff confirm Ready -> Delivered.
+ *   Ready (one press for the whole order, or the last item ticked) -> Delivered. Items may be ticked one by one first; undo works until the order is Ready.
  * Every action runs inside Counter::locked(), takes the order row lock, rejects a stale screen (order version) and a repeated
  * request (request id), and records who did it and when. Ready and Delivered never touch money.
  */
@@ -31,6 +31,10 @@ final class OrderFlow
                 Tickets::advance($counter, $id, 'preparing');
             }
             $counter->audit($ready ? 'kitchen.line_ready' : 'kitchen.line_undo', ['order_id' => $id, 'line_id' => $line]);
+            // the last item ticked makes the whole order Ready (the Ready button does the same for every item at once)
+            if ($ready && ! $counter->rows('pos_order_lines')->where('order_id', $id)->whereNull('ready_at')->exists()) {
+                Tickets::advance($counter, $id, 'ready');
+            }
         }
         self::finish($counter, $id, $op, 'line', $line);
     }

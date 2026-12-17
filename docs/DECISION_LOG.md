@@ -380,6 +380,8 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 ## Active Orders: Rimjhim-style two-step flow (owner decision, replaces the "last item only unlocks Ready" rule above)
 
 - The order card has one big **Ready** button. Pressing it marks the order Ready (every item not yet ticked is marked in the same step), and the button is replaced by **Delivered**. Pressing Delivered takes the order off Active (it appears under the Delivered tab) and frees its token for the next order. Delivered never marks anything paid.
-- Ticking items one by one is optional: staff may tick items as they are made, but Ready does not wait for it, and ticking all items never readies the order by itself. An order with no items cannot be Ready.
+- Ticking items one by one is optional: staff may tick items as they are made, but Ready does not wait for it, and  An order with no items cannot be Ready.
 - Unchanged: server-side order version and request ids (stale screens and double taps are refused or harmless), roles (kitchen roles Ready; the deliver permission for Delivered), audit with person and time, owner/manager reopen with a reason, summary cards and tabs.
 - Known small edge: the Delivered tab lists orders by their business date, so an order placed yesterday and handed over today shows under yesterday's date in Order history, not in today's Delivered tab.
+
+- Update (owner): ticking the last item makes the whole order Ready by itself (Delivered then replaces Ready), exactly as pressing Ready does. Items can be undone until the order is Ready; after that only an owner or manager can reopen it.
