@@ -358,3 +358,9 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Order: Dashboard, New sale, Active orders, Order history, Expenses, Service (Open visits, Ready to serve, Complimentary items), Tables (Tables, Guest requests), Reservations, Customers, Menu management, Cash checking (Check cash, Daily reports), Reports (Sales report, Profit and loss, Excel reports), Inventory, Procurement, Payroll, Integrations, then Printing and settings, Users and access, My password.
 - Each link still shows only when the member's role, permission and licensed modules allow it. "All modules" now holds only modules without their own pages. "Free items" is renamed "Complimentary items".
 - The guest-request count shows beside "Guest requests" on the Tables pages and refreshes there.
+
+## Date row on Sales, Profit and loss and Expenses (owner-approved demo, Rimjhim style)
+
+- The heading sits on the left and one row on the right holds Date range, From, To and Apply. Choosing a ready-made range reloads the page; changing a date switches the box to "Custom dates"; Apply shows the dates. A ready-made range wins over the dates the row sends; "Custom dates" uses them. Nothing is stored in the browser.
+- The "Excel: these dates" and "Excel: whole month" buttons left the Sales page; Excel downloads stay under Reports → Excel reports.
+- Fixed: on phones and narrow windows the menu showed in the page flow instead of as the slide-in drawer (the minimize rule overrode it); the sticky rule now applies only above 900 px.

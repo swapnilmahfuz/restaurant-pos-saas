@@ -79,7 +79,7 @@ class ReportsTest extends TestCase
         $this->assertSame(1750, $summary['average']);
         $this->assertSame(3500, $summary['hours'][14]);
         $this->assertSame([['name' => 'Flat white', 'category' => 'Coffee', 'quantity' => 3, 'comp' => 0, 'amount' => 3750, 'deleted' => false]], $summary['top']);
-        $page->assertSee('14:00–14:59')->assertSee('Top Selling Items')->assertSee('3 sold')->assertSee('Payment Breakdown')->assertSee('Order Status')->assertDontSee('Sales trend')->assertSee('Excel: whole month');
+        $page->assertSee('14:00–14:59')->assertSee('Top Selling Items')->assertSee('3 sold')->assertSee('Payment Breakdown')->assertSee('Order Status')->assertDontSee('Sales trend')->assertDontSee('Excel: whole month')->assertSee('Custom dates')->assertSee('name="range"', false);
         $this->assertSame(['preparing' => 2, 'ready' => 0, 'delivered' => 0], (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->orderStatus('2026-12-17', '2026-12-17'));
         $this->get($this->reports($branch))->assertHeader('Content-Security-Policy');
         $this->assertSame(['cash' => 3500], (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->paymentMix('2026-12-17', '2026-12-17'));
@@ -272,6 +272,19 @@ class ReportsTest extends TestCase
         $page->assertSeeInOrder(['Cash checking', 'Check cash', 'Daily reports']);
         $page->assertSee('Complimentary items')->assertDontSee('Free items');
         $this->as($this->staff($tenant, $branch, 'cashier'))->get($this->pos($branch))->assertDontSee('Complimentary items')->assertDontSee('Cash checking');
+    }
+
+    public function test_date_row_ready_range_wins_and_custom_dates_apply(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $this->as($owner);
+        // the row always sends its dates: a ready-made range ignores them, "Custom dates" uses them
+        $this->get($this->reports($branch).'?range=yesterday&from=2026-12-01&to=2026-12-17')->assertOk()->assertSee('Showing')->assertSee('2026-12-16 to 2026-12-16');
+        $this->get($this->reports($branch).'?range=custom&from=2026-12-01&to=2026-12-10')->assertOk()->assertSee('2026-12-01 to 2026-12-10')->assertSee('<option value="custom" selected>', false);
+        $this->get($this->reports($branch).'?from=2026-12-01&to=2026-12-10')->assertOk()->assertSee('2026-12-01 to 2026-12-10');
+        $this->get($this->reports($branch).'/pnl')->assertOk()->assertSee('data-rangebar', false);
+        $this->get($this->reports($branch).'/expenses')->assertOk()->assertSee('range.js', false);
     }
 
     public function test_excel_reports_are_permissioned_server_side_workbooks(): void

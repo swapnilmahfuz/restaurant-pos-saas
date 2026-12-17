@@ -27,15 +27,28 @@ class ReportsController
         return $counter;
     }
 
+    /** The ready-made range shown in the date row, or null for custom dates. */
+    private function rangeName(Request $request, string $default): ?string
+    {
+        $range = (string) $request->input('range', '');
+        if (array_key_exists($range, Period::RANGES)) {
+            return $range;
+        }
+
+        return $range === 'custom' || $request->input('from') ? null : $default;
+    }
+
     /** @return array{0:string,1:string,2:string} */
     private function period(Request $request, Counter $counter, string $default = 'today'): array
     {
         $input = $request->validate([
-            'range' => ['nullable', Rule::in(array_keys(Period::RANGES))],
+            'range' => ['nullable', Rule::in([...array_keys(Period::RANGES), 'custom'])],
             'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'], 'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from'],
         ]);
 
-        return Period::resolve($input['range'] ?? $default, $input['from'] ?? null, $input['to'] ?? null, $counter->branch->business_day_cutoff ?? '00:00');
+        $preset = array_key_exists((string) ($input['range'] ?? ''), Period::RANGES);   // a ready-made range wins; dates count only as "Custom dates"
+
+        return Period::resolve($input['range'] ?? $default, $preset ? null : ($input['from'] ?? null), $preset ? null : ($input['to'] ?? null), $counter->branch->business_day_cutoff ?? '00:00');
     }
 
     private function all(Request $request): bool
@@ -52,7 +65,7 @@ class ReportsController
 
         return view('reports.dashboard', [
             'counter' => $counter, 'summary' => $summary, 'daily' => $sales->daily($from, $to), 'status' => $sales->orderStatus($from, $to), 'mix' => $sales->paymentMix($from, $to), 'methods' => $sales->paymentBreakdown($from, $to), 'types' => $sales->typeBreakdown($from, $to)[0], 'channels' => $sales->typeBreakdown($from, $to)[1], 'from' => $from, 'to' => $to, 'label' => $label,
-            'range' => $request->input('from') ? null : ($request->input('range', 'today')), 'all' => $this->all($request),
+            'range' => $this->rangeName($request, 'today'), 'all' => $this->all($request),
         ]);
     }
 
@@ -65,7 +78,7 @@ class ReportsController
 
         return view('reports.pnl', [
             'counter' => $counter, 'rows' => $rows, 'from' => $from, 'to' => $to, 'label' => $label, 'by' => $by,
-            'range' => $request->input('from') ? null : ($request->input('range', 'month')), 'all' => $this->all($request),
+            'range' => $this->rangeName($request, 'month'), 'all' => $this->all($request),
             'totals' => ['net' => array_sum(array_column($rows, 'net_sales')), 'expenses' => array_sum(array_column($rows, 'expenses')), 'transfer_loss' => array_sum(array_column($rows, 'transfer_loss')), 'profit' => array_sum(array_column($rows, 'profit'))],
         ]);
     }
@@ -80,7 +93,7 @@ class ReportsController
         $active = $counter->rows('expenses')->whereBetween('expense_date', [$from, $to])->where('status', 'active');
 
         return view('reports.expenses', [
-            'counter' => $counter, 'list' => $list, 'from' => $from, 'to' => $to, 'label' => $label, 'range' => $request->input('from') ? null : ($request->input('range', 'month')),
+            'counter' => $counter, 'list' => $list, 'from' => $from, 'to' => $to, 'label' => $label, 'range' => $this->rangeName($request, 'month'),
             'categories' => Expenses::CATEGORIES, 'total' => (int) (clone $active)->sum('amount_minor'), 'paid' => (int) (clone $active)->sum('paid_minor'),
             'today' => Period::today($counter->branch->business_day_cutoff ?? '00:00'),
             'closedDays' => $counter->rows('daily_cash_checks')->where('status', 'closed')->whereBetween('business_date', [$from, $to])->pluck('business_date')->map(fn ($d) => substr($d, 0, 10))->all(),

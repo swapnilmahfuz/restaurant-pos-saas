@@ -502,7 +502,7 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
 
 /* ---------- minimize the menu to an icon strip (no script, nothing stored: the choice lasts only while the page is open) ---------- */
 .side-min { position: absolute; opacity: 0; pointer-events: none; }
-.sidebar { position: sticky; }
+@media (min-width: 901px) { .sidebar { position: sticky; } }
 .side-min-btn { position: absolute; top: .9rem; right: .5rem; z-index: 2; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--brand-dark); font-weight: 800; cursor: pointer; }
 .side-min-btn:hover { background: var(--brand-soft); }
 .side-min:focus-visible ~ .sidebar .side-min-btn { outline: 3px solid #e59650; outline-offset: 2px; }
@@ -539,3 +539,12 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
 .side-sub a { min-height: 40px; }
 .side-modules[open] > summary { border: 2px solid #e3c9b9; background: #fbf3ee; }
 .side-modules[open] > summary .caret { transform: rotate(180deg); }
+
+/* page heading with the date row on the right (Rimjhim style) */
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem 1.5rem; margin: 0 0 1.1rem; }
+.page-head > h1 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.7rem); font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.rangebar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0; }
+.rangebar select, .rangebar input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 44px; width: auto; max-width: none; margin: 0; padding: 0 .8rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; color: var(--ink); }
+.rangebar button { min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; box-shadow: none; }
+.rangebar button:hover { border-color: var(--brand); color: var(--brand); background: #fff; }
+@media (max-width: 700px) { .page-head { align-items: stretch; } .page-actions { width: 100%; } .rangebar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .rangebar select, .rangebar button { grid-column: 1 / -1; width: 100%; } .rangebar input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { width: 100%; min-width: 0; } }

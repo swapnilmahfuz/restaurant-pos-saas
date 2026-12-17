@@ -1,9 +1,11 @@
 @extends('layout')
 @section('title', 'Profit and loss · '.($all ? 'all branches' : $counter->branch->name))
+@section('actions')
+    @include('reports.filter')
+@endsection
 @section('content')
     @include('reports.nav')
     @php($m = \App\Domain\Pos\Money::display(...))
-    @include('reports.filter')
     <form method="GET" class="filters">
         <input type="hidden" name="from" value="{{ $from }}"><input type="hidden" name="to" value="{{ $to }}">
         @if ($all)<input type="hidden" name="all" value="1">@endif
