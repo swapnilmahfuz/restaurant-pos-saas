@@ -1,0 +1,23 @@
+.exp-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin: 0 0 .8rem; }
+.exp-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; box-shadow: var(--shadow); }
+.exp-card b { display: block; font-size: 1.45rem; }
+.exp-card span { color: var(--muted); font-size: .85rem; }
+.exp-card.paid b { color: #1e7a4c; }
+.exp-card.unpaid b { color: var(--danger); }
+.exp-note { color: var(--muted); font-size: .85rem; }
+.exp-chip { display: inline-block; padding: .12rem .6rem; border-radius: 99px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.exp-chip.paid { background: #e4f4ec; color: #1e7a4c; }
+.exp-chip.partial { background: #fff0d1; color: #a86a00; }
+.exp-chip.unpaid { background: #fdeceb; color: var(--danger); }
+.exp-cat { background: var(--brand-soft); color: var(--brand-dark); padding: .1rem .5rem; border-radius: 8px; font-size: .78rem; }
+.exp-bar { display: flex; align-items: center; gap: .7rem; margin: .3rem 0; }
+.exp-bar span { width: 8.5rem; font-size: .88rem; }
+.exp-bar progress { flex: 1; height: 12px; accent-color: var(--brand); }
+.exp-bar b { font-size: .85rem; min-width: 6rem; text-align: right; }
+.exp-live { font-weight: 600; margin: .2rem 0; }
+.exp-newcat { display: flex; gap: .6rem; align-items: flex-end; flex-wrap: wrap; margin-top: .8rem; }
+.page-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+#add-expense:target { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: 12px; }
+@media (max-width: 700px) { .exp-cards { grid-template-columns: 1fr 1fr; } .exp-bar span { width: 6rem; } }

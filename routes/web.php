@@ -202,6 +202,8 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('pnl', [ReportsController::class, 'pnl'])->middleware('today')->name('pnl');
             Route::get('expenses', [ReportsController::class, 'expenses'])->middleware('today')->name('expenses');
             Route::post('expenses', [ReportsController::class, 'storeExpense'])->name('expenses.store');
+            Route::post('expenses/categories', [ReportsController::class, 'addExpenseCategory'])->name('expenses.category');
+            Route::post('expenses/{expense}/pay', [ReportsController::class, 'payExpense'])->whereNumber('expense')->name('expenses.pay');
             Route::post('expenses/{expense}/update', [ReportsController::class, 'updateExpense'])->whereNumber('expense')->name('expenses.update');
             Route::post('expenses/{expense}/void', [ReportsController::class, 'voidExpense'])->whereNumber('expense')->name('expenses.void');
             Route::post('expenses/{expense}/delete', [ReportsController::class, 'deleteExpense'])->whereNumber('expense')->name('expenses.delete');
