@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class OrderFlow
 {
-    public const VIEWS = ['active' => 'Active', 'preparing' => 'Preparing', 'ready' => 'Ready', 'delivered' => 'Delivered'];
+    public const VIEWS = ['active' => 'Active', 'preparing' => 'Preparing', 'ready' => 'Ready', 'overdue' => 'Overdue', 'delivered' => 'Delivered'];
 
     /** Set one item ready or not ready. A click covers the whole quantity of the line. */
     public static function setLine(Counter $counter, int $id, int $line, bool $ready, int $version, string $op): void

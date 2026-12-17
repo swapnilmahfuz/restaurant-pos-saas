@@ -34,6 +34,7 @@ final class Tickets
         $orders = match ($view) {
             'delivered' => $query->whereNotNull('delivered_at')->where('business_date', $counter->businessDate())->orderByDesc('delivered_at')->limit(100)->get(),
             'preparing' => $query->whereIn('preparation_status', ['queued', 'preparing'])->whereNull('delivered_at')->orderBy('id')->limit(100)->get(),
+            'overdue' => $query->whereIn('preparation_status', ['queued', 'preparing'])->whereNull('delivered_at')->where('created_at', '<=', now()->subMinutes(self::OVERDUE_MINUTES))->orderBy('id')->limit(100)->get(),
             'ready' => $query->where('preparation_status', 'ready')->whereNull('delivered_at')->orderBy('id')->limit(100)->get(),
             default => $query->whereIn('preparation_status', ['queued', 'preparing', 'ready'])->whereNull('delivered_at')->orderBy('id')->limit(100)->get(),
         };

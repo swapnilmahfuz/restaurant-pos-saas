@@ -12,17 +12,14 @@
     @include('kitchen.overdue', ['overdue' => \App\Domain\Kitchen\Tickets::overdue($counter), 'link' => false])
     <p class="ao-sub">Press Ready when the food is made, then Delivered when it is handed over. Ticking items one by one is optional. Delivered clears the order and frees its token; it never means Paid. This board reloads every 10 seconds, so every device stays in step.</p>
     @php($overdueCount = \App\Domain\Kitchen\Tickets::overdue($counter))
+    @php($card = fn (string $code) => route('staff.kitchen.index', $view === $code ? [$counter->branch] : [$counter->branch, 'view' => $code]))
     <div class="ao-kpis">
-        <a class="ao-kpi" href="{{ route('staff.kitchen.index', [$counter->branch, 'view' => 'preparing']) }}"><span class="ao-ico">…</span><strong>{{ $counts['preparing'] }}</strong><small>Preparing</small></a>
-        <a class="ao-kpi" href="{{ route('staff.kitchen.index', [$counter->branch, 'view' => 'ready']) }}"><span class="ao-ico">✓</span><strong>{{ $counts['ready'] }}</strong><small>Ready to collect</small></a>
-        <a class="ao-kpi {{ $overdueCount ? 'warn' : '' }}" href="{{ route('staff.kitchen.index', [$counter->branch, 'view' => 'preparing']) }}"><span class="ao-ico">!</span><strong>{{ $overdueCount }}</strong><small>Overdue (30+ min)</small></a>
-        <a class="ao-kpi" href="{{ route('staff.kitchen.index', [$counter->branch, 'view' => 'delivered']) }}"><span class="ao-ico">▣</span><strong>{{ $counts['delivered'] }}</strong><small>Delivered today</small></a>
+        <a class="ao-kpi" href="{{ $card('preparing') }}" @if ($view === 'preparing') aria-current="true" @endif><span class="ao-ico">…</span><strong>{{ $counts['preparing'] }}</strong><small>Preparing</small></a>
+        <a class="ao-kpi" href="{{ $card('ready') }}" @if ($view === 'ready') aria-current="true" @endif><span class="ao-ico">✓</span><strong>{{ $counts['ready'] }}</strong><small>Ready to collect</small></a>
+        <a class="ao-kpi {{ $overdueCount ? 'warn' : '' }}" href="{{ $card('overdue') }}" @if ($view === 'overdue') aria-current="true" @endif><span class="ao-ico">!</span><strong>{{ $overdueCount }}</strong><small>Overdue (30+ min)</small></a>
+        <a class="ao-kpi" href="{{ $card('delivered') }}" @if ($view === 'delivered') aria-current="true" @endif><span class="ao-ico">▣</span><strong>{{ $counts['delivered'] }}</strong><small>Delivered today</small></a>
     </div>
-    <div class="ao-tabs" role="group" aria-label="Filter orders">
-        @foreach (\App\Domain\Kitchen\OrderFlow::VIEWS as $code => $name)
-            <a href="{{ route('staff.kitchen.index', [$counter->branch, 'view' => $code]) }}" @if ($view === $code) aria-current="true" @endif>{{ $name }} <b>{{ $counts[$code] }}</b></a>
-        @endforeach
-    </div>
+    @if ($view !== 'active')<p class="ao-sub">Showing: {{ \App\Domain\Kitchen\OrderFlow::VIEWS[$view] }} · <a href="{{ route('staff.kitchen.index', $counter->branch) }}">Show all active orders</a></p>@endif
     <div class="ao-grid">
     @forelse ($tickets as $ticket)
         @php($minutes = (int) \Illuminate\Support\Carbon::parse($ticket->created_at)->diffInMinutes(now()))

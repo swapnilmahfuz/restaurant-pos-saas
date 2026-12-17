@@ -53,3 +53,5 @@
 .ao-kpi.warn { border-color: #e2a6a0; background: #fff9f8; } .ao-kpi.warn strong { color: #b43a30; }
 .ao-ico { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: #f6e6dd; color: var(--brand); font-weight: 800; }
 @media (max-width: 700px) { .ao-kpis { grid-template-columns: 1fr 1fr; } }
+.ao-kpi[aria-current] { border: 2px solid var(--brand); background: #fbf3ee; }
+.ao-kpi:hover { border-color: var(--brand); }
