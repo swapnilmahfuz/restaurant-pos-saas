@@ -24,6 +24,8 @@
 .ticket.kot .kot-type, .ticket.kot .kot-time, .ticket.kot .kot-additional { font-weight: 800; }
 .ticket.kot .kot-token { margin: .3rem 0; font-size: 3.4em; font-weight: 800; line-height: 1.1; font-family: Arial, sans-serif; }
 .ticket.kot ul { list-style: none; padding: 0; margin: 0; text-align: left; }
-.ticket.kot li { margin: .3rem 0; font-size: 1em; }
+.ticket.kot li { margin: .5rem 0; font-family: Arial, sans-serif; font-size: 1.7em; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.ticket.kot li .kot-qty, .ticket.kot li .kot-item { font-weight: 800; }
+.ticket.kot li .kot-note { font-size: .55em; }
 .ticket.kot .kot-note { display: block; font-weight: 800; }
 .ticket.kot h2 { display: none; }

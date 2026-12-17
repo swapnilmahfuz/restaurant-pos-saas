@@ -333,3 +333,7 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - The sidebar stays visible on the sale screen. A « button minimizes it to an icon strip (CSS only, nothing stored; it resets on reload). Between 901 and 1199 px it starts minimized; under 900 px it stays the slide-in menu.
 - Waiter defaults: a waiter's own sales use their own account (unchanged). For owner/manager/cashier the waiter stays "No waiter" until chosen; remembering the last waiter would need browser storage, which the project forbids.
 - Open: whether to keep the "Free token / In use" line in the payment window.
+
+## Kitchen token: bigger item lines
+
+- On the kitchen token, each item line (quantity and name) is now bold and about 1.7 times the base size, so it reads like the token number. Notes stay bold but smaller. Printed width is unchanged; long names wrap.

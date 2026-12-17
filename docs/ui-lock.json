@@ -17,12 +17,12 @@
         "slips": {
             "status": "locked",
             "files": {
-                "public/css/pos-slips.css": "28c365ae4c95f2e5f7f2c0b586e4b9df69addd5d50f64cf09843ec6a13a5b62d",
+                "public/css/pos-slips.css": "375fe32905b56bb5c0c12df4e5e3da301c42041195f62942a7efb6d6d517b1fd",
                 "resources/views/pos/connection.blade.php": "3dd1c5fe70c56a33450534d0b6d8f26ab94436c8c708f00ce8f2c374b9c5f5ef",
                 "resources/views/receipts/body.blade.php": "433e4fb2e5e9177172c9d79590f0103ef9fe5b3258df8f41e5890be5ec043341",
                 "resources/views/receipts/print.blade.php": "4dacaaa4754cd0bb1c72a5430c5f1463b029780f5b0a03f768003247a90f3c35",
                 "resources/views/receipts/show.blade.php": "920fd2da7a6a5635ce69ecd1b6ea62f26d9610218374c8f73f972c912ad4fd7d",
-                "resources/views/kitchen/ticket.blade.php": "b18c42c91375516429c3dad1e1cea8322f65c9ed629553fb3d251818ad279c37"
+                "resources/views/kitchen/ticket.blade.php": "618da0c4ed535823e156d5bc6344384d2c76470819dbcee57f73b2baacca9add"
             }
         },
         "history": {
