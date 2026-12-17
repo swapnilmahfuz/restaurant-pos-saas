@@ -8,7 +8,7 @@
     <section id="products">
         <div class="toolbar">
             <h2>All food items</h2>
-            @if ($counter->staff->role === 'owner' && $categories->isNotEmpty())<a class="button" href="#add-product">+ Add food item</a>@endif
+            @if ($counter->staff->role === 'owner')@if ($categories->isNotEmpty())<a class="button" href="#add-product">+ Add food item</a> @endif<a class="button" href="{{ route('staff.pos.bulk', $counter->branch) }}">Bulk menu upload</a>@endif
         </div>
         @if ($categories->isEmpty())<p>Create a category first.</p>@endif
         <table>
@@ -18,7 +18,7 @@
                     @php($option = $options->get($product->id))
                     @php($live = $option?->available && $product->active && $categories->get($product->category_id)?->active)
                     <tr>
-                        <td><strong>{{ $product->name }}</strong></td>
+                        <td><strong>{{ $product->name }}</strong>@if (! $product->photo_path) <span class="pill off">No photo yet</span>@endif</td>
                         <td>{{ $categories->get($product->category_id)?->name }}</td>
                         <td>{{ $format($option?->price_minor ?? $product->price_minor) }}</td>
                         <td>@forelse ($taxProfiles[$product->id] ?? [] as $kind => $tax)<small>{{ \App\Domain\Pos\Tax::KINDS[$kind] }} {{ rtrim(rtrim(number_format($tax['bp'] / 100, 2), '0'), '.') }}% {{ $tax['incl'] ? 'incl.' : 'excl.' }}</small><br>@empty<small>None</small>@endforelse</td>

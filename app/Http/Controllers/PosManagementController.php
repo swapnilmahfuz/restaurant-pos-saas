@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Inventory\Consumption;
+use App\Domain\Pos\BulkMenu;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Pos\Permissions;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PosManagementController
 {
@@ -373,6 +375,50 @@ class PosManagementController
         });
 
         return to_route('staff.pos.manage', $branch);
+    }
+
+    // ---- bulk menu upload (owner only)
+
+    private function owner(Request $request, string $branch): Counter
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+
+        return $counter;
+    }
+
+    public function bulk(Request $request, string $branch): View
+    {
+        return view('pos.bulk', ['counter' => $this->owner($request, $branch), 'header' => BulkMenu::HEADER, 'max' => BulkMenu::MAX_ROWS, 'checked' => null, 'token' => null, 'done' => session('bulk')]);
+    }
+
+    public function bulkTemplate(Request $request, string $branch, string $format): BinaryFileResponse
+    {
+        $this->owner($request, $branch);
+        abort_unless(in_array($format, ['xlsx', 'csv'], true), 404);
+
+        return response()->download(BulkMenu::template($format), 'menu-template.'.$format)->deleteFileAfterSend();
+    }
+
+    public function bulkCheck(Request $request, string $branch): View
+    {
+        $counter = $this->owner($request, $branch);
+        $request->validate(['file' => ['required', 'file', 'max:2048']]);
+        $checked = BulkMenu::check($counter->staff->restaurant_id, BulkMenu::read($request->file('file')));
+
+        return view('pos.bulk', ['counter' => $counter, 'header' => BulkMenu::HEADER, 'max' => BulkMenu::MAX_ROWS, 'checked' => $checked, 'token' => $checked['counts']['add'] > 0 ? BulkMenu::keep($counter, $checked) : null, 'done' => null]);
+    }
+
+    public function bulkConfirm(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->owner($request, $branch);
+        $token = $request->validate(['token' => ['required', 'uuid']])['token'];
+        $result = BulkMenu::commit($counter, $token);
+        if ($result === null) {
+            return to_route('staff.pos.bulk', $branch)->withErrors(['file' => 'That check has expired or was already used. Upload the file again.']);
+        }
+
+        return to_route('staff.pos.bulk', $branch)->with('bulk', $result);
     }
 
     private function manager(Request $request, string $branch): Counter

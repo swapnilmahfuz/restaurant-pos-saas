@@ -91,6 +91,10 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('bills/{bill}/receipt-qr.png', [ReceiptController::class, 'qr'])->whereNumber('bill')->name('receipt.qr');
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
             Route::get('manage/items', [PosManagementController::class, 'items'])->name('items');
+            Route::get('manage/bulk', [PosManagementController::class, 'bulk'])->name('bulk');
+            Route::get('manage/bulk/template.{format}', [PosManagementController::class, 'bulkTemplate'])->where('format', 'xlsx|csv')->name('bulk.template');
+            Route::post('manage/bulk/check', [PosManagementController::class, 'bulkCheck'])->middleware('throttle:20,1')->name('bulk.check');
+            Route::post('manage/bulk/confirm', [PosManagementController::class, 'bulkConfirm'])->middleware('throttle:20,1')->name('bulk.confirm');
             Route::post('manage/categories', [PosManagementController::class, 'category'])->name('categories');
             Route::post('manage/products', [PosManagementController::class, 'product'])->name('products');
             Route::post('manage/products/{product}/delete', [PosManagementController::class, 'deleteProduct'])->whereNumber('product')->name('products.delete');
