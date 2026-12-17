@@ -17,6 +17,15 @@ class ActiveOrdersTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_reload_of_a_past_report_falls_back_to_today(): void
+    {
+        [, $branch, $owner] = $this->fixture();
+        $url = '/staff/branches/'.$branch->id.'/reports?range=custom&from=2026-01-01&to=2026-01-05&all=1';
+        $this->as($owner)->get($url, ['Cache-Control' => 'max-age=0'])->assertRedirect('/staff/branches/'.$branch->id.'/reports?all=1');   // reload drops the dates
+        $this->get($url)->assertStatus(403);   // a normal visit is not redirected: the dates stay (403 here only because this fixture grants no Reports)
+        $this->get('/staff/branches/'.$branch->id.'/reports', ['Cache-Control' => 'max-age=0'])->assertStatus(403);   // nothing to drop, so no redirect loop
+    }
+
     public function test_items_ready_one_by_one_then_order_ready_then_delivered_without_touching_money(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();
