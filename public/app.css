@@ -499,3 +499,37 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
 .comp-dialog input, .comp-dialog textarea { display: block; width: 100%; margin-top: .25rem; box-sizing: border-box; }
 .comp-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
 .comp-error { color: #9b2c1f; min-height: 1.2em; margin: .4rem 0 0; }
+
+/* ---------- minimize the menu to an icon strip (no script, nothing stored: the choice lasts only while the page is open) ---------- */
+.side-min { position: absolute; opacity: 0; pointer-events: none; }
+.sidebar { position: sticky; }
+.side-min-btn { position: absolute; top: .9rem; right: .5rem; z-index: 2; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--brand-dark); font-weight: 800; cursor: pointer; }
+.side-min-btn:hover { background: var(--brand-soft); }
+.side-min:focus-visible ~ .sidebar .side-min-btn { outline: 3px solid #e59650; outline-offset: 2px; }
+.sidebar .side-brand { padding-right: 3rem; }
+@media (min-width: 901px) {
+    body.has-sidebar:has(.side-min:checked) { grid-template-columns: 4.4rem minmax(0, 1fr); }
+    body.has-sidebar:has(.side-min:checked) .sidebar { overflow-x: hidden; }
+    body.has-sidebar:has(.side-min:checked) .side-text, body.has-sidebar:has(.side-min:checked) .side-heading, body.has-sidebar:has(.side-min:checked) .side-user > span:last-child, body.has-sidebar:has(.side-min:checked) .side-links .caret, body.has-sidebar:has(.side-min:checked) .side-modules > summary .caret { display: none; }
+    body.has-sidebar:has(.side-min:checked) .side-links a, body.has-sidebar:has(.side-min:checked) .side-modules > summary { font-size: 0; justify-content: center; padding-inline: 0; }
+    body.has-sidebar:has(.side-min:checked) .side-brand { justify-content: center; padding-inline: 0; }
+    body.has-sidebar:has(.side-min:checked) .side-user { justify-content: center; }
+    body.has-sidebar:has(.side-min:checked) .side-sub { margin-left: 0; padding-left: 0; border-left: 0; }
+    body.has-sidebar:has(.side-min:checked) .side-min-btn { position: static; margin: .5rem auto; flex: none; }
+    body.has-sidebar:has(.side-min:checked) .side-brand { padding-right: 0; }
+    body.has-sidebar:has(.side-min:checked) .side-min-btn span:first-child { display: inline-block; transform: rotate(180deg); }
+}
+@media (min-width: 901px) and (max-width: 1199px) {
+    body.has-sidebar:not(:has(.side-min:checked)) { grid-template-columns: 4.4rem minmax(0, 1fr); }
+    body.has-sidebar:not(:has(.side-min:checked)) .sidebar { overflow-x: hidden; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-text, body.has-sidebar:not(:has(.side-min:checked)) .side-heading, body.has-sidebar:not(:has(.side-min:checked)) .side-user > span:last-child, body.has-sidebar:not(:has(.side-min:checked)) .side-links .caret, body.has-sidebar:not(:has(.side-min:checked)) .side-modules > summary .caret { display: none; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-links a, body.has-sidebar:not(:has(.side-min:checked)) .side-modules > summary { font-size: 0; justify-content: center; padding-inline: 0; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-brand { justify-content: center; padding-inline: 0; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-user { justify-content: center; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-sub { margin-left: 0; padding-left: 0; border-left: 0; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-min-btn { position: static; margin: .5rem auto; flex: none; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-brand { padding-right: 0; }
+    body.has-sidebar:not(:has(.side-min:checked)) .side-min-btn span:first-child { display: inline-block; transform: rotate(180deg); }
+    body.has-sidebar:has(.side-min:checked) .side-brand { padding-right: 3rem; }
+}
+@media (max-width: 900px) { .side-min-btn { display: none; } }

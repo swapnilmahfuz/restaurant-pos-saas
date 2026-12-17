@@ -168,3 +168,47 @@ a.back-bar { display: block; padding: .85rem; text-align: center; background: #f
 .cart-row .comp-btn { min-width: 2.2rem; }
 #counter-cart .comp-btn { background: #fff; border: 1px solid var(--brand); color: var(--brand); }
 #counter-cart .comp-btn.on { background: var(--brand); color: #fff; }
+
+/* ---- v3 layout: order type, table and waiter live in a pop-up; token and customer in the payment window ---- */
+.op-tabs { display: none; }
+.setup-strip { display: flex; justify-content: space-between; align-items: center; gap: .5rem; width: 100%; min-height: 44px; margin: 0 0 .4rem; padding: 0 .8rem; background: var(--brand-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; font-size: .85rem; font-weight: 700; box-shadow: none; }
+.setup-strip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.setup-strip b { color: var(--brand); flex: none; }
+.setup-strip:hover { background: #f3dccd; color: var(--ink); }
+.setup-dialog { width: min(26rem, calc(100vw - 1.5rem)); max-height: 92dvh; overflow-y: auto; padding: 1.2rem; background: #fffdfb; color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 80px rgba(50, 41, 34, .25); }
+.setup-dialog::backdrop { background: rgba(37, 25, 20, .45); }
+.setup-dialog h2 { margin: 0 0 .7rem; }
+.setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.setup-fields .type-chips { grid-column: 1 / -1; }
+.setup-fields label, .setup-dialog label { margin: 0; font-size: .8rem; color: var(--muted); }
+.setup-dialog select, .setup-dialog input { min-height: 44px; margin-top: .2rem; max-width: none; }
+.setup-dialog fieldset { margin: .7rem 0 0; }
+.setup-start { width: 100%; margin-top: 1rem; min-height: 48px; }
+.pay-box .token-box { margin: .4rem 0 .7rem; }
+.pay-box .token-meta { margin: .3rem 0 0; }
+.pay-box .customer-fields { margin: 0 0 .8rem; }
+
+/* compact discount, notes and totals so the order list keeps the space */
+.op-sum { flex: none; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; padding-top: .1rem; }
+.op-discount { margin-top: .3rem; gap: .4rem; flex-wrap: nowrap; }
+.op-discount-head { flex: none; gap: .4rem; }
+.op-discount .op-label { display: none; }
+.op-discount input[name=discount_value] { min-height: 40px; }
+.op-discount .scope { white-space: nowrap; }
+.order-notes { margin-top: .4rem; font-size: 0; }
+.order-notes textarea { font-size: .9rem; min-height: 2.5rem; max-height: 5rem; margin: 0; }
+.totals { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; margin-top: .3rem; font-size: .8rem; }
+.totals div { padding: .05rem 0; }
+.totals div.grand, .totals .total { grid-column: 1 / -1; }
+.op-split { flex: none; display: grid; place-items: center; height: 14px; cursor: row-resize; touch-action: none; }
+.op-split span { width: 44px; height: 4px; border-radius: 4px; background: #dccabc; }
+.op-split:hover span, .op-split:focus-visible span, .op-split.drag span { background: var(--brand); }
+@media (max-width: 1100px) { .op-split { display: none; } .op-sum { max-height: none; overflow: visible; } }
+@media (min-width: 1101px) { .op-scroll { min-height: 6rem; } }
+.pay-box .customer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .6rem; padding: .5rem .7rem .6rem; }
+.pay-box .customer-fields legend { font-size: .8rem; padding: 0 .3rem; }
+.pay-box .customer-fields > p, .pay-box .customer-fields > .option { grid-column: 1 / -1; margin: 0; }
+.pay-box .customer-fields > p { display: none; }
+.pay-box .customer-fields label { margin: 0; font-size: .8rem; }
+.pay-box .customer-fields input:not([type=checkbox]) { min-height: 44px; margin-top: .15rem; max-width: none; }
+.pay-box .token-box { padding: .5rem .7rem; }

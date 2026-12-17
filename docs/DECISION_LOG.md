@@ -324,3 +324,12 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Palette for this screen: accent #B6532A, peach #F9E9DF, border #EADDD4, text #251914 / #79665C.
 - Unchanged owner rule: sales are still not taken on phone-sized screens except by waiters, so the phone layout is for waiters; tablets and POS terminals get the full screen.
 - UI lock hashes were regenerated for the changed locked files (pos-sale.css, pos-pay.css, pos.js, counter, history and receipt views).
+
+## New Sale layout v3 (owner-approved demo)
+
+- A "New sale" pop-up opens first with order type, table, waiter and (Delivery only) delivery details; "Start" closes it. The order panel shows one line ("Dine In · T3 · Rahim") with a Change button, so the item list gets the space. For Pay Later branches the pop-up also carries the optional customer fields and visit label.
+- Token, "Additional order", the free/in-use token line and the optional customer fields moved into the payment window (Pay First). Field names are unchanged, so every rule works as before.
+- Discount is one row, the kitchen note is one line, and totals are two columns. A drag/keyboard divider (double-click resets) lets staff give the order list more or less room; it is kept only while the page is open (no browser storage).
+- The sidebar stays visible on the sale screen. A « button minimizes it to an icon strip (CSS only, nothing stored; it resets on reload). Between 901 and 1199 px it starts minimized; under 900 px it stays the slide-in menu.
+- Waiter defaults: a waiter's own sales use their own account (unchanged). For owner/manager/cashier the waiter stays "No waiter" until chosen; remembering the last waiter would need browser storage, which the project forbids.
+- Open: whether to keep the "Free token / In use" line in the payment window.

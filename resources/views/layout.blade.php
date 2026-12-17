@@ -11,11 +11,13 @@
 <body @class(['has-sidebar' => ! empty($nav)])>
     @if (! empty($nav))
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open menu">
+    <input type="checkbox" id="side-min" class="side-min" aria-label="Minimize the menu">
     <aside class="sidebar" aria-label="Workspace">
         <a class="side-brand" href="{{ auth('central')->check() ? route('central.home') : route('staff.home') }}">
             <span class="logo" aria-hidden="true">{{ mb_strtoupper(mb_substr($nav['title'], 0, 1)) }}</span>
-            <span><strong>{{ $nav['title'] }}</strong><small>{{ $nav['subtitle'] }}</small></span>
+            <span class="side-text"><strong>{{ $nav['title'] }}</strong><small>{{ $nav['subtitle'] }}</small></span>
         </a>
+        <label for="side-min" class="side-min-btn" title="Minimize or show the menu"><span aria-hidden="true">«</span><span class="sr-only">Minimize or show the menu</span></label>
         <nav aria-label="Main navigation">
             @foreach ($nav['groups'] as $group)
                 <p class="side-heading">{{ $group['heading'] }}</p>
@@ -31,7 +33,7 @@
                                 </ul>
                             </details></li>
                         @else
-                            <li><a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}</a></li>
+                            <li><a href="{{ $item['url'] }}" title="{{ $item['label'] }}" @if ($item['active']) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}</a></li>
                         @endif
                     @endforeach
                 </ul>
@@ -48,7 +50,7 @@
                 </details>
             @endif
         </nav>
-        <div class="side-user"><span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($nav['user'], 0, 2)) }}</span><span><strong>{{ $nav['user'] }}</strong><small>{{ $nav['role'] }}</small></span></div>
+        <div class="side-user"><span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($nav['user'], 0, 2)) }}</span><span class="side-text"><strong>{{ $nav['user'] }}</strong><small>{{ $nav['role'] }}</small></span></div>
     </aside>
     <label for="nav-toggle" class="nav-scrim" aria-hidden="true"></label>
     @endif
