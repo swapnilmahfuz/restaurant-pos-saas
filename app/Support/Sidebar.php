@@ -150,12 +150,13 @@ final class Sidebar
             }
             $manager = $pos ? self::posCounter($staff, (string) $branch->id) : null;
             if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
-                $menu = self::item($request, 'Menu management', route('staff.pos.items', $branch), 'menu', [], null, $request->routeIs('staff.pos.items', 'staff.pos.manage'));
-                $menu['children'] = [
+                $menu = self::item($request, 'Menu management', route('staff.pos.items', $branch), 'menu', [], null, $request->routeIs('staff.pos.items', 'staff.pos.manage', 'staff.pos.bulk*'));
+                $menu['children'] = array_values(array_filter([
                     self::item($request, 'Food items', route('staff.pos.items', $branch), 'orders', ['staff.pos.items']),
+                    $role === 'owner' ? self::item($request, 'Bulk menu upload', route('staff.pos.bulk', $branch), 'orders', ['staff.pos.bulk*']) : null,
                     self::item($request, 'Categories', route('staff.pos.manage', $branch).'#categories', 'menu', [], null, false),
                     self::item($request, 'Tax rates', route('staff.pos.manage', $branch).'#taxes', 'rep', [], null, false),
-                ];
+                ]));
                 $work[] = $menu;
             }
             if ($reports?->can('reports.cash')) {

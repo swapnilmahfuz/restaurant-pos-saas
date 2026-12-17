@@ -398,3 +398,9 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Owners can add expense categories (names, unique per business, "Uncategorised" is always last). Categories stay stored as names; a category change moves no money.
 - Offline queues and synchronization from the reference are not built (project rule: online only). The same protections are server-side: version check, row lock, one request key per new expense.
 - Open: Mark paid on an expense that already has a payment method keeps that method on the record but uses the method chosen in the popup for the drawer decision.
+
+## Bulk menu upload (owner-approved demo)
+- Menu management has "Bulk menu upload" (owner only, because the file also sets VAT, SD and service charge). Excel (.xlsx) or CSV from a downloadable template: Food name, Category, Price, and optional VAT %, SD %, Service charge %, each with "included in the price? Yes/No". No photos or descriptions; they are added later with Edit. Items without a photo show "No photo yet".
+- The file is checked first and nothing is saved until the owner confirms (the checked rows wait on the server for up to an hour, one use only). Rows with errors are left out of the import; the rest is added.
+- A category that does not exist (compared ignoring letter case) is created. A food item with the same name in the same category, already on the menu or earlier in the file, is skipped and never overwritten, so a bulk upload cannot change prices.
+- Up to 500 rows and 2 MB per file. New items are available at the current branch only, the same as adding one item by hand.
