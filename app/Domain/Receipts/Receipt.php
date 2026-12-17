@@ -137,7 +137,12 @@ final class Receipt
         foreach ($data['orders'] as $order) {
             $centre('Order #'.$order->order_ref.($order->collection_token ? ' - Token '.$order->collection_token : ''), 8, 'B');
             foreach ($data['lines']->get($order->id, []) as $line) {
-                $pair($line->quantity.' x '.$line->product_name, Money::display($line->quantity * $line->unit_price_minor));
+                if ($line->quantity > $line->comp_quantity) {
+                    $pair(($line->quantity - $line->comp_quantity).' x '.$line->product_name, Money::display(($line->quantity - $line->comp_quantity) * $line->unit_price_minor));
+                }
+                if ($line->comp_quantity > 0) {
+                    $pair($line->comp_quantity.' x '.$line->product_name.' (complimentary)', Money::display(0));
+                }
             }
         }
         $pdf->Ln(1);

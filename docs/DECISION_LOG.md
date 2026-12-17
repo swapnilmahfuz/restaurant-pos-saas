@@ -292,3 +292,16 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 
 - `/central/login` is removed (GET and POST). Central administrators sign in only through the shared sign-in form; a hidden-guard middleware returns 404 for every `/central` address when the central guard is not signed in, including for signed-in staff, so the existence of central routes is not revealed. The `central-login` throttle is gone; the shared sign-in throttle applies.
 - Install and README instructions now point to `/staff/login` for the Super Admin.
+
+## Complimentary (free) items (owner request, adapted from the Café Rimjhim POS)
+
+- Each cart line has a **C** button (staff and owner). A dialog sets how many units are free (1 up to the line quantity) and a required private reason (1 to 300 characters). Free units are still prepared, delivered and used for stock, because the line keeps its full ordered quantity (`pos_order_lines.quantity`); `comp_quantity` is the free part.
+- The server prices only the paid units (quantity minus free), in integer minor units: subtotal, line and order discounts, VAT/SD/service split and rounding all use paid units. Free value is never a discount, sale, payment, VAT, receivable, refund or cash movement.
+- An order whose items are all free has a zero total. The cashier explicitly confirms it, no payment row is created, the bill settles normally and keeps its order number, token, history, delivery and reprint.
+- Refunds cover paid units only; free units are never refunded.
+- Receipts show paid units at the billed amount and a separate "(complimentary)" line at zero. Kitchen slips are unchanged (full quantity, no prices). Reasons are never printed, exported or shown on bills, history, reports or audit entries.
+- Reasons live in `pos_line_complimentary` (composite foreign key to the order line, giver, time). Only the owner can open the "Free items" page; each open is audited (row count only).
+- New permission `pos.complimentary`, granted by default to manager, cashier and waiter; the owner can switch it off per role. Open: whether waiters should have it by default.
+- Reports: Top selling items show Qty (all units), free units, and Sales from paid units. Hourly totals already use settled bill totals, so free value is excluded; voided bills are excluded as before. Exports add a Complimentary column.
+- Not copied from the reference: its offline queue, service worker and browser store. This POS stays online-only.
+- Old orders migrate with zero free units. Rollback: the migration `down()` drops the reasons table and the column; before that, orders with free units would lose their free marking.

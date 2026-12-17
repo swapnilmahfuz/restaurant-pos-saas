@@ -8,6 +8,9 @@
     @if ($counter->can('orders.deliver'))
         <a href="{{ route('staff.pos.ready', $counter->branch) }}">Ready to serve</a>
     @endif
+    @if ($counter->staff->role === 'owner')
+        <a href="{{ route('staff.pos.complimentary', $counter->branch) }}">Free items</a>
+    @endif
     @if ($counter->manages() && ($counter->staff->role === 'owner' || $counter->can('pos.menu')))
         <a href="{{ route('staff.pos.manage', $counter->branch) }}">Menu and settings</a>
     @endif

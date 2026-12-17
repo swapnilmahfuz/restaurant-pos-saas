@@ -52,11 +52,12 @@ final class Sales
             $lines = (clone $orders)->join('pos_order_lines as l', fn ($join) => $join->on('l.restaurant_id', '=', 'o.restaurant_id')->on('l.order_id', '=', 'o.id'));
             $out['items'] += (int) (clone $lines)->sum('l.quantity');
             foreach ((clone $lines)->leftJoin('menu_products as mp', fn ($join) => $join->on('mp.restaurant_id', '=', 'l.restaurant_id')->on('mp.id', '=', 'l.product_id'))
-                ->groupBy('l.product_id', 'l.product_name')->selectRaw('l.product_name as name, SUM(l.quantity) as quantity, SUM(l.quantity * l.unit_price_minor) as amount, MAX(CASE WHEN mp.deleted_at IS NULL THEN 0 ELSE 1 END) as gone')->get() as $item) {
+                ->groupBy('l.product_id', 'l.product_name')->selectRaw('l.product_name as name, SUM(l.quantity) as quantity, SUM(l.comp_quantity) as comp, SUM((l.quantity - l.comp_quantity) * l.unit_price_minor) as amount, MAX(CASE WHEN mp.deleted_at IS NULL THEN 0 ELSE 1 END) as gone')->get() as $item) {
                 $key = mb_strtolower($item->name);
-                $out['top'][$key] ??= ['name' => $item->name, 'quantity' => 0, 'amount' => 0, 'deleted' => true];
+                $out['top'][$key] ??= ['name' => $item->name, 'quantity' => 0, 'comp' => 0, 'amount' => 0, 'deleted' => true];
                 $out['top'][$key]['deleted'] = $out['top'][$key]['deleted'] && (bool) $item->gone;
                 $out['top'][$key]['quantity'] += (int) $item->quantity;
+                $out['top'][$key]['comp'] += (int) $item->comp;
                 $out['top'][$key]['amount'] += (int) $item->amount;
             }
             foreach ((clone $bills)->get(['b.settled_at', 'b.settled_total_minor']) as $bill) {

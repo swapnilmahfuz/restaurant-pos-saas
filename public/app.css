@@ -489,3 +489,13 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
 .token-search label { flex: 1; margin: 0; }
 .receipt-token { text-align: center; font-size: 1.1rem; margin: .4rem 0; }
 .receipt-token strong { font-size: 1.8rem; }
+
+/* Complimentary (free) items on the cart */
+.comp-btn { min-width: 2rem; padding-inline: .5rem; border-radius: 999px; font-weight: 700; }
+.comp-btn.on { background: #e8efe9; border-color: #5d7a63; color: #2f4a36; }
+.cart-free { grid-column: 1 / -1; font-size: .85rem; color: #2f4a36; }
+.comp-dialog { max-width: 24rem; width: calc(100% - 2rem); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem; }
+.comp-dialog label { display: block; margin-top: .7rem; }
+.comp-dialog input, .comp-dialog textarea { display: block; width: 100%; margin-top: .25rem; box-sizing: border-box; }
+.comp-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.comp-error { color: #9b2c1f; min-height: 1.2em; margin: .4rem 0 0; }

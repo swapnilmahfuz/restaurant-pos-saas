@@ -17,7 +17,8 @@
     <p class="slip-sub">Order #{{ $order->order_ref }}</p>
     <hr>
     @foreach ($data['lines']->get($order->id, []) as $line)
-        <div class="row"><span>{{ $line->quantity }} × {{ $line->product_name }}</span><span>{{ $money($line->quantity * $line->unit_price_minor) }}</span></div>
+        @if ($line->quantity > $line->comp_quantity)<div class="row"><span>{{ $line->quantity - $line->comp_quantity }} × {{ $line->product_name }}</span><span>{{ $money(($line->quantity - $line->comp_quantity) * $line->unit_price_minor) }}</span></div>@endif
+        @if ($line->comp_quantity > 0)<div class="row"><span>{{ $line->comp_quantity }} × {{ $line->product_name }} (complimentary)</span><span>{{ $money(0) }}</span></div>@endif
     @endforeach
 @endforeach
 <hr>

@@ -187,6 +187,23 @@ class CounterController
         ]);
     }
 
+    /** Private reasons for complimentary items. Only the owner may read them; every read is audited. */
+    public function complimentary(Request $request, string $branch): View
+    {
+        $counter = Counter::open($request->user('staff'), $branch);
+        abort_unless($counter->staff->role === 'owner', 403, 'Only the owner can review complimentary reasons.');
+        $rows = DB::table('pos_line_complimentary as c')
+            ->join('pos_order_lines as l', fn ($join) => $join->on('l.restaurant_id', '=', 'c.restaurant_id')->on('l.branch_id', '=', 'c.branch_id')->on('l.id', '=', 'c.order_line_id'))
+            ->join('pos_orders as o', fn ($join) => $join->on('o.restaurant_id', '=', 'l.restaurant_id')->on('o.branch_id', '=', 'l.branch_id')->on('o.id', '=', 'l.order_id'))
+            ->join('staff as s', fn ($join) => $join->on('s.restaurant_id', '=', 'c.restaurant_id')->on('s.id', '=', 'c.staff_id'))
+            ->where('c.restaurant_id', $counter->staff->restaurant_id)->where('c.branch_id', $counter->branch->id)
+            ->orderByDesc('c.id')->limit(200)
+            ->get(['c.quantity', 'c.reason', 'c.created_at', 'l.product_name', 'l.unit_price_minor', 'o.order_ref', 'o.status', 's.name as staff_name']);
+        $counter->audit('complimentary.reviewed', ['rows' => $rows->count()]);
+
+        return view('pos.complimentary', ['counter' => $counter, 'rows' => $rows]);
+    }
+
     public function show(Request $request, string $branch, string $bill, Billing $billing): View
     {
         $counter = Counter::open($request->user('staff'), $branch);
@@ -237,7 +254,8 @@ class CounterController
                 'customer_name' => ['nullable', 'string', 'max:80'], 'customer_phone' => ['nullable', 'string', 'max:25'], 'marketing_consent' => ['sometimes', 'boolean'],
                 'additional_order' => ['sometimes', 'boolean'], 'visit_label' => ['nullable', 'string', 'max:80'], 'collection_token' => ['nullable', 'string', 'max:40'],
                 'lines' => ['required', 'array', 'list', 'max:50'],
-                'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor,discount,discount_percent'],
+                'lines.*' => ['required', 'array:product_id,quantity,note,unit_price_minor,discount,discount_percent,comp,comp_reason'],
+                'lines.*.comp' => ['nullable', 'integer', 'min:0', 'max:99'], 'lines.*.comp_reason' => ['nullable', 'string', 'max:300'],
                 'lines.*.discount' => $money, 'lines.*.discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],
                 'lines.*.product_id' => ['required', 'integer', 'min:1'],
                 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
@@ -310,7 +328,7 @@ class CounterController
         $counter = $this->counter($request, $branch);
         $money = ['nullable', 'string', Money::INPUT];
         $input = $request->validate([
-            'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity,discount,discount_percent'],
+            'lines' => ['required', 'array', 'list', 'max:50'], 'lines.*' => ['required', 'array:product_id,quantity,discount,discount_percent,comp'], 'lines.*.comp' => ['nullable', 'integer', 'min:0', 'max:99'],
             'lines.*.discount' => $money, 'lines.*.discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'],
             'lines.*.product_id' => ['required', 'integer', 'min:1'], 'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'discount' => $money, 'discount_percent' => ['nullable', 'string', 'regex:/\A(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)\z/'], 'vat' => $money, 'sd' => $money, 'service' => $money,

@@ -75,7 +75,7 @@
                 <p class="d-token">Wooden token <strong>{{ $order->collection_token ?: '—' }}</strong></p>
                 <ul class="d-lines">
                     @foreach ($lines->get($order->id, []) as $line)
-                        <li>{{ $line->quantity }} × {{ $line->product_name }} · {{ $money($line->quantity * $line->unit_price_minor) }}@if ($line->note) · {{ $line->note }}@endif</li>
+                        <li>{{ $line->quantity }} × {{ $line->product_name }} · {{ $money(($line->quantity - $line->comp_quantity) * $line->unit_price_minor) }}@if ($line->comp_quantity > 0) · {{ $line->comp_quantity }} complimentary @endif @if ($line->note) · {{ $line->note }}@endif</li>
                     @endforeach
                 </ul>
                 @if ($order->note)<p class="d-sum">Note: {{ $order->note }}</p>@endif

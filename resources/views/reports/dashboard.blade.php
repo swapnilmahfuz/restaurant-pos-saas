@@ -64,13 +64,13 @@
                             <b>{{ $item['name'] }}@if ($item['deleted']) <small>(deleted item)</small>@endif</b>
                             <svg viewBox="0 0 100 4" preserveAspectRatio="none" class="rank-bar" aria-hidden="true"><rect width="100" height="4" rx="2" fill="#edf2ee"/><rect width="{{ round(100 * $item['quantity'] / $topMax, 1) }}" height="4" rx="2" fill="#995940"/></svg>
                         </span>
-                        <span class="rank-val"><b>{{ $item['quantity'] }} sold</b><small>{{ $m($item['amount']) }}</small></span>
+                        <span class="rank-val"><b>{{ $item['quantity'] }} sold{{ $item['comp'] > 0 ? ' · '.$item['comp'].' free' : '' }}</b><small>{{ $m($item['amount']) }}</small></span>
                     </li>
                 @empty
                     <li>No sales in this period.</li>
                 @endforelse
             </ol>
-            <p><small>Item amounts are quantity × price before discounts and charges.</small></p>
+            <p><small>Item amounts are paid quantity × price before discounts and charges; complimentary units count in the quantity but add nothing to the amount.</small></p>
         </section>
 
         <section>
