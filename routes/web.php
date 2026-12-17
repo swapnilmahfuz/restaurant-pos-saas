@@ -198,15 +198,15 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('export/{type}.xlsx', [PayrollController::class, 'export'])->middleware('throttle:20,1')->name('export');
         });
         Route::prefix('branches/{branch}/reports')->name('reports.')->group(function (): void {
-            Route::get('/', [ReportsController::class, 'dashboard'])->name('dashboard');
-            Route::get('pnl', [ReportsController::class, 'pnl'])->name('pnl');
-            Route::get('expenses', [ReportsController::class, 'expenses'])->name('expenses');
+            Route::get('/', [ReportsController::class, 'dashboard'])->middleware('today')->name('dashboard');
+            Route::get('pnl', [ReportsController::class, 'pnl'])->middleware('today')->name('pnl');
+            Route::get('expenses', [ReportsController::class, 'expenses'])->middleware('today')->name('expenses');
             Route::post('expenses', [ReportsController::class, 'storeExpense'])->name('expenses.store');
             Route::post('expenses/{expense}/update', [ReportsController::class, 'updateExpense'])->whereNumber('expense')->name('expenses.update');
             Route::post('expenses/{expense}/void', [ReportsController::class, 'voidExpense'])->whereNumber('expense')->name('expenses.void');
             Route::post('expenses/{expense}/delete', [ReportsController::class, 'deleteExpense'])->whereNumber('expense')->name('expenses.delete');
-            Route::get('cash', [ReportsController::class, 'cash'])->name('cash');
-            Route::get('daily', [ReportsController::class, 'daily'])->name('daily');
+            Route::get('cash', [ReportsController::class, 'cash'])->middleware('today')->name('cash');
+            Route::get('daily', [ReportsController::class, 'daily'])->middleware('today')->name('daily');
             Route::get('daily.csv', [ReportsController::class, 'dailyCsv'])->middleware('throttle:20,1')->name('daily.csv');
             Route::post('cash', [ReportsController::class, 'saveCash'])->middleware('throttle:60,1')->name('cash.save');
             Route::post('cash/close', [ReportsController::class, 'closeCash'])->name('cash.close');
