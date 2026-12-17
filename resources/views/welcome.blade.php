@@ -2,6 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stonebox Lab · Engineering Simplicity</title>
 <meta name="description" content="Stonebox Lab builds simple, dependable software: Restaurant POS &amp; ERP and Turf Management Software.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="{{ asset('landing.css') }}?v={{ @filemtime(public_path('landing.css')) }}">
 </head><body>
 <div class="bar"><div class="in"><b>Stonebox Lab</b><nav><a href="#services">Services</a><a class="ask" href="{{ $whatsapp }}" target="_blank" rel="noopener">Request a demo</a></nav></div></div>
