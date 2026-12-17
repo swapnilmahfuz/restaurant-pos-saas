@@ -44,3 +44,11 @@
 .ao-reopen label { display: block; margin: .4rem 0; }
 .ao-empty { color: var(--muted); }
 @media (max-width: 520px) { .ao-grid { grid-template-columns: 1fr; } .ao-line-btn { min-width: 5.5rem; } }
+
+.ao-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0 0 1rem; }
+.ao-kpi { display: grid; gap: .2rem; padding: 1rem 1.1rem; background: #fff; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); text-decoration: none; }
+.ao-kpi strong { font-size: 2rem; line-height: 1.1; }
+.ao-kpi small { color: var(--muted); }
+.ao-kpi.warn { border-color: #e2a6a0; background: #fff9f8; } .ao-kpi.warn strong { color: #b43a30; }
+.ao-ico { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: #f6e6dd; color: var(--brand); font-weight: 800; }
+@media (max-width: 700px) { .ao-kpis { grid-template-columns: 1fr 1fr; } }
