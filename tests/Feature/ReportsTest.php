@@ -262,6 +262,18 @@ class ReportsTest extends TestCase
         $this->as($owner)->get($this->reports($otherBranch).'/daily')->assertNotFound();
     }
 
+    public function test_sidebar_groups_replace_the_pill_tabs_and_follow_role(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        $page = $this->as($owner)->get($this->reports($branch).'/cash?date=2026-12-17')->assertOk();
+        $page->assertDontSee('class="pos-nav"', false)->assertDontSee('Reports workspace');
+        $page->assertSeeInOrder(['Dashboard', 'New sale', 'Active orders', 'Order history', 'Expenses', 'Service', 'Cash checking', 'Reports']);
+        $page->assertSeeInOrder(['Cash checking', 'Check cash', 'Daily reports']);
+        $page->assertSee('Complimentary items')->assertDontSee('Free items');
+        $this->as($this->staff($tenant, $branch, 'cashier'))->get($this->pos($branch))->assertDontSee('Complimentary items')->assertDontSee('Cash checking');
+    }
+
     public function test_excel_reports_are_permissioned_server_side_workbooks(): void
     {
         Carbon::setTestNow('2026-12-17 08:30:00');

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Domain\Commercial\ModuleAccess;
 use App\Domain\Pos\Counter;
+use App\Domain\Tables\Floor;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -84,6 +85,18 @@ final class Sidebar
             $kitchen = $has('kitchen') && in_array($role, ['owner', 'manager', 'cashier', 'chef'], true);
             $monthly = $request->routeIs('staff.reports.dashboard') && $request->query('range') === 'month';
 
+            $grp = function (string $label, string $icon, array $children, array $routes = []) use ($request): ?array {
+                $children = array_values(array_filter($children));
+                if ($children === []) {
+                    return null;
+                }
+                $group = self::item($request, $label, $children[0]['url'], $icon, [], null, collect($children)->contains('active', true));
+                $group['children'] = $children;
+
+                return $group;
+            };
+            $tablesCounter = $has('tables') && $has('pos') && in_array($role, [...Counter::ROLES, 'waiter'], true) ? self::counter(fn () => Counter::tables($staff, (string) $branch->id)) : null;
+            $inCrew = in_array($role, ['owner', 'manager', 'cashier'], true);
             $work = [];
             if ($reports?->can('reports.view')) {
                 $work[] = self::item($request, 'Dashboard', route('staff.reports.dashboard', [$branch, 'range' => 'today']), 'dash', [], null, $request->routeIs('staff.reports.dashboard') && ! $monthly && ! $request->query('from'));
@@ -96,22 +109,35 @@ final class Sidebar
             } elseif ($pos) {
                 $work[] = self::item($request, 'Active orders', route('staff.pos.ready', $branch), 'orders', ['staff.pos.ready']);
             }
+            $historyOpen = $request->routeIs('staff.pos.history') && $request->query('status') === 'open';
             if ($pos) {
-                $work[] = self::item($request, 'Order history', route('staff.pos.history', $branch), 'hist', ['staff.pos.history', 'staff.pos.bill']);
+                $work[] = self::item($request, 'Order history', route('staff.pos.history', $branch), 'hist', ['staff.pos.history', 'staff.pos.bill'], null, $request->routeIs('staff.pos.history', 'staff.pos.bill') && ! $historyOpen);
             }
             if ($reports?->can('reports.view')) {
                 $work[] = self::item($request, 'Expenses', route('staff.reports.expenses', $branch), 'exp', ['staff.reports.expenses']);
             }
-            if ($reports?->can('reports.cash')) {
-                $work[] = self::item($request, 'Cash checking', route('staff.reports.cash', $branch), 'cash', ['staff.reports.cash*']);
-                $work[] = self::item($request, 'Daily reports', route('staff.reports.daily', $branch), 'daily', ['staff.reports.daily*']);
+            if ($pos) {
+                $counter = self::counter(fn () => Counter::open($staff, (string) $branch->id));
+                $work[] = $grp('Service', 'sale', [
+                    self::item($request, 'Open visits', route('staff.pos.history', [$branch, 'status' => 'open']), 'orders', [], null, $historyOpen),
+                    $counter?->can('orders.deliver') ? self::item($request, 'Ready to serve', route('staff.pos.ready', $branch), 'orders', ['staff.pos.ready']) : null,
+                    $role === 'owner' ? self::item($request, 'Complimentary items', route('staff.pos.complimentary', $branch), 'hist', ['staff.pos.complimentary']) : null,
+                ]);
             }
-            if ($reports?->can('reports.view')) {
-                $work[] = self::item($request, 'Reports', route('staff.reports.dashboard', [$branch, 'range' => 'month']), 'rep', ['staff.reports.pnl', 'staff.reports.export', 'staff.reports.download'], null, $monthly);
+            if ($tablesCounter) {
+                $pending = $request->routeIs('staff.tables.*') && $tablesCounter->can('tables.requests') ? Floor::pendingCount($tablesCounter) : null;
+                $requests = $tablesCounter->can('tables.requests') ? self::item($request, 'Guest requests', route('staff.tables.requests', $branch), 'orders', ['staff.tables.requests']) : null;
+                if ($requests && $pending !== null) {
+                    $requests['badge'] = ['count' => $pending, 'url' => route('staff.tables.pending', $branch)];
+                }
+                $work[] = $grp('Tables', 'tables', [self::item($request, 'Tables', route('staff.tables.index', $branch), 'tables', ['staff.tables.index', 'staff.tables.pdf*', 'staff.tables.png']), $requests]);
             }
-            $groups = [['heading' => 'Workspace', 'items' => $work ?: [self::item($request, $branch->name, route('staff.branches.show', $branch), 'building', ['staff.branches.show'])]]];
-
-            $setup = [];
+            if ($has('reservations') && $has('pos') && in_array($role, [...Counter::ROLES, 'waiter'], true)) {
+                $work[] = self::item($request, 'Reservations', route('staff.reservations.index', $branch), 'reservations', ['staff.reservations.*']);
+            }
+            if ($has('crm') && $has('pos') && $inCrew) {
+                $work[] = self::item($request, 'Customers', route('staff.crm.index', $branch), 'crm', ['staff.crm.*']);
+            }
             $manager = $pos ? self::counter(fn () => Counter::open($staff, (string) $branch->id)) : null;
             if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
                 $menu = self::item($request, 'Menu management', route('staff.pos.items', $branch), 'menu', [], null, $request->routeIs('staff.pos.items', 'staff.pos.manage'));
@@ -120,7 +146,62 @@ final class Sidebar
                     self::item($request, 'Categories', route('staff.pos.manage', $branch).'#categories', 'menu', [], null, false),
                     self::item($request, 'Tax rates', route('staff.pos.manage', $branch).'#taxes', 'rep', [], null, false),
                 ];
-                $setup[] = $menu;
+                $work[] = $menu;
+            }
+            if ($reports?->can('reports.cash')) {
+                $work[] = $grp('Cash checking', 'cash', [
+                    self::item($request, 'Check cash', route('staff.reports.cash', $branch), 'cash', ['staff.reports.cash*']),
+                    self::item($request, 'Daily reports', route('staff.reports.daily', $branch), 'daily', ['staff.reports.daily*']),
+                ]);
+            }
+            if ($reports?->can('reports.view')) {
+                $work[] = $grp('Reports', 'rep', [
+                    self::item($request, 'Sales report', route('staff.reports.dashboard', [$branch, 'range' => 'month']), 'rep', [], null, $monthly),
+                    self::item($request, 'Profit and loss', route('staff.reports.pnl', $branch), 'rep', ['staff.reports.pnl']),
+                    $reports->can('reports.export') ? self::item($request, 'Excel reports', route('staff.reports.export', $branch), 'rep', ['staff.reports.export', 'staff.reports.download']) : null,
+                ]);
+            } elseif ($reports?->can('reports.export')) {
+                $work[] = self::item($request, 'Excel reports', route('staff.reports.export', $branch), 'rep', ['staff.reports.export', 'staff.reports.download']);
+            }
+            if ($has('inventory') && in_array($role, ['owner', 'manager', 'chef', 'procurement'], true)) {
+                $work[] = $grp('Inventory', 'inventory', [
+                    self::item($request, 'Stock', route('staff.inventory.index', $branch), 'inventory', ['staff.inventory.index', 'staff.inventory.export']),
+                    self::item($request, 'Ingredients', route('staff.inventory.ingredients', $branch), 'inventory', ['staff.inventory.ingredients']),
+                    self::item($request, 'Recipes', route('staff.inventory.recipes', $branch), 'inventory', ['staff.inventory.recipe*']),
+                    self::item($request, 'Ledger', route('staff.inventory.ledger', $branch), 'inventory', ['staff.inventory.ledger']),
+                ]);
+            }
+            if ($has('procurement') && in_array($role, ['owner', 'manager', 'procurement'], true)) {
+                $work[] = $grp('Procurement', 'procurement', [
+                    self::item($request, 'Reorder', route('staff.procurement.index', $branch), 'procurement', ['staff.procurement.index']),
+                    self::item($request, 'Suppliers', route('staff.procurement.suppliers', $branch), 'procurement', ['staff.procurement.supplier*']),
+                    self::item($request, 'Requisitions', route('staff.procurement.requisitions', $branch), 'procurement', ['staff.procurement.requisition*']),
+                    self::item($request, 'Orders', route('staff.procurement.orders', $branch), 'procurement', ['staff.procurement.order*']),
+                    self::item($request, 'Transfers', route('staff.procurement.transfers', $branch), 'procurement', ['staff.procurement.transfer*']),
+                    self::item($request, 'Demand notes', route('staff.procurement.demand', $branch), 'procurement', ['staff.procurement.demand']),
+                ]);
+            }
+            if ($has('payroll') && in_array($role, ['owner', 'manager', 'hr'], true)) {
+                $hr = self::counter(fn () => Counter::payroll($staff, (string) $branch->id));
+                $work[] = $grp('Payroll', 'payroll', [
+                    self::item($request, 'Employees', route('staff.payroll.index', $branch), 'payroll', ['staff.payroll.index', 'staff.payroll.employee*', 'staff.payroll.export']),
+                    self::item($request, 'Roster and attendance', route('staff.payroll.roster', $branch), 'payroll', ['staff.payroll.roster']),
+                    self::item($request, 'Leave', route('staff.payroll.leaves', $branch), 'payroll', ['staff.payroll.leaves']),
+                    $hr?->can('payroll.run') ? self::item($request, 'Payroll runs', route('staff.payroll.runs', $branch), 'payroll', ['staff.payroll.run*', 'staff.payroll.payslip']) : null,
+                ]);
+            }
+            if ($has('operations') && $role === 'owner') {
+                $work[] = $grp('Integrations', 'operations', [
+                    self::item($request, 'Connections', route('staff.integrations.index', $branch), 'operations', ['staff.integrations.index', 'staff.integrations.show']),
+                    self::item($request, 'All branches', route('staff.integrations.consolidated', $branch), 'building', ['staff.integrations.consolidated']),
+                ]);
+            }
+            $work = array_values(array_filter($work));
+            $groups = [['heading' => 'Workspace', 'items' => $work ?: [self::item($request, $branch->name, route('staff.branches.show', $branch), 'building', ['staff.branches.show'])]]];
+
+            $setup = [];
+            $manager = $pos ? self::counter(fn () => Counter::open($staff, (string) $branch->id)) : null;
+            if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
                 $setup[] = self::item($request, 'Printing and settings', route('staff.pos.manage', $branch).'#settings', 'set', [], null, false);
             }
             if ($role === 'owner') {
@@ -133,13 +214,6 @@ final class Sidebar
             foreach ($licensed as $module) {
                 $url = match (true) {
                     in_array($module->code, ['pos', 'reports', 'kitchen'], true) => null,
-                    $module->code === 'crm' && in_array($role, ['owner', 'manager', 'cashier'], true) && $has('pos') => route('staff.crm.index', $branch),
-                    $module->code === 'inventory' && in_array($role, ['owner', 'manager', 'chef', 'procurement'], true) => route('staff.inventory.index', $branch),
-                    $module->code === 'procurement' && in_array($role, ['owner', 'manager', 'procurement'], true) => route('staff.procurement.index', $branch),
-                    $module->code === 'payroll' && in_array($role, ['owner', 'manager', 'hr'], true) => route('staff.payroll.index', $branch),
-                    $module->code === 'operations' && $role === 'owner' => route('staff.integrations.index', $branch),
-                    $module->code === 'reservations' && in_array($role, [...Counter::ROLES, 'waiter'], true) && $has('pos') => route('staff.reservations.index', $branch),
-                    $module->code === 'tables' && in_array($role, [...Counter::ROLES, 'waiter'], true) && $has('pos') => route('staff.tables.index', $branch),
                     in_array($module->code, ['crm', 'inventory', 'procurement', 'payroll', 'operations', 'reservations', 'tables'], true) => null,
                     default => route('staff.branches.module', [$branch, $module->code]),
                 };

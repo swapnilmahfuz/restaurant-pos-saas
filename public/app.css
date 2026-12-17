@@ -533,3 +533,9 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
     body.has-sidebar:has(.side-min:checked) .side-brand { padding-right: 3rem; }
 }
 @media (max-width: 900px) { .side-min-btn { display: none; } }
+
+/* sidebar groups: small items show a dot, the open group is outlined */
+.side-sub .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; flex: none; margin-inline: .35rem .2rem; }
+.side-sub a { min-height: 40px; }
+.side-modules[open] > summary { border: 2px solid #e3c9b9; background: #fbf3ee; }
+.side-modules[open] > summary .caret { transform: rotate(180deg); }
