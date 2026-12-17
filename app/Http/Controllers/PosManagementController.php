@@ -8,6 +8,7 @@ use App\Domain\Pos\Money;
 use App\Domain\Pos\Permissions;
 use App\Domain\Pos\Tax;
 use App\Domain\Pos\VoidPassword;
+use App\Domain\Reports\CashCheck;
 use App\Models\MenuProduct;
 use App\Support\Images;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -242,6 +243,11 @@ class PosManagementController
             'receipt_footer' => ['sometimes', 'nullable', 'string', 'max:120'],
             'reservation_minutes' => ['sometimes', 'integer', 'min:30', 'max:480'],
             'inventory_trigger' => ['sometimes', Rule::in(array_keys(Consumption::TRIGGERS))],
+            'cash_settings' => ['sometimes', 'boolean'], 'shifts_enabled' => ['sometimes', 'boolean'],
+            'shift_name' => ['sometimes', 'array', 'max:4'], 'shift_name.*' => ['nullable', 'string', 'max:40'],
+            'shift_start' => ['sometimes', 'array', 'max:4'], 'shift_start.*' => ['nullable', 'string', 'max:5'],
+            'shift_end' => ['sometimes', 'array', 'max:4'], 'shift_end.*' => ['nullable', 'string', 'max:5'],
+            'cash_tolerance' => ['sometimes', 'nullable', 'regex:/^\d{1,6}(\.\d{1,2})?$/'],
         ]);
 
         $counter->locked(function (Counter $counter) use ($input) {
@@ -262,8 +268,18 @@ class PosManagementController
             if (array_key_exists('receipt_footer', $input)) {
                 $outlet->receipt_footer = filled($input['receipt_footer']) ? trim($input['receipt_footer']) : null;
             }
+            if (! empty($input['cash_settings'])) {
+                $on = ! empty($input['shifts_enabled']);
+                $outlet->shifts_enabled = $on;
+                $outlet->shifts = $on ? CashCheck::validShifts($input['shift_name'] ?? [], $input['shift_start'] ?? [], $input['shift_end'] ?? [], $outlet->business_day_cutoff ?? '00:00') : $outlet->shifts;
+                if (filled($input['cash_tolerance'] ?? null)) {
+                    [$whole, $part] = array_pad(explode('.', $input['cash_tolerance']), 2, '');
+                    $outlet->cash_tolerance_minor = (int) $whole * 100 + (int) str_pad($part, 2, '0');
+                }
+            }
             if ($outlet->isDirty()) {
                 $counter->audit('settings.changed', [
+                    'shifts_enabled' => $outlet->shifts_enabled, 'shifts' => $outlet->shifts, 'cash_tolerance_minor' => $outlet->cash_tolerance_minor,
                     'previous_mode' => $outlet->getOriginal('pos_billing_mode'),
                     'mode' => $input['mode'], 'methods' => $input['methods'],
                     'previous_cutoff' => $outlet->getOriginal('business_day_cutoff'), 'cutoff' => $outlet->business_day_cutoff,

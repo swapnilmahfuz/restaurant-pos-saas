@@ -169,7 +169,7 @@ final class Expenses
 
     public static function dayClosed(Counter $counter, string $date): bool
     {
-        return $counter->rows('cash_closings')->where('business_date', $date)->where('status', 'closed')->exists();
+        return CashCheck::dayClosed($counter, $date) || $counter->rows('cash_closings')->where('business_date', $date)->where('status', 'closed')->exists();
     }
 
     private static function amounts(array $input): array

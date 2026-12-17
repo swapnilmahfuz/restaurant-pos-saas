@@ -337,3 +337,17 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 ## Kitchen token: bigger item lines
 
 - On the kitchen token, each item line (quantity and name) is now bold and about 1.7 times the base size, so it reads like the token number. Notes stay bold but smaller. Printed width is unchanged; long names wrap.
+
+## Cash checking and Daily reports (owner-approved demo, Rimjhim rules)
+
+- Cash checking is a sidebar page (reports permission). One check per business day, or one per shift when the owner turns shifts on in Printing and settings (2 to 4 shifts with names and start/end times, in order, not overlapping, inside the business day). Sales and expenses are split by the time they were recorded.
+- Expected cash = starting cash + net sales (+ cash reservation advances) − cash expenses paid − Bank POS − bKash − Other Payments − Savings/Owner Transfer. Difference = counted − expected.
+- Net sales = money received in the window (all methods, after discounts) minus refunds paid in the window. Voided and unpaid bills, demo and trial sales are left out.
+- Only expenses paid in cash leave the drawer (read from drawer movements). A payment of an older expense shows as "Previous Unpaid", an expense paid on its own date as "Today's Expense". Bank/bKash/card expenses stay in Expenses and do not change expected cash.
+- Starting cash is suggested from the previous count (previous shift, or the previous day's last count) and can be changed. Bank POS, bKash, Other Payments and Savings are typed by hand and default to 0; the POS record of each is shown only as a small grey hint, never filled in.
+- Difference bands: Balanced (0), Within tolerance (up to the branch tolerance, default 100.00, owner-set), Mismatch (explanation required before closing). A missing count is "not counted", not zero, and cannot be closed.
+- Denominations: ৳1000, 500, 200, 100, 50, 20, 10, 5, 2, 1 plus an Others amount.
+- Saving is server-side with an operation id (a repeated tap changes nothing) and a revision (a stale page gets a conflict). Closing stores a fixed snapshot. Only the owner can reopen, with a reason; both are audited. Unlike the Rimjhim app, there are no browser drafts: nothing is kept in the browser.
+- The Daily report page shows the plain report (whole day, or whole-day plus per-shift sections), a PNG download drawn in the browser (only once the day is saved; no denominations), Print / Save as PDF, and a CSV export (formula characters escaped).
+- The old cash_closings table stays as history and for the older Excel "cash closings" export; new checks are stored in daily_cash_checks. A day closed in either place blocks edits of that day's expenses.
+- Decided by the owner: reservation advances taken in cash stay as their own drawer line (shown only when non-zero), and Savings/Owner Transfer is a hand-typed number.
