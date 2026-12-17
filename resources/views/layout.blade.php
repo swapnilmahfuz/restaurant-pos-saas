@@ -84,7 +84,11 @@
         </nav>
     </header>
     <main @class(['wide-workspace' => request()->routeIs('staff.pos.counter')])>
-        <h1>@yield('title')</h1>
+        @hasSection('actions')
+            <div class="page-head"><h1>@yield('title')</h1><div class="page-actions">@yield('actions')</div></div>
+        @else
+            <h1>@yield('title')</h1>
+        @endif
         @if ($errors->any())
             <ul class="errors" role="alert">
                 @foreach ($errors->all() as $error)

@@ -4,22 +4,12 @@
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ @filemtime(public_path('css/dashboard.css')) }}">
     <script src="{{ asset('dashboard.js') }}?v={{ @filemtime(public_path('dashboard.js')) }}" defer></script>
 @endpush
+@section('actions')
+    @include('reports.filter')
+@endsection
 @section('content')
     @include('reports.nav')
     @php($m = \App\Domain\Pos\Money::display(...))
-    <section class="toolbar">
-        @include('reports.filter')
-        @if ($counter->can('reports.export'))
-            <div class="export-box">
-                <a class="button" href="{{ route('staff.reports.download', ['branch' => $counter->branch, 'type' => 'summary', 'from' => $from, 'to' => $to] + ($all ? ['all' => 1] : [])) }}">Excel: these dates</a>
-                <form method="GET" action="{{ route('staff.reports.download', ['branch' => $counter->branch, 'type' => 'summary']) }}" class="filters">
-                    @if ($all)<input type="hidden" name="all" value="1">@endif
-                    <label>Month <input type="month" name="month" value="{{ substr($to, 0, 7) }}" required></label>
-                    <button type="submit">Excel: whole month</button>
-                </form>
-            </div>
-        @endif
-    </section>
     <p>Showing <strong>{{ $label }}</strong> ({{ $from }} to {{ $to }}, Asia/Dhaka). Sales count when a bill is paid; voids are excluded; refunds count on the day they are recorded.</p>
     @php($ic = fn (string $d) => new \Illuminate\Support\HtmlString('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>'))
     <div class="dx-kpis">

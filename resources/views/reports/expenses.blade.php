@@ -1,9 +1,11 @@
 @extends('layout')
 @section('title', 'Expenses · '.$counter->branch->name)
+@section('actions')
+    @include('reports.filter', ['all' => false])
+@endsection
 @section('content')
     @include('reports.nav')
     @php($m = \App\Domain\Pos\Money::display(...))
-    @include('reports.filter', ['all' => false])
     <p>{{ $label }}: recorded {{ $m($total) }}, paid {{ $m($paid) }}, unpaid {{ $m($total - $paid) }}. The full amount counts in profit and loss, even the unpaid part.</p>
     @if ($counter->can('reports.expenses'))
         <section>
