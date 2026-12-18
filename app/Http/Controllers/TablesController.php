@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Crm\Customers;
 use App\Domain\Pos\Counter;
+use App\Domain\Pos\Money;
 use App\Domain\Tables\Floor;
 use App\Domain\Tables\Qr;
 use App\Models\Staff;
@@ -174,6 +175,45 @@ class TablesController
         return response()->json(['pending' => Floor::pendingCount($counter)]);
     }
 
+    /** The popup list: pending guest requests with what the signed-in person may do with each. */
+    public function alerts(Request $request, string $branch): JsonResponse
+    {
+        $counter = $this->counter($request, $branch);
+        abort_unless($counter->can('tables.requests'), 403);
+        $rows = $counter->rows('guest_requests')->where('status', 'pending')->orderBy('id')->limit(10)->get();
+        $lines = $counter->rows('guest_request_lines')->whereIn('request_id', $rows->pluck('id'))->orderBy('id')->get()->groupBy('request_id');
+        $codes = $counter->rows('dining_tables')->pluck('code', 'id');
+        $payFirst = $counter->branch->pos_billing_mode === 'pay_first';
+        $canAccept = $payFirst ? ($counter->can('pos.settle') && $counter->can('tables.order')) : $counter->can('tables.order');
+
+        return response()->json(['requests' => $rows->map(function ($row) use ($lines, $codes, $payFirst, $canAccept, $branch) {
+            $items = $lines[$row->id] ?? collect();
+
+            return [
+                'id' => $row->id, 'table' => (string) ($codes[$row->table_id] ?? '?'), 'note' => $row->note,
+                'items' => $items->map(fn ($line) => $line->quantity.' × '.$line->product_name)->all(),
+                'total' => Money::display((int) $items->sum(fn ($line) => $line->quantity * $line->unit_price_minor)),
+                'pay_first' => $payFirst, 'can_accept' => $canAccept,
+                'take' => route('staff.tables.take', [$branch, $row->id]), 'reject' => route('staff.tables.reject', [$branch, $row->id]),
+            ];
+        })->values()->all()]);
+    }
+
+    /** Accept straight from the popup: records the staff check, then Pay Later sends it on, Pay First opens the payment window. */
+    public function take(Request $request, string $branch, string $guestRequest): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $counter->locked(fn (Counter $locked) => Floor::verify($locked, (int) $guestRequest));
+        if ($counter->branch->pos_billing_mode === 'pay_first') {
+            abort_unless($counter->can('pos.settle'), 403);
+
+            return redirect()->route('staff.pos.counter', ['branch' => $branch, 'guest_request' => (int) $guestRequest]);
+        }
+        $counter->locked(fn (Counter $locked) => Floor::accept($locked, (int) $guestRequest));
+
+        return redirect()->back(fallback: route('staff.tables.requests', $branch))->with('status', 'Request accepted and sent for preparation.');
+    }
+
     public function verify(Request $request, string $branch, string $guestRequest): RedirectResponse
     {
         $counter = $this->counter($request, $branch);
@@ -188,7 +228,9 @@ class TablesController
         $reason = $request->validate(['reason' => ['nullable', 'string', 'max:250']])['reason'] ?? null;
         $counter->locked(fn (Counter $locked) => Floor::reject($locked, (int) $guestRequest, $reason));
 
-        return redirect()->route('staff.tables.requests', $branch)->with('status', 'Request rejected.');
+        $back = $request->boolean('popup') ? redirect()->back(fallback: route('staff.tables.requests', $branch)) : redirect()->route('staff.tables.requests', $branch);
+
+        return $back->with('status', 'Request rejected.');
     }
 
     public function accept(Request $request, string $branch, string $guestRequest): RedirectResponse

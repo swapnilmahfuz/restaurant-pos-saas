@@ -103,6 +103,10 @@
         @yield('content')
     </main>
     </div>
+    @if (! empty($nav['alerts']))
+        <div id="guest-alerts" data-url="{{ $nav['alerts']['url'] }}" data-csrf="{{ csrf_token() }}" aria-live="assertive"></div>
+        <script src="{{ asset('guest-alerts.js') }}?v={{ @filemtime(public_path('guest-alerts.js')) }}" defer></script>
+    @endif
     @stack('scripts')
 </body>
 </html>

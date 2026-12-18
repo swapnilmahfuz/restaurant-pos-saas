@@ -86,6 +86,7 @@ final class Sidebar
 
         $groups = [['heading' => 'Workspace', 'items' => [self::item($request, 'Branches', route('staff.home'), 'building', ['staff.home'])]]];
         $modules = null;
+        $alerts = null;
 
         if ($branch) {
             $licensed = app(ModuleAccess::class)->forBranch($staff, $branch->id);
@@ -133,6 +134,9 @@ final class Sidebar
                     $counter?->can('orders.deliver') ? self::item($request, 'Ready to serve', route('staff.pos.ready', $branch), 'orders', ['staff.pos.ready']) : null,
                     $role === 'owner' ? self::item($request, 'Complimentary items', route('staff.pos.complimentary', $branch), 'hist', ['staff.pos.complimentary']) : null,
                 ]);
+            }
+            if ($tablesCounter?->can('tables.requests')) {
+                $alerts = ['url' => route('staff.tables.alerts', $branch)];
             }
             if ($tablesCounter) {
                 $pending = $request->routeIs('staff.tables.*') && $tablesCounter->can('tables.requests') ? Floor::pendingCount($tablesCounter) : null;
@@ -247,6 +251,7 @@ final class Sidebar
             'subtitle' => $branch?->name ?? 'All branches',
             'groups' => $groups,
             'modules' => $modules,
+            'alerts' => $alerts,
             'branches' => self::branches($request, $active, $branch),
             'combined' => $role === 'owner' && $active->count() > 1 && $branch
                 ? ['url' => route('staff.reports.dashboard', [$branch, 'all' => 1, 'range' => 'today']), 'active' => $request->routeIs('staff.reports.*') && $request->boolean('all')]

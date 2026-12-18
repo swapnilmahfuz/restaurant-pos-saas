@@ -235,8 +235,10 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('guest-ordering', [TablesController::class, 'guestOrdering'])->name('guest');
             Route::get('qr.pdf', [TablesController::class, 'pdf'])->name('pdf.all');
             Route::get('requests', [TablesController::class, 'requests'])->name('requests');
+            Route::get('requests/alerts', [TablesController::class, 'alerts'])->name('alerts');
             Route::get('requests/pending', [TablesController::class, 'pending'])->name('pending');
             Route::post('requests/{guestRequest}/verify', [TablesController::class, 'verify'])->whereNumber('guestRequest')->name('verify');
+            Route::post('requests/{guestRequest}/take', [TablesController::class, 'take'])->whereNumber('guestRequest')->name('take');
             Route::post('requests/{guestRequest}/accept', [TablesController::class, 'accept'])->whereNumber('guestRequest')->name('accept');
             Route::post('requests/{guestRequest}/reject', [TablesController::class, 'reject'])->whereNumber('guestRequest')->name('reject');
             Route::post('visits/{visit}/close', [TablesController::class, 'closeVisit'])->whereNumber('visit')->name('visit.close');
