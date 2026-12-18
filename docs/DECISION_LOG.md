@@ -426,3 +426,5 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Selecting a table in plan edit mode shows a small form to change its name, seats and shape.
 
 - Block size on the plan: with a block selected, Wider, Narrower, Taller and Shorter change its length and width one grid block at a time (tables, walls, doors and counters; minimum one block). The saved size is kept; it is reset to the seat-based default only when the table's seats or shape change.
+
+- The plan colours on the Tables page (free, busy, guest request waiting, inactive) refresh from the server every 10 seconds (`plan/states`). Only the colours change; nothing is stored in the browser, and the edit mode does not refresh so unsaved arrangements are never disturbed.

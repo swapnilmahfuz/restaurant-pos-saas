@@ -248,6 +248,18 @@ class TablesController
         ]);
     }
 
+    /** Live state of every table of the branch, for the plan colours: free, busy, req (guest request waiting) or off. */
+    public function states(Request $request, string $branch): JsonResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $busy = $counter->rows('table_visits')->where('status', 'open')->pluck('table_id')->flip();
+        $waiting = $counter->rows('guest_requests')->where('status', 'pending')->pluck('table_id')->flip();
+
+        return response()->json(['tables' => $counter->rows('dining_tables')->get(['id', 'is_active'])->mapWithKeys(
+            fn ($table) => [$table->id => ! $table->is_active ? 'off' : ($waiting->has($table->id) ? 'req' : ($busy->has($table->id) ? 'busy' : 'free'))]
+        )->all()]);
+    }
+
     public function pending(Request $request, string $branch): JsonResponse
     {
         $counter = $this->counter($request, $branch);

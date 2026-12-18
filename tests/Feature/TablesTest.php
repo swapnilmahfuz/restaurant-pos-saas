@@ -190,7 +190,9 @@ class TablesTest extends TestCase
         $area = (int) DB::table('floor_areas')->value('id');
         $this->assertSame($area, (int) DB::table('dining_tables')->value('area_id'));
         $this->assertSame(4, DB::table('plan_items')->where('area_id', $area)->count());   // four outer walls
-        $this->get($root)->assertHeader('Content-Security-Policy');
+        $this->get($root)->assertHeader('Content-Security-Policy')->assertSee('data-states=', false);
+        $this->getJson($root.'/plan/states')->assertOk()->assertJsonPath('tables.'.DB::table('dining_tables')->value('id'), 'free');
+        $this->get($root.'?edit=1')->assertDontSee('data-states=', false);
         $this->as($cashier)->get($root)->assertOk()->assertDontSee('Not on a plan yet');
 
         // floors and areas: names are unique, areas have their own plan

@@ -25,7 +25,7 @@
             <p>Drag a block to move it. Select a block, then use Wider, Narrower, Taller or Shorter (one grid block at a time) to change its length and width. A floor or area can be removed only when it has no tables. New tables are placed automatically; add them below.</p>
         @endif
         <div class="plan-wrap">
-            <div id="plan" class="plan @if ($editing) editing @endif" data-cols="{{ $cols }}" data-rows="{{ $rows }}">
+            <div id="plan" class="plan @if ($editing) editing @endif" @unless ($editing) data-states="{{ route('staff.tables.states', $counter->branch) }}" @endunless data-cols="{{ $cols }}" data-rows="{{ $rows }}">
                 @foreach ($planItems as $item)
                     <div class="pl pl-{{ $item->kind }} pl-x{{ $item->x }} pl-y{{ $item->y }} pl-w{{ $item->w }} pl-h{{ $item->h }}" data-kind="{{ $item->kind }}" data-label="{{ $item->label }}" data-x="{{ $item->x }}" data-y="{{ $item->y }}" data-w="{{ $item->w }}" data-h="{{ $item->h }}">@if ($item->kind === 'door'){{ $item->label ?: 'Door' }}@elseif ($item->kind === 'counter'){{ $item->label ?: 'Bar counter' }}@endif</div>
                 @endforeach
