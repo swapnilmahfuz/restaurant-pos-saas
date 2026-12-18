@@ -241,6 +241,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('qr.pdf', [TablesController::class, 'pdf'])->name('pdf.all');
             Route::get('requests', [TablesController::class, 'requests'])->name('requests');
             Route::get('requests/alerts', [TablesController::class, 'alerts'])->name('alerts');
+            Route::get('plan/states', [TablesController::class, 'states'])->name('states');
             Route::get('requests/pending', [TablesController::class, 'pending'])->name('pending');
             Route::post('requests/{guestRequest}/verify', [TablesController::class, 'verify'])->whereNumber('guestRequest')->name('verify');
             Route::post('requests/{guestRequest}/take', [TablesController::class, 'take'])->whereNumber('guestRequest')->name('take');
