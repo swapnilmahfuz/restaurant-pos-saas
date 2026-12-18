@@ -17,7 +17,7 @@ final class Billing
     public const ORDER_TYPES = ['dine_in' => 'Dine In', 'takeaway' => 'Takeaway', 'delivery' => 'Delivery'];
 
     /** Where a delivery order came from. The owner has not asked for an editable list yet, so the choices are fixed. */
-    public const DELIVERY_CHANNELS = ['own' => 'Own delivery', 'foodpanda' => 'Foodpanda', 'pathao' => 'Pathao Food', 'hungrynaki' => 'HungryNaki', 'other' => 'Other app or phone'];
+    public const DELIVERY_CHANNELS = ['own' => 'Own delivery', 'foodpanda' => 'Foodpanda', 'pathao' => 'Pathao Food', 'hungrynaki' => 'HungryNaki', 'other' => 'Other app or phone', 'home' => 'Home delivery'];
 
     public function execute(Counter $counter, array $input): int
     {
@@ -63,17 +63,26 @@ final class Billing
 
     private function order(Counter $counter, array $input): int
     {
-        $mode = $counter->branch->pos_billing_mode;
+        // A home delivery request accepted from its popup is always a Pay Later order: the customer pays the rider (cash on delivery).
+        $home = null;
+        if (isset($input['home_delivery_id'])) {
+            abort_unless($counter->can('delivery.requests'), 403);
+            $home = $counter->rows('delivery_requests')->where('id', $input['home_delivery_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($home->status === 'pending', 409, 'This request was already decided.');
+        }
+        $mode = $home ? 'pay_later' : $counter->branch->pos_billing_mode;
         abort_unless($input['mode'] === $mode, 409, 'The branch billing mode changed. Reload the counter.');
         $bill = isset($input['bill_id']) ? $this->bill($counter, $input['bill_id']) : null;
         abort_if($bill && ($bill->status !== 'open' || $bill->mode !== 'pay_later' || $mode !== 'pay_later'), 409, 'This visit is no longer open.');
 
-        $type = $bill ? $bill->order_type : ($input['order_type'] ?? 'dine_in');
+        $type = $home ? 'delivery' : ($bill ? $bill->order_type : ($input['order_type'] ?? 'dine_in'));
         abort_unless(array_key_exists($type, self::ORDER_TYPES), 422, 'Choose Dine In, Takeaway or Delivery.');
         $delivery = ['delivery_channel' => null, 'delivery_phone' => null, 'delivery_address' => null];
-        if ($type === 'delivery' && ! $bill) {
+        if ($home) {
+            $delivery = ['delivery_channel' => 'home', 'delivery_phone' => $home->phone, 'delivery_address' => $home->address];
+        } elseif ($type === 'delivery' && ! $bill) {
             $delivery = ['delivery_channel' => $input['delivery_channel'] ?? null, 'delivery_phone' => trim((string) ($input['delivery_phone'] ?? '')), 'delivery_address' => trim((string) ($input['delivery_address'] ?? ''))];
-            if (! array_key_exists((string) $delivery['delivery_channel'], self::DELIVERY_CHANNELS) || $delivery['delivery_phone'] === '' || $delivery['delivery_address'] === '') {
+            if (! array_key_exists((string) $delivery['delivery_channel'], self::DELIVERY_CHANNELS) || $delivery['delivery_channel'] === 'home' || $delivery['delivery_phone'] === '' || $delivery['delivery_address'] === '') {
                 throw ValidationException::withMessages(['delivery' => 'Delivery orders need the channel, the customer phone and the address.']);
             }
         }
@@ -139,6 +148,11 @@ final class Billing
             abort_unless($counter->can('pos.settle'), 403, 'You are not allowed to take payments.');
         }
 
+        if ($home) {
+            $input['home_charge'] = (int) $home->delivery_charge_minor;
+        } else {
+            unset($input['home_delivery_id'], $input['home_charge_product'], $input['home_charge']);
+        }
         [$snapshots, $amounts, $included, $subtotal] = $this->pricing($counter, $input['lines'], $input, true);
         abort_if($amounts['discount_minor'] > 0 && ! $counter->can('pos.discount'), 403, 'You are not allowed to give discounts.');
         [$total, $rounding] = $this->rounded($counter, array_sum($amounts) - 2 * $amounts['discount_minor']);
@@ -196,7 +210,7 @@ final class Billing
             'status' => 'accepted', 'preparation_status' => 'queued',
             'table_id' => $tableId, 'guest_request_id' => $request?->id,
             'staff_id' => $counter->staff->id, 'total_minor' => $total, 'rounding_minor' => $rounding,
-            'waiter_id' => $waiter, 'note' => filled($input['order_note'] ?? null) ? trim($input['order_note']) : null,
+            'waiter_id' => $waiter, 'note' => $home ? ($home->note ? Str::limit('Customer '.$home->name.' | '.$home->note, 250, '') : Str::limit('Customer '.$home->name, 250, '')) : (filled($input['order_note'] ?? null) ? trim($input['order_note']) : null),
             'created_at' => now(), 'updated_at' => now(),
         ]);
         foreach ($snapshots as $i => $line) {
@@ -226,6 +240,10 @@ final class Billing
             ]);
             Floor::record($counter->scope(), $tableId, $counter->staff->id, 'request.accepted', ['request_id' => $request->id, 'order_id' => $order]);
         }
+        if ($home) {
+            $counter->rows('delivery_requests')->where('id', $home->id)->update(['status' => 'accepted', 'decided_by' => $counter->staff->id, 'decided_at' => now(), 'order_id' => $order, 'bill_id' => $bill->id]);
+            $counter->audit('delivery.accepted', ['request_id' => $home->id, 'order_id' => $order, 'bill_id' => $bill->id]);
+        }
         if ($mode === 'pay_first') {
             $this->recordSettlement($counter, $bill, $payments, $total);
         }
@@ -243,6 +261,13 @@ final class Billing
     {
         $restaurant = $counter->staff->restaurant_id;
         $menu = Menu::available($counter)->whereIn('p.id', array_column($lines, 'product_id'))->get()->keyBy('id');
+        if (isset($input['home_delivery_id'], $input['home_charge_product'])) {
+            // the fixed delivery charge of a home delivery request: a hidden system item priced by the request, never sold from a menu
+            $system = DB::table('menu_products')->where('restaurant_id', $restaurant)->where('is_system', true)->where('id', $input['home_charge_product'])->first();
+            if ($system) {
+                $menu->put((int) $system->id, (object) ['id' => (int) $system->id, 'name' => $system->name, 'price_minor' => (int) $input['home_charge']]);
+            }
+        }
         $snapshots = [];
         $subtotal = 0;
         foreach ($lines as $line) {

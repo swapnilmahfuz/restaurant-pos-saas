@@ -9,7 +9,7 @@
         <p class="kot-heading">KITCHEN TOKEN</p>
         @if ($ticket->additional)<p class="kot-additional"><span class="additional">ADDITIONAL ORDER</span></p>@endif
         <p class="kot-support">Order #{{ $ticket->order_ref }}@if ($ticket->table) · Table {{ $ticket->table }}@endif</p>
-        @if ($ticket->order_type)<p class="kot-type">{{ strtoupper(\App\Domain\Pos\Billing::ORDER_TYPES[$ticket->order_type] ?? $ticket->order_type) }}</p>@endif
+        @if ($ticket->home)<p class="kot-type">HOME DELIVERY</p>@elseif ($ticket->order_type)<p class="kot-type">{{ strtoupper(\App\Domain\Pos\Billing::ORDER_TYPES[$ticket->order_type] ?? $ticket->order_type) }}</p>@endif
         <p class="kot-time">{{ \Illuminate\Support\Carbon::parse($ticket->created_at)->timezone('Asia/Dhaka')->format('h:i A') }}</p>
         @if ($ticket->collection_token !== null && $ticket->collection_token !== '')<p class="kot-token" aria-label="Token {{ $ticket->collection_token }}">{{ $ticket->collection_token }}</p>@endif
         <hr>

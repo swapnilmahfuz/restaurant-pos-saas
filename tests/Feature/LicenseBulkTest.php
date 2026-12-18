@@ -33,14 +33,14 @@ class LicenseBulkTest extends TestCase
         $this->put($url.'/licenses', ['mode' => 'save', 'modules' => ['pos']])->assertRedirect();      // unticking kitchen switches it off
         $this->assertSame(1, $count('restaurant_entitlements'));
         $this->put($url.'/licenses', ['mode' => 'all'])->assertRedirect();
-        $this->assertSame(11, $count('restaurant_entitlements'));
+        $this->assertSame(12, $count('restaurant_entitlements'));
         $this->put($url.'/licenses', ['mode' => 'none'])->assertRedirect();
         $this->assertSame(0, $count('restaurant_entitlements'));
         $this->put($url.'/licenses', ['mode' => 'bogus'])->assertSessionHasErrors('mode');
         $this->put($url.'/licenses', ['mode' => 'save', 'modules' => ['nonsense']])->assertSessionHasErrors('modules.0');
 
         $this->put($url.'/branches/'.$branch->id.'/licenses', ['mode' => 'all'])->assertRedirect();
-        $this->assertSame(11, $count('branch_entitlements', ['branch_id' => $branch->id]));
+        $this->assertSame(12, $count('branch_entitlements', ['branch_id' => $branch->id]));
         $this->assertSame(0, DB::table('branch_entitlements')->where('restaurant_id', $other->id)->count());
         $this->put($url.'/branches/'.$otherBranch->id.'/licenses', ['mode' => 'all'])->assertNotFound();   // another restaurant's branch
         $this->assertSame(0, DB::table('branch_entitlements')->where('restaurant_id', $other->id)->count());

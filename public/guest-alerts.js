@@ -46,7 +46,41 @@ function form(action, csrf, extra) {
     return node;
 }
 
+function deliveryCard(request, csrf) {
+    const box = element('section', undefined, 'guest-alert is-home');
+    box.append(element('h3', 'New HOME DELIVERY request'));
+    box.append(element('p', request.name));
+    const call = element('a', 'Call ' + request.phone);
+    call.href = 'tel:' + request.phone;
+    box.append(call);
+    box.append(element('p', request.address, 'guest-alert-note'));
+    const list = element('ul');
+    request.items.forEach((item) => list.append(element('li', item)));
+    box.append(list);
+    if (request.note) box.append(element('p', 'Note: ' + request.note, 'guest-alert-note'));
+    box.append(element('p', request.total + ' (delivery charge ' + request.charge + ' included) · cash on delivery', 'guest-alert-total'));
+    box.append(element('p', 'You may call the customer first. Accept sends the order to the kitchen.', 'guest-alert-note'));
+    const row = element('div', undefined, 'guest-alert-actions');
+    if (request.can_accept) {
+        const accept = form(request.take, csrf);
+        const ok = element('button', 'Accept', 'guest-alert-accept');
+        accept.append(ok);
+        row.append(accept);
+    }
+    const decline = form(request.reject, csrf);
+    const reason = element('input');
+    reason.name = 'reason';
+    reason.maxLength = 250;
+    reason.placeholder = 'Reason (optional)';
+    reason.setAttribute('aria-label', 'Reason for declining (optional)');
+    decline.append(reason, element('button', 'Decline', 'guest-alert-decline'));
+    row.append(decline);
+    box.append(row);
+    return box;
+}
+
 function card(request, csrf) {
+    if (request.kind === 'delivery') return deliveryCard(request, csrf);
     const box = element('section', undefined, 'guest-alert');
     box.append(element('h3', 'New guest request · Table ' + request.table));
     const list = element('ul');
@@ -79,12 +113,16 @@ function card(request, csrf) {
 async function refresh() {
     if (!host || !navigator.onLine) return;
     try {
-        const response = await fetch(host.dataset.url, {headers: {'Accept': 'application/json'}, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000)});
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!Array.isArray(data.requests)) return;
+        const urls = [host.dataset.url, host.dataset.deliveryUrl].filter(Boolean);
+        const lists = await Promise.all(urls.map(async (url) => {
+            const response = await fetch(url, {headers: {'Accept': 'application/json'}, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000)});
+            if (!response.ok) return null;
+            const data = await response.json();
+            return Array.isArray(data.requests) ? data.requests : null;
+        }));
+        if (lists.some((list) => list === null)) return;
         const paying = new URLSearchParams(location.search).get('guest_request');
-        const shown = data.requests.filter((request) => String(request.id) !== paying);
+        const shown = lists.flat().filter((request) => request.kind === 'delivery' || String(request.id) !== paying);
         waiting = shown.length;
         if (waiting && !ringing) {
             beep();
@@ -92,7 +130,7 @@ async function refresh() {
         }
         const typing = host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
         if (!typing) host.replaceChildren(...shown.map((request) => card(request, host.dataset.csrf)));
-        document.title = shown.length ? '(' + shown.length + ') Guest request · ' + baseTitle : baseTitle;
+        document.title = shown.length ? '(' + shown.length + ') New request · ' + baseTitle : baseTitle;
     } catch {
         // keep what is shown; the next check tries again
     }

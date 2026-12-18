@@ -59,6 +59,8 @@ final class Permissions
         'payroll.run' => 'Prepare payroll previews and finalise approved payroll',
         'payroll.pay' => 'Record salary payments',
         'payroll.export' => 'Download payroll and attendance reports and payslips',
+        'delivery.requests' => 'Accept or decline home delivery requests, release orders to riders and record received payment (payment also needs the payment permission)',
+        'delivery.manage' => 'Switch home delivery on or off, set its link, delivery charge and opening hours',
         'orders.deliver' => 'Mark ready items as served (waiters: only their own tables)',
     ];
 
@@ -67,8 +69,8 @@ final class Permissions
 
     /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.complimentary', 'pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'crm.capture', 'crm.view', 'crm.manage', 'reservations.view', 'reservations.manage', 'reservations.advance', 'reservations.refund', 'inventory.view', 'inventory.ingredients', 'inventory.recipes', 'inventory.approve', 'inventory.receive', 'inventory.adjust', 'inventory.export', 'procurement.view', 'procurement.suppliers', 'procurement.request', 'procurement.approve', 'procurement.receive', 'procurement.pay', 'procurement.transfer', 'procurement.demand', 'payroll.view', 'payroll.roster', 'payroll.attendance', 'payroll.leave'],
-        'cashier' => ['pos.complimentary', 'pos.discount', 'pos.settle', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'crm.capture', 'reservations.view', 'reservations.manage', 'reservations.advance'],
+        'manager' => ['pos.complimentary', 'pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'delivery.requests', 'delivery.manage', 'crm.capture', 'crm.view', 'crm.manage', 'reservations.view', 'reservations.manage', 'reservations.advance', 'reservations.refund', 'inventory.view', 'inventory.ingredients', 'inventory.recipes', 'inventory.approve', 'inventory.receive', 'inventory.adjust', 'inventory.export', 'procurement.view', 'procurement.suppliers', 'procurement.request', 'procurement.approve', 'procurement.receive', 'procurement.pay', 'procurement.transfer', 'procurement.demand', 'payroll.view', 'payroll.roster', 'payroll.attendance', 'payroll.leave'],
+        'cashier' => ['pos.complimentary', 'pos.discount', 'pos.settle', 'delivery.requests', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'crm.capture', 'reservations.view', 'reservations.manage', 'reservations.advance'],
         'waiter' => ['pos.complimentary', 'tables.order', 'orders.deliver', 'crm.capture', 'reservations.view'],
         'hr' => ['payroll.view', 'payroll.salary', 'payroll.employees', 'payroll.roster', 'payroll.attendance', 'payroll.leave', 'payroll.advances', 'payroll.run', 'payroll.pay', 'payroll.export'],
         // chefs, procurement and HR staff are not configurable roles (yet); these are fixed defaults

@@ -28,6 +28,24 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(40)->by('guest-order:ip:'.$request->ip()),
         ]);
 
+        RateLimiter::for('shop-view', fn (Request $request) => Limit::perMinute(90)->by('shop-view:ip:'.$request->ip()));
+        RateLimiter::for('shop-signup', fn (Request $request) => [
+            Limit::perHour(8)->by('shop-signup:ip:'.$request->ip()),
+            Limit::perHour(200)->by('shop-signup:global'),
+        ]);
+        RateLimiter::for('shop-login', fn (Request $request) => [
+            Limit::perMinute(20)->by('shop-login:ip:'.$request->ip()),
+            Limit::perMinute(5)->by('shop-login:who:'.hash('sha256', is_scalar($request->input('phone')) ? preg_replace('/\D+/', '', (string) $request->input('phone')) : '')),
+        ]);
+        RateLimiter::for('shop-forgot', fn (Request $request) => [
+            Limit::perHour(6)->by('shop-forgot:ip:'.$request->ip()),
+            Limit::perHour(3)->by('shop-forgot:who:'.hash('sha256', is_scalar($request->input('phone')) ? preg_replace('/\D+/', '', (string) $request->input('phone')) : '')),
+        ]);
+        RateLimiter::for('shop-order', fn (Request $request) => [
+            Limit::perMinute(6)->by('shop-order:ip:'.$request->ip()),
+            Limit::perMinute(4)->by('shop-order:who:'.($request->user('customer')?->id ?? 'none')),
+        ]);
+
         RateLimiter::for('demo-request', fn (Request $request) => [
             Limit::perHour(5)->by('demo-request:ip:'.$request->ip()),
             Limit::perHour(100)->by('demo-request:global'),

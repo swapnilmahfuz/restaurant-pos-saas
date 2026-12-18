@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Domain\Commercial\ModuleAccess;
+use App\Domain\Delivery\Delivery;
 use App\Domain\Pos\Counter;
 use App\Domain\Tables\Floor;
 use App\Models\Staff;
@@ -38,6 +39,7 @@ final class Sidebar
         'operations' => 'M13 2L4 14h7l-1 8 9-12h-7z',
         'receipts' => 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
         'kitchen' => 'M6 3v8a2 2 0 0 0 2 2v8M10 3v8M18 3c-2 2-3 5-3 8h3v10',
+        'delivery' => 'M3 17h2a2 2 0 1 0 4 0h6a2 2 0 1 0 4 0h1v-5l-3-4h-4v9M3 7h9v10M6 17h.01M18 17h.01',
         'building' => 'M4 21V8l8-5 8 5v13M9 21v-6h6v6',
     ];
 
@@ -87,6 +89,7 @@ final class Sidebar
         $groups = [['heading' => 'Workspace', 'items' => [self::item($request, 'Branches', route('staff.home'), 'building', ['staff.home'])]]];
         $modules = null;
         $alerts = null;
+        $deliverySwitch = null;
 
         if ($branch) {
             $licensed = app(ModuleAccess::class)->forBranch($staff, $branch->id);
@@ -124,6 +127,17 @@ final class Sidebar
             if ($pos) {
                 $work[] = self::item($request, 'Order history', route('staff.pos.history', $branch), 'hist', ['staff.pos.history', 'staff.pos.bill'], null, $request->routeIs('staff.pos.history', 'staff.pos.bill') && ! $historyOpen);
             }
+            $delivery = $has('delivery') && $pos ? self::counter(fn () => Counter::open($staff, (string) $branch->id, 'delivery')) : null;
+            if ($delivery) {
+                $item = self::item($request, 'Home delivery', route('staff.delivery.index', $branch), 'delivery', ['staff.delivery.*']);
+                if ($delivery->can('delivery.requests')) {
+                    $waiting = Delivery::pending($delivery);
+                    $alerts = ['delivery' => route('staff.delivery.alerts', $branch)];
+                    $item['label'] .= $waiting > 0 ? ' ('.$waiting.')' : '';
+                }
+                $work[] = $item;
+                $deliverySwitch = $delivery->can('delivery.manage') ? ['on' => (bool) $branch->delivery_switch, 'url' => route('staff.delivery.switch', $branch)] : ['on' => (bool) $branch->delivery_switch, 'url' => null];
+            }
             if ($reports?->can('reports.view')) {
                 $work[] = self::item($request, 'Expenses', route('staff.reports.expenses', $branch), 'exp', ['staff.reports.expenses']);
             }
@@ -136,7 +150,7 @@ final class Sidebar
                 ]);
             }
             if ($tablesCounter?->can('tables.requests')) {
-                $alerts = ['url' => route('staff.tables.alerts', $branch)];
+                $alerts = ($alerts ?? []) + ['url' => route('staff.tables.alerts', $branch)];
             }
             if ($tablesCounter) {
                 $pending = $request->routeIs('staff.tables.*') && $tablesCounter->can('tables.requests') ? Floor::pendingCount($tablesCounter) : null;
@@ -252,6 +266,7 @@ final class Sidebar
             'groups' => $groups,
             'modules' => $modules,
             'alerts' => $alerts,
+            'deliverySwitch' => $deliverySwitch,
             'branches' => self::branches($request, $active, $branch),
             'combined' => $role === 'owner' && $active->count() > 1 && $branch
                 ? ['url' => route('staff.reports.dashboard', [$branch, 'all' => 1, 'range' => 'today']), 'active' => $request->routeIs('staff.reports.*') && $request->boolean('all')]

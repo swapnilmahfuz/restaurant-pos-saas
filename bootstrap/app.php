@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['active' => RequireActiveAccount::class, 'today' => TodayOnReload::class]);
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireActiveAccount::class);
         $middleware->prependToPriorityList(RequireActiveAccount::class, HideCentralFromGuests::class);
-        $middleware->redirectGuestsTo(fn (Request $request) => route('staff.login'));
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('my/*') ? route('shop.signin') : route('staff.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

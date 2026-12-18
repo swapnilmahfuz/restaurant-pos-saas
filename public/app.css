@@ -561,3 +561,21 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
 .guest-alert-actions input[name="reason"] { min-width: 0; flex: 1; }
 .guest-alert-actions button { min-height: 42px; font-weight: 700; }
 .guest-alert-accept { background: var(--brand, #995940); color: #fff; }
+
+/* Home delivery switch in the header, and the purple home-delivery card marks */
+.delivery-switch { display: inline-flex; margin: 0; }
+.delivery-switch button, span.delivery-switch { border: 0; border-radius: 999px; padding: .4rem .85rem; font-weight: 800; font-size: .82rem; color: #fff; cursor: pointer; min-height: 36px; align-items: center; }
+.delivery-switch .ds-on, span.delivery-switch.ds-on { background: #1f9d55; }
+.delivery-switch .ds-off, span.delivery-switch.ds-off { background: #c0392b; }
+.home-badge { display: inline-block; background: #7b3fa0; color: #fff; border-radius: 999px; padding: .1rem .55rem; font-size: .72rem; font-weight: 800; letter-spacing: .02em; }
+.is-home { border-color: #7b3fa0 !important; background: #f6eefb; }
+.guest-alert.is-home { border-color: #7b3fa0; }
+.dl-section { margin-bottom: 1rem; }
+.dl-row { border: 2px solid #7b3fa0; border-radius: 14px; padding: .8rem; margin: .6rem 0; }
+.dl-row header { display: flex; flex-wrap: wrap; gap: .6rem; align-items: baseline; }
+.dl-row ul { margin: .3rem 0; padding-left: 1.1rem; }
+.dl-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-top: .5rem; }
+.dl-actions form { display: flex; gap: .4rem; margin: 0; }
+.dl-day { display: grid; grid-template-columns: 9rem 1fr 1fr; gap: .5rem; align-items: center; margin: .25rem 0; }
+.dl-settings { display: grid; gap: .8rem; max-width: 36rem; }
+.dl-confirm { display: flex; gap: .4rem; align-items: center; }

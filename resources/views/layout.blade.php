@@ -65,6 +65,17 @@
         @endif
         <a class="brand" href="{{ auth('central')->check() ? route('central.home') : route('staff.home', ['workspace' => 1]) }}">Restaurant POS</a>
         <nav aria-label="Account">
+            @if (! empty($nav['deliverySwitch']))
+                @if ($nav['deliverySwitch']['url'])
+                    <form method="POST" action="{{ $nav['deliverySwitch']['url'] }}" class="delivery-switch">
+                        @csrf
+                        <input type="hidden" name="on" value="{{ $nav['deliverySwitch']['on'] ? 0 : 1 }}">
+                        <button type="submit" @class(['ds-on' => $nav['deliverySwitch']['on'], 'ds-off' => ! $nav['deliverySwitch']['on']]) title="Press to turn home delivery {{ $nav['deliverySwitch']['on'] ? 'off' : 'on' }}">Home delivery: {{ $nav['deliverySwitch']['on'] ? 'ON' : 'OFF' }}</button>
+                    </form>
+                @else
+                    <span @class(['delivery-switch', 'ds-on' => $nav['deliverySwitch']['on'], 'ds-off' => ! $nav['deliverySwitch']['on']])>Home delivery: {{ $nav['deliverySwitch']['on'] ? 'ON' : 'OFF' }}</span>
+                @endif
+            @endif
             @if (! empty($nav['branches']))
                 <details class="branch-menu">
                     <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg><span class="bn">{{ $nav['current'] }}</span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
@@ -104,7 +115,7 @@
     </main>
     </div>
     @if (! empty($nav['alerts']))
-        <div id="guest-alerts" data-url="{{ $nav['alerts']['url'] }}" data-csrf="{{ csrf_token() }}" aria-live="assertive"></div>
+        <div id="guest-alerts" @if (! empty($nav['alerts']['url'])) data-url="{{ $nav['alerts']['url'] }}" @endif @if (! empty($nav['alerts']['delivery'])) data-delivery-url="{{ $nav['alerts']['delivery'] }}" @endif data-csrf="{{ csrf_token() }}" aria-live="assertive"></div>
         <script src="{{ asset('guest-alerts.js') }}?v={{ @filemtime(public_path('guest-alerts.js')) }}" defer></script>
     @endif
     @stack('scripts')

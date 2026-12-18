@@ -15,6 +15,7 @@ final class ModuleCatalog
         'inventory' => ['Recipes and inventory', 'advanced', ['owner', 'manager', 'chef', 'procurement']],
         'procurement' => ['Procurement and forecasting', 'advanced', ['owner', 'manager', 'procurement']],
         'payroll' => ['HR and payroll', 'advanced', ['owner', 'manager', 'hr']],
+        'delivery' => ['Home delivery', 'advanced', ['owner', 'manager', 'cashier']],
         'operations' => ['Advanced operations', 'advanced', ['owner', 'manager']],
     ];
 

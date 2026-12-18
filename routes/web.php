@@ -4,6 +4,7 @@ use App\Domain\Commercial\ModuleCatalog;
 use App\Http\Controllers\CentralWorkspaceController;
 use App\Http\Controllers\CounterController;
 use App\Http\Controllers\CrmController;
+use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\IntegrationsController;
 use App\Http\Controllers\InventoryController;
@@ -20,6 +21,8 @@ use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReservationsController;
 use App\Http\Controllers\SandboxController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\ShopAccountController;
+use App\Http\Controllers\ShopController;
 use App\Http\Controllers\StaffAccountController;
 use App\Http\Controllers\StaffWorkspaceController;
 use App\Http\Controllers\TablesController;
@@ -229,6 +232,16 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('orders/{order}/reopen', [KitchenController::class, 'reopen'])->whereNumber('order')->name('reopen');
             Route::get('orders/{order}/ticket', [KitchenController::class, 'ticket'])->whereNumber('order')->name('ticket');
         });
+        Route::prefix('branches/{branch}/delivery')->name('delivery.')->group(function (): void {
+            Route::get('/', [DeliveryController::class, 'index'])->name('index');
+            Route::get('alerts', [DeliveryController::class, 'alerts'])->name('alerts');
+            Route::post('switch', [DeliveryController::class, 'switch'])->name('switch');
+            Route::post('settings', [DeliveryController::class, 'settings'])->name('settings');
+            Route::post('requests/{deliveryRequest}/accept', [DeliveryController::class, 'accept'])->whereNumber('deliveryRequest')->name('accept');
+            Route::post('requests/{deliveryRequest}/decline', [DeliveryController::class, 'decline'])->whereNumber('deliveryRequest')->name('decline');
+            Route::post('requests/{deliveryRequest}/release', [DeliveryController::class, 'release'])->whereNumber('deliveryRequest')->name('release');
+            Route::post('requests/{deliveryRequest}/receive', [DeliveryController::class, 'receive'])->whereNumber('deliveryRequest')->name('receive');
+        });
         Route::prefix('branches/{branch}/tables')->name('tables.')->group(function (): void {
             Route::get('/', [TablesController::class, 'index'])->name('index');
             Route::post('/', [TablesController::class, 'save'])->name('save');
@@ -297,3 +310,26 @@ Route::prefix('central')->name('central.')->group(function (): void {
         });
     });
 });
+
+// Customer accounts and the public order pages. Kept last: a branch link is one word that no earlier route uses.
+Route::prefix('my')->name('shop.')->group(function (): void {
+    Route::get('signup', [ShopAccountController::class, 'signupForm'])->middleware('throttle:shop-view')->name('signup');
+    Route::post('signup', [ShopAccountController::class, 'signup'])->middleware('throttle:shop-signup');
+    Route::get('signin', [ShopAccountController::class, 'signinForm'])->middleware('throttle:shop-view')->name('signin');
+    Route::post('signin', [ShopAccountController::class, 'signin'])->middleware('throttle:shop-login');
+    Route::post('signout', [ShopAccountController::class, 'signout'])->name('signout');
+    Route::get('forgot', [ShopAccountController::class, 'forgotForm'])->middleware('throttle:shop-view')->name('forgot');
+    Route::post('forgot', [ShopAccountController::class, 'forgot'])->middleware('throttle:shop-forgot');
+    Route::get('reset/{token}', [ShopAccountController::class, 'resetForm'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:shop-view')->name('reset');
+    Route::post('reset/{token}', [ShopAccountController::class, 'reset'])->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:shop-login');
+    Route::middleware(['auth:customer', AuthenticateSession::class])->group(function (): void {
+        Route::get('orders', [ShopAccountController::class, 'orders'])->name('orders');
+        Route::get('orders/{id}', [ShopAccountController::class, 'order'])->whereNumber('id')->name('order');
+    });
+});
+
+$shopSlug = '[a-z0-9]+(-[a-z0-9]+)*';
+Route::get('{slug}', [ShopController::class, 'show'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.show');
+Route::post('{slug}/review', [ShopController::class, 'review'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.review');
+Route::get('{slug}/cart', [ShopController::class, 'cart'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.cart');
+Route::post('{slug}/order', [ShopController::class, 'order'])->where('slug', $shopSlug)->middleware('throttle:shop-order')->name('shop.submit');
