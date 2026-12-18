@@ -114,6 +114,7 @@ class TablesController
         $valid = validator($data, [
             'tables' => ['present', 'array', 'max:300'], 'tables.*.id' => ['required', 'integer', 'min:1'],
             'items' => ['present', 'array', 'max:300'], 'items.*.kind' => ['required', Rule::in(Plan::KINDS)], 'items.*.label' => ['nullable', 'string', 'max:40'],
+            'tables.*.seats' => ['nullable', 'array:top,right,bottom,left'], 'tables.*.seats.*' => ['required', 'integer', 'min:0', 'max:50'],
         ] + collect($block)->mapWithKeys(fn ($rule, $key) => ['tables.*.'.$key => $rule, 'items.*.'.$key => $rule])->all())->validate();
         $counter->locked(fn (Counter $locked) => Plan::saveLayout($locked, (int) $area, $valid['tables'], $valid['items']));
 
@@ -126,7 +127,7 @@ class TablesController
         $input = $request->validate([
             'id' => ['nullable', 'integer', 'min:1'],
             'code' => ['required', 'string', 'max:20', 'regex:/\A[\pL\pN][\pL\pN \-_.#]*\z/u'],
-            'type' => ['required', Rule::in(array_keys(Floor::TYPES))],
+            'type' => ['nullable', Rule::in(array_keys(Floor::TYPES))],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
             'section' => ['nullable', 'string', 'max:40'],
             'shape' => ['nullable', Rule::in(['square', 'round'])],

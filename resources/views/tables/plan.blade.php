@@ -33,7 +33,7 @@
                     @php($state = ! $t->is_active ? 'off' : ($waiting->has($t->id) ? 'req' : ($visits->has($t->id) ? 'busy' : '')))
                     @php($classes = 'pl pl-table '.($t->shape === 'round' ? 'round ' : '').$state.' pl-x'.$t->plan_x.' pl-y'.$t->plan_y.' pl-w'.$t->plan_w.' pl-h'.$t->plan_h)
                     @if ($editing)
-                        <div class="{{ $classes }}" data-kind="table" data-id="{{ $t->id }}" data-x="{{ $t->plan_x }}" data-y="{{ $t->plan_y }}" data-w="{{ $t->plan_w }}" data-h="{{ $t->plan_h }}">
+                        <div class="{{ $classes }}" data-kind="table" data-id="{{ $t->id }}" data-code="{{ $t->code }}" data-seats="{{ $t->capacity }}" data-shape="{{ $t->shape }}" data-t="{{ \App\Domain\Tables\Plan::sides($t)['top'] }}" data-r="{{ \App\Domain\Tables\Plan::sides($t)['right'] }}" data-b="{{ \App\Domain\Tables\Plan::sides($t)['bottom'] }}" data-l="{{ \App\Domain\Tables\Plan::sides($t)['left'] }}" data-x="{{ $t->plan_x }}" data-y="{{ $t->plan_y }}" data-w="{{ $t->plan_w }}" data-h="{{ $t->plan_h }}">
                             @include('tables.plan-table')
                         </div>
                     @else
@@ -52,6 +52,17 @@
                 <form method="POST" action="{{ route('staff.tables.layout', [$counter->branch, $area->id]) }}" id="plan-form">@csrf<input type="hidden" name="edit" value="1"><input type="hidden" name="layout" id="plan-layout"><button type="submit">Save layout</button></form>
             </div>
             <p id="plan-note" role="status"></p>
+            <form method="POST" action="{{ route('staff.tables.save', $counter->branch) }}" id="plan-table-form" hidden>
+                @csrf
+                <input type="hidden" name="id" id="pt-id"><input type="hidden" name="area_id" value="{{ $area->id }}"><input type="hidden" name="edit" value="1">
+                <strong>Selected table</strong>
+                <label>Name <input name="code" id="pt-code" maxlength="20" required></label>
+                <label>Seats <input type="number" name="capacity" id="pt-seats" min="1" max="50" required></label>
+                <label>Shape <select name="shape" id="pt-shape"><option value="square">Square / rectangle</option><option value="round">Round</option></select></label>
+                <button type="submit">Save table</button>
+                <small>Saving a table reloads the page; save the layout first if you moved blocks.</small>
+            </form>
+            <p>Drag a seat dot toward another side of the table to change where the chairs are. Then press Save layout.</p>
         @endif
     @endif
     @if ($unplaced->isNotEmpty())

@@ -279,6 +279,35 @@ class TablesTest extends TestCase
         $this->assertSame(0, DB::table('floors')->where('name', 'Nope')->count());
     }
 
+    public function test_seats_decide_the_type_and_the_owner_arranges_seats_around_the_table(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $root = $this->root($branch);
+        $this->as($owner)->get($root)->assertOk();
+        $this->post($root, ['code' => 'T1', 'capacity' => 2, 'shape' => 'square'])->assertRedirect();   // no type sent: seats decide
+        $table = DB::table('dining_tables')->where('code', 'T1')->first();
+        $this->assertSame('two_seater', $table->type);
+        $this->get($root)->assertSee('2 seats');
+
+        // seats per side must add up to the seats of the table; the default split is half and half
+        $area = (int) $table->area_id;
+        $walls = DB::table('plan_items')->where('area_id', $area)->get(['kind', 'label', 'x', 'y', 'w', 'h'])->map(fn ($row) => (array) $row)->all();
+        $block = ['id' => $table->id, 'x' => 5, 'y' => 5, 'w' => 2, 'h' => 2];
+        $save = fn (array $seats) => $this->post($root.'/areas/'.$area.'/layout', ['layout' => json_encode(['tables' => [$block + ['seats' => $seats]], 'items' => $walls])]);
+        $save(['top' => 1, 'right' => 1, 'bottom' => 1, 'left' => 0])->assertStatus(422);
+        $save(['top' => 1, 'right' => 1])->assertStatus(422);
+        $save(['top' => 0, 'right' => 1, 'bottom' => 0, 'left' => 1])->assertRedirect();
+        $this->assertSame([0, 1, 0, 1], array_map('intval', [DB::table('dining_tables')->value('seats_top'), DB::table('dining_tables')->value('seats_right'), DB::table('dining_tables')->value('seats_bottom'), DB::table('dining_tables')->value('seats_left')]));
+        $this->get($root.'?edit=1')->assertSee('data-l="1"', false)->assertSee('data-r="1"', false);
+
+        // more seats: same spot, bigger block, seats go back to the default split
+        $this->post($root, ['id' => $table->id, 'code' => 'T1', 'capacity' => 6, 'shape' => 'square', 'area_id' => $area])->assertRedirect();
+        $after = DB::table('dining_tables')->first();
+        $this->assertSame('family', $after->type);
+        $this->assertSame([5, 5, 4, 3], [(int) $after->plan_x, (int) $after->plan_y, (int) $after->plan_w, (int) $after->plan_h]);
+        $this->assertNull($after->seats_top);
+    }
+
     public function test_popup_lists_pending_requests_and_accepts_or_declines_directly(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

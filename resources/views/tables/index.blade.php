@@ -70,7 +70,6 @@
                         @csrf
                         <input type="hidden" name="id" value="{{ $table->id }}">
                         <label>Code <input name="code" value="{{ $table->code }}" maxlength="20" required></label>
-                        <label>Type <select name="type">@foreach ($types as $code => $type)<option value="{{ $code }}" @selected($table->type === $code)>{{ $type[0] }}</option>@endforeach</select></label>
                         <label>Seats <input type="number" name="capacity" min="1" max="50" value="{{ $table->capacity }}" required></label>
                         <label>Shape <select name="shape"><option value="square" @selected($table->shape === 'square')>Square / rectangle</option><option value="round" @selected($table->shape === 'round')>Round</option></select></label>
                         <label>Area <select name="area_id">@foreach ($floors as $each)<optgroup label="{{ $each->name }}">@foreach ($each->areas as $option)<option value="{{ $option->id }}" @selected((int) $table->area_id === $option->id)>{{ $option->name }}</option>@endforeach</optgroup>@endforeach</select></label>
@@ -103,7 +102,6 @@
         <form method="POST" action="{{ route('staff.tables.save', $counter->branch) }}">
             @csrf
             <label>Code <input name="code" maxlength="20" required></label>
-            <label>Type <select name="type">@foreach ($types as $code => $type)<option value="{{ $code }}">{{ $type[0] }} (usually {{ $type[1] }})</option>@endforeach</select></label>
             <label>Seats <input type="number" name="capacity" min="1" max="50" value="4" required></label>
             <label>Shape <select name="shape"><option value="square">Square / rectangle</option><option value="round">Round</option></select></label>
             <label>Area <select name="area_id">@foreach ($floors as $each)<optgroup label="{{ $each->name }}">@foreach ($each->areas as $option)<option value="{{ $option->id }}" @selected($area && $option->id === $area->id)>{{ $option->name }}</option>@endforeach</optgroup>@endforeach</select></label>

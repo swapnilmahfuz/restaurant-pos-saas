@@ -1,4 +1,5 @@
-@php($top = intdiv($t->capacity + 1, 2))
-<span class="chairs top" aria-hidden="true">@for ($i = 0; $i < min($top, 6); $i++)<i></i>@endfor</span>
-<span>{{ $t->code }}</span><small>{{ $t->capacity }} seats</small>
-<span class="chairs bottom" aria-hidden="true">@for ($i = 0; $i < min($t->capacity - $top, 6); $i++)<i></i>@endfor</span>
+@php($sides = \App\Domain\Tables\Plan::sides($t))
+@foreach (['top', 'bottom', 'left', 'right'] as $side)
+    <span class="chairs {{ $side }}" aria-hidden="true">@for ($i = 0; $i < min($sides[$side], 12); $i++)<i></i>@endfor</span>
+@endforeach
+<span>{{ $t->code }}</span><small>{{ $t->capacity }} {{ $t->capacity === 1 ? 'seat' : 'seats' }}</small>

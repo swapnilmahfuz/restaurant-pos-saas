@@ -63,7 +63,7 @@ final class Floor
     public static function save(Counter $counter, ?int $id, array $input): int
     {
         abort_unless($counter->can('tables.manage'), 403);
-        $values = ['code' => $input['code'], 'type' => $input['type'], 'capacity' => (int) $input['capacity'], 'section' => $input['section'] ?? null, 'shape' => $input['shape'] ?? 'square'];
+        $values = ['code' => $input['code'], 'type' => Plan::typeFor((int) $input['capacity']), 'capacity' => (int) $input['capacity'], 'section' => $input['section'] ?? null, 'shape' => $input['shape'] ?? 'square'];
         $areaId = isset($input['area_id']) ? (int) $input['area_id'] : null;
         if ($areaId !== null) {
             abort_unless($counter->rows('floor_areas')->where('id', $areaId)->exists(), 404);
@@ -85,9 +85,10 @@ final class Floor
             $counter->rows('dining_tables')->where('id', $id)->update($values + ['updated_at' => now()]);
             self::event($counter, $id, 'table.updated', ['from' => array_intersect_key($before, $values), 'to' => $values]);
             $areaId ??= $before['area_id'];
-            $moved = $areaId !== null && ((int) $areaId !== (int) $before['area_id'] || $before['shape'] !== $values['shape'] || (int) $before['capacity'] !== $values['capacity']);
-            if ($moved) {
+            if ($areaId !== null && (int) $areaId !== (int) $before['area_id']) {
                 Plan::place($counter, $id, (int) $areaId);
+            } elseif ($before['shape'] !== $values['shape'] || (int) $before['capacity'] !== $values['capacity']) {
+                Plan::refit($counter, $id);
             }
 
             return $id;

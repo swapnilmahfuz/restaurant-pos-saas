@@ -35,19 +35,58 @@ if (plan && tools) {
         return !blocks().some((other) => other !== el && (solid(other) || other.dataset.kind === 'wall') && overlaps(box, read(other)));
     }
 
+    const sideKeys = {top: 't', right: 'r', bottom: 'b', left: 'l'};
+    const tableForm = document.querySelector('#plan-table-form');
+
+    function renderChairs(el) {
+        for (const [side, key] of Object.entries(sideKeys)) {
+            const box = el.querySelector('.chairs.' + side);
+            box.replaceChildren(...Array.from({length: Math.min(Number(el.dataset[key]), 12)}, () => document.createElement('i')));
+        }
+    }
+
     function select(el) {
         plan.querySelectorAll('.sel').forEach((other) => other.classList.remove('sel'));
         selected = el;
         el?.classList.add('sel');
         const table = el?.dataset.kind === 'table';
+        if (tableForm) {
+            tableForm.hidden = !table;
+            if (table) {
+                document.querySelector('#pt-id').value = el.dataset.id;
+                document.querySelector('#pt-code').value = el.dataset.code;
+                document.querySelector('#pt-seats').value = el.dataset.seats;
+                document.querySelector('#pt-shape').value = el.dataset.shape;
+            }
+        }
         document.querySelector(buttons.rotate).disabled = !el;
         document.querySelector(buttons.longer).disabled = !el || table;
         document.querySelector(buttons.shorter).disabled = !el || table;
         document.querySelector(buttons.remove).disabled = !el || table;
     }
 
+    // Dragging a seat dot toward another side of its table moves that seat there.
+    function dragChair(event, el) {
+        event.preventDefault();
+        let from = ['top', 'right', 'bottom', 'left'].find((side) => event.target.closest('.chairs').classList.contains(side));
+        plan.setPointerCapture(event.pointerId);
+        plan.onpointermove = (move) => {
+            const box = el.getBoundingClientRect();
+            const nx = (move.clientX - (box.left + box.width / 2)) / (box.width / 2);
+            const ny = (move.clientY - (box.top + box.height / 2)) / (box.height / 2);
+            const to = Math.abs(ny) > Math.abs(nx) ? (ny < 0 ? 'top' : 'bottom') : (nx < 0 ? 'left' : 'right');
+            if (to === from || Number(el.dataset[sideKeys[from]]) < 1) return;
+            el.dataset[sideKeys[from]] = Number(el.dataset[sideKeys[from]]) - 1;
+            el.dataset[sideKeys[to]] = Number(el.dataset[sideKeys[to]]) + 1;
+            from = to;
+            renderChairs(el);
+        };
+        plan.onpointerup = () => { plan.onpointermove = null; plan.onpointerup = null; };
+    }
+
     plan.addEventListener('pointerdown', (event) => {
         const el = event.target.closest('.pl');
+        if (el?.dataset.kind === 'table' && event.target.closest('.chairs i')) { select(el); dragChair(event, el); return; }
         if (!el) { select(null); return; }
         event.preventDefault();
         select(el);
@@ -102,7 +141,7 @@ if (plan && tools) {
         const layout = {tables: [], items: []};
         for (const el of blocks()) {
             const box = read(el);
-            if (el.dataset.kind === 'table') layout.tables.push({id: Number(el.dataset.id), ...box});
+            if (el.dataset.kind === 'table') layout.tables.push({id: Number(el.dataset.id), ...box, seats: {top: Number(el.dataset.t), right: Number(el.dataset.r), bottom: Number(el.dataset.b), left: Number(el.dataset.l)}});
             else layout.items.push({kind: el.dataset.kind, label: el.dataset.label || null, ...box});
         }
         document.querySelector('#plan-layout').value = JSON.stringify(layout);
