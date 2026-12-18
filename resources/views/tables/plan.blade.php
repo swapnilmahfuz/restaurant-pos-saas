@@ -22,7 +22,7 @@
                 <form method="POST" action="{{ route('staff.tables.area.remove', [$counter->branch, $area->id]) }}">@csrf<input type="hidden" name="edit" value="1"><button type="submit">Remove area “{{ $area->name }}”</button></form>
                 <form method="POST" action="{{ route('staff.tables.floor.remove', [$counter->branch, $floor->id]) }}">@csrf<input type="hidden" name="edit" value="1"><button type="submit">Remove floor “{{ $floor->name }}”</button></form>
             </div>
-            <p>Drag a block to move it. A floor or area can be removed only when it has no tables. New tables are placed automatically; add them below.</p>
+            <p>Drag a block to move it. Select a block, then use Wider, Narrower, Taller or Shorter (one grid block at a time) to change its length and width. A floor or area can be removed only when it has no tables. New tables are placed automatically; add them below.</p>
         @endif
         <div class="plan-wrap">
             <div id="plan" class="plan @if ($editing) editing @endif" data-cols="{{ $cols }}" data-rows="{{ $rows }}">
@@ -48,7 +48,7 @@
         @if ($editing)
             <div class="plan-tools" id="plan-tools" data-save="{{ route('staff.tables.layout', [$counter->branch, $area->id]) }}">
                 <button type="button" data-add="wall">+ Wall</button><button type="button" data-add="door">+ Door</button><button type="button" data-add="counter">+ Bar counter</button>
-                <button type="button" id="plan-rotate" disabled>Rotate</button><button type="button" id="plan-longer" disabled>Longer</button><button type="button" id="plan-shorter" disabled>Shorter</button><button type="button" id="plan-delete" disabled>Delete block</button>
+                <button type="button" id="plan-rotate" disabled>Rotate</button><button type="button" id="plan-wider" disabled>Wider +</button><button type="button" id="plan-narrower" disabled>Narrower −</button><button type="button" id="plan-taller" disabled>Taller +</button><button type="button" id="plan-shorter" disabled>Shorter −</button><button type="button" id="plan-delete" disabled>Delete block</button>
                 <form method="POST" action="{{ route('staff.tables.layout', [$counter->branch, $area->id]) }}" id="plan-form">@csrf<input type="hidden" name="edit" value="1"><input type="hidden" name="layout" id="plan-layout"><button type="submit">Save layout</button></form>
             </div>
             <p id="plan-note" role="status"></p>

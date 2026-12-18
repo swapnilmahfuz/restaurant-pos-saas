@@ -260,6 +260,11 @@ class TablesTest extends TestCase
         $this->assertSame(1, DB::table('plan_items')->where('area_id', $area)->where('kind', 'counter')->count());
         $this->assertSame(1, DB::table('plan_items')->where('area_id', $area)->where('kind', 'door')->count());
 
+        // a table can be made long and narrow (single-side seating)
+        $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 5, 'y' => 6, 'w' => 1, 'h' => 5], ['id' => $two, 'x' => 10, 'y' => 6, 'w' => 3, 'h' => 3]], $items))->assertRedirect();
+        $this->assertSame([1, 5], [(int) DB::table('dining_tables')->where('id', $one)->value('plan_w'), (int) DB::table('dining_tables')->where('id', $one)->value('plan_h')]);
+        $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 5, 'y' => 6, 'w' => 3, 'h' => 3], ['id' => $two, 'x' => 10, 'y' => 6, 'w' => 3, 'h' => 3]], $items))->assertRedirect();
+
         // overlaps, blocks outside the plan, missing or foreign tables are refused and nothing changes
         $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 5, 'y' => 6, 'w' => 3, 'h' => 3], ['id' => $two, 'x' => 6, 'y' => 7, 'w' => 3, 'h' => 3]], $items))->assertStatus(422);
         $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 0, 'y' => 6, 'w' => 3, 'h' => 3], ['id' => $two, 'x' => 10, 'y' => 6, 'w' => 3, 'h' => 3]], $items))->assertStatus(422);   // on the wall
