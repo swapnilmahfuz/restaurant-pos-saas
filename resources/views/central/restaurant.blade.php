@@ -75,6 +75,12 @@
                             'isActive' => $branch->is_active,
                             'label' => 'branch',
                         ])
+                        <form method="POST" action="{{ route('central.restaurants.branches.marketplace', [$restaurant, $branch]) }}">
+                            @csrf @method('PATCH')
+                            <input type="hidden" name="blocked" value="{{ $branch->marketplace_blocked ? 0 : 1 }}">
+                            <button type="submit">{{ $branch->marketplace_blocked ? 'Allow in marketplace' : 'Block from marketplace' }}</button>
+                            <small>{{ $branch->marketplace_listed ? 'Owner chose to be listed.' : 'Owner has not chosen to be listed.' }}</small>
+                        </form>
                         <details open>
                             <summary>Branch licenses</summary>
                             @include('central.license-form', [

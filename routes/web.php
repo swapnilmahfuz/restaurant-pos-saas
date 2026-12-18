@@ -305,6 +305,7 @@ Route::prefix('central')->name('central.')->group(function (): void {
             Route::patch('connection-cap', [CentralWorkspaceController::class, 'updateConnectionCap'])->name('connection-cap');
             Route::post('branches', [CentralWorkspaceController::class, 'createBranch'])->name('branches.store');
             Route::patch('branches/{branch}/status', [CentralWorkspaceController::class, 'updateBranchStatus'])->name('branches.status');
+            Route::patch('branches/{branch}/marketplace', [CentralWorkspaceController::class, 'updateMarketplace'])->name('branches.marketplace');
             Route::post('staff', [CentralWorkspaceController::class, 'createStaff'])->name('staff.store');
             Route::patch('staff/{staff}/status', [CentralWorkspaceController::class, 'updateStaffStatus'])->name('staff.status');
             Route::put('staff/{staff}/branches', [CentralWorkspaceController::class, 'updateAssignments'])->name('staff.branches');
@@ -331,6 +332,11 @@ Route::prefix('my')->name('shop.')->group(function (): void {
 
 $shopSlug = '[a-z0-9]+(-[a-z0-9]+)*';
 Route::get('{slug}', [ShopController::class, 'show'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.show');
+Route::get('{slug}/logo', [ShopController::class, 'logo'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.logo');
+Route::get('{slug}/cover', [ShopController::class, 'cover'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.cover');
+Route::get('{slug}/photo/{product}', [ShopController::class, 'photo'])->where('slug', $shopSlug)->whereNumber('product')->middleware('throttle:240,1')->name('shop.photo');
+Route::get('{slug}/replace', [ShopController::class, 'replaceForm'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.replace');
+Route::post('{slug}/replace', [ShopController::class, 'replace'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.replace.choose');
 Route::post('{slug}/review', [ShopController::class, 'review'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.review');
 Route::get('{slug}/cart', [ShopController::class, 'cart'])->where('slug', $shopSlug)->middleware('throttle:shop-view')->name('shop.cart');
 Route::post('{slug}/order', [ShopController::class, 'order'])->where('slug', $shopSlug)->middleware('throttle:shop-order')->name('shop.submit');

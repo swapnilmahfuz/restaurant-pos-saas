@@ -74,10 +74,15 @@
         <section class="card dl-section" id="settings">
             <h2>Settings</h2>
             <p>Public order link: @if ($url)<strong>{{ $url }}</strong> @else not set yet @endif · now <strong>{{ $accepting ? 'taking orders' : 'closed to customers' }}</strong> (the switch above must be ON, and it is the opening hours that decide the rest: orders start 30 minutes after opening and stop 30 minutes before closing).</p>
-            <form method="POST" action="{{ route('staff.delivery.settings', $counter->branch) }}" class="dl-settings">
+            <form method="POST" action="{{ route('staff.delivery.settings', $counter->branch) }}" class="dl-settings" enctype="multipart/form-data">
                 @csrf
                 <label>Link name <input name="slug" value="{{ old('slug', $counter->branch->delivery_slug) }}" required maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off"></label>
                 <label>Delivery charge (Tk, fixed) <input name="charge" inputmode="decimal" value="{{ old('charge', $money((int) $counter->branch->delivery_charge_minor)) }}" required></label>
+                <label>Cuisine line shown under the name (for example Cafe · Burgers · Coffee) <input name="cuisine" maxlength="80" value="{{ old('cuisine', $counter->branch->delivery_cuisine) }}"></label>
+                <label>Cover photo (JPG, PNG or WebP, up to 3 MB; a placeholder is shown without it) <input type="file" name="cover" accept="image/jpeg,image/png,image/webp"></label>
+                @if ($counter->branch->delivery_cover_path)<label class="dl-confirm"><input type="checkbox" name="remove_cover" value="1"> Remove the current cover photo</label>@endif
+                <p class="muted">The logo is the one set in Receipt and bill layout. Food photos are added on each food item.</p>
+                <label class="dl-confirm"><input type="checkbox" name="marketplace_listed" value="1" @checked(old('marketplace_listed', $counter->branch->marketplace_listed))> Show this restaurant in the marketplace and in "Explore other restaurants" @if ($counter->branch->marketplace_blocked)<strong>(currently blocked by the platform)</strong>@endif</label>
                 <fieldset>
                     <legend>Opening hours (Bangladesh time)</legend>
                     @foreach ($days as $i => $name)
