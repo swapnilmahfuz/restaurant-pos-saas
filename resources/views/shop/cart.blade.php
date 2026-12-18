@@ -1,7 +1,7 @@
 @extends('shop.layout')
 @section('title', 'Your order · '.$branch->restaurant_name)
 @section('content')
-    @if ($missing)<p role="alert">Some items are no longer available and were removed. <a href="{{ route('shop.show', $slug) }}">Check the menu</a>.</p>@endif
+    @if ($missing)<p role="alert">Some items are no longer available and were removed. <a href="{{ route("shop.show", $slug) }}">Check the menu</a>.</p>@endif
     <table class="shop-table">
         @foreach ($lines as $line)
             <tr><td>{{ $line['quantity'] }} × {{ $line['name'] }}@if ($line['note'])<br><small>{{ $line['note'] }}</small>@endif</td><td>{{ \App\Domain\Pos\Money::display($line['price'] * $line['quantity']) }}</td></tr>
@@ -9,7 +9,7 @@
         <tr><td>Delivery charge</td><td>{{ \App\Domain\Pos\Money::display($charge) }}</td></tr>
         <tr><th>Total (cash on delivery)</th><th>{{ \App\Domain\Pos\Money::display($subtotal + $charge) }}</th></tr>
     </table>
-    <p><a href="{{ route('shop.show', $slug) }}">Change items</a></p>
+    <p><a href="{{ route("shop.show", $slug) }}">Change items</a></p>
     @if (! $open)
         <p class="shop-closed" role="status">We are not taking home delivery orders right now.</p>
     @elseif (! $customer)

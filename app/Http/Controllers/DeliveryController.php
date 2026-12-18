@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Delivery\Delivery;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
+use App\Support\Images;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -134,14 +135,18 @@ class DeliveryController
         abort_unless($counter->can('delivery.manage'), 403);
         $input = $request->validate([
             'slug' => ['required', 'string', 'max:80'], 'charge' => ['required', 'string', Money::INPUT],
+            'cuisine' => ['nullable', 'string', 'max:80'], 'marketplace_listed' => ['nullable', 'boolean'],
+            'cover' => ['nullable', ...Images::RULES], 'remove_cover' => ['nullable', 'boolean'],
             'hours' => ['nullable', 'array'], 'hours.*.is_open' => ['nullable', 'boolean'],
             'hours.*.opens_at' => ['nullable', 'string', 'max:5'], 'hours.*.closes_at' => ['nullable', 'string', 'max:5'],
         ]);
-        $counter->locked(function (Counter $locked) use ($input) {
+        $cover = $request->file('cover');
+        $counter->locked(function (Counter $locked) use ($input, $cover) {
             if ($input['slug'] !== $locked->branch->delivery_slug) {
                 Delivery::saveSlug($locked, $input['slug']);
             }
             Delivery::saveCharge($locked, Money::minor($input['charge']));
+            Delivery::saveStorefront($locked, $input['cuisine'] ?? null, (bool) ($input['marketplace_listed'] ?? false), $cover, (bool) ($input['remove_cover'] ?? false));
             Delivery::saveHours($locked, collect($input['hours'] ?? [])->mapWithKeys(fn ($row, $day) => [(int) $day => $row])->all());
         });
 

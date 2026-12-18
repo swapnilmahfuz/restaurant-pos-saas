@@ -164,6 +164,15 @@ class CentralWorkspaceController
         return to_route('central.restaurants.show', $restaurant);
     }
 
+    /** Central can keep a branch out of the marketplace whatever the owner chose. */
+    public function updateMarketplace(Request $request, Restaurant $restaurant, Branch $branch): RedirectResponse
+    {
+        $blocked = (bool) $request->validate(['blocked' => ['required', 'boolean']])['blocked'];
+        $branch->forceFill(['marketplace_blocked' => $blocked])->save();
+
+        return to_route('central.restaurants.show', $restaurant)->with('status', 'Marketplace listing '.($blocked ? 'blocked' : 'allowed').' for '.$branch->name.'.');
+    }
+
     public function updateStaffStatus(Request $request, Restaurant $restaurant, Staff $staff): RedirectResponse
     {
         $this->updateStatus($request, $restaurant, $staff);

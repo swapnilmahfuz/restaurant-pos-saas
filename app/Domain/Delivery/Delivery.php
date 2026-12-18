@@ -7,8 +7,10 @@ use App\Domain\Pos\Billing;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Menu;
 use App\Domain\Pos\Money;
+use App\Support\Images;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -193,7 +195,66 @@ final class Delivery
 
     public static function menu(object $branch)
     {
-        return Menu::forBranch($branch->restaurant_id, $branch->id)->orderBy('c.name')->orderBy('p.name')->orderBy('p.id')->limit(300)->get()->groupBy('category');
+        return Menu::forBranch($branch->restaurant_id, $branch->id)->addSelect('p.photo_path')->orderBy('c.name')->orderBy('p.name')->orderBy('p.id')->limit(300)->get()->groupBy('category');
+    }
+
+    /** Best sellers of the last 30 days from real sales (not demo or trial data). Nothing is claimed until there are sales. */
+    public static function popular(object $branch, int $limit = 6): array
+    {
+        return DB::table('pos_order_lines as l')
+            ->join('pos_orders as o', fn ($join) => $join->on('o.restaurant_id', '=', 'l.restaurant_id')->on('o.branch_id', '=', 'l.branch_id')->on('o.id', '=', 'l.order_id'))
+            ->join('pos_bills as b', fn ($join) => $join->on('b.restaurant_id', '=', 'o.restaurant_id')->on('b.branch_id', '=', 'o.branch_id')->on('b.id', '=', 'o.bill_id'))
+            ->where('l.restaurant_id', $branch->restaurant_id)->where('l.branch_id', $branch->id)
+            ->where('o.status', 'accepted')->where('b.simulated', false)->where('o.created_at', '>=', now()->subDays(30))
+            ->groupBy('l.product_id')->havingRaw('SUM(l.quantity) >= 3')->orderByRaw('SUM(l.quantity) DESC')->limit($limit)->pluck('l.product_id')->all();
+    }
+
+    /** Other restaurants whose owners chose to appear in the marketplace and that central has not blocked. Live ones only. */
+    public static function others(object $branch, int $limit = 12): array
+    {
+        $rows = DB::table('branches as b')->join('restaurants as r', 'r.id', '=', 'b.restaurant_id')
+            ->where('b.marketplace_listed', true)->where('b.marketplace_blocked', false)->whereNotNull('b.delivery_slug')
+            ->where('b.id', '!=', $branch->id)->orderBy('b.id')->limit(60)
+            ->get(['b.id', 'b.restaurant_id', 'b.name as branch_name', 'b.delivery_slug', 'b.delivery_switch', 'b.delivery_cuisine', 'b.delivery_cover_path', 'b.delivery_charge_minor', 'r.name as restaurant_name']);
+        $access = app(ModuleAccess::class);
+        $out = [];
+        foreach ($rows as $row) {
+            if ($access->branchHasModule($row->restaurant_id, $row->id, 'pos') && $access->branchHasModule($row->restaurant_id, $row->id, 'delivery')) {
+                $row->accepting = self::accepting((object) ['id' => $row->id, 'restaurant_id' => $row->restaurant_id, 'delivery_switch' => $row->delivery_switch]);
+                $out[] = $row;
+            }
+            if (count($out) >= $limit) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    /** "Orders until 9:30 PM" for today, or null when the branch is closed all day. */
+    public static function closesLine(object $branch): ?string
+    {
+        $now = CarbonImmutable::now('Asia/Dhaka');
+        $hours = DB::table('branch_hours')->where('restaurant_id', $branch->restaurant_id)->where('branch_id', $branch->id)->where('weekday', $now->dayOfWeek)->first();
+        if (! $hours || ! $hours->is_open) {
+            return null;
+        }
+        $last = self::minutes($hours->closes_at) - self::MARGIN_MINUTES;
+
+        return CarbonImmutable::createFromTime(intdiv($last, 60), $last % 60, 0, 'Asia/Dhaka')->format('g:i A');
+    }
+
+    public static function saveStorefront(Counter $counter, ?string $cuisine, bool $listed, ?UploadedFile $cover, bool $removeCover): void
+    {
+        abort_unless($counter->can('delivery.manage'), 403);
+        $changes = ['delivery_cuisine' => filled($cuisine) ? trim($cuisine) : null, 'marketplace_listed' => $listed];
+        if ($cover || $removeCover) {
+            $previous = DB::table('branches')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $counter->branch->id)->value('delivery_cover_path');
+            $changes['delivery_cover_path'] = $cover ? Images::store($cover, $counter->staff->restaurant_id, 'cover', 1200) : null;
+            Images::forget($previous);
+        }
+        DB::table('branches')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $counter->branch->id)->update($changes);
+        $counter->audit('delivery.storefront', ['listed' => $listed, 'cover_changed' => (bool) $cover, 'cover_removed' => ! $cover && $removeCover]);
     }
 
     public static function openCount(string $column, mixed $value): int
