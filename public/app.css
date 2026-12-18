@@ -548,3 +548,16 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
 .rangebar button { min-height: 44px; padding: 0 1.2rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; box-shadow: none; }
 .rangebar button:hover { border-color: var(--brand); color: var(--brand); background: #fff; }
 @media (max-width: 700px) { .page-head { align-items: stretch; } .page-actions { width: 100%; } .rangebar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .rangebar select, .rangebar button { grid-column: 1 / -1; width: 100%; } .rangebar input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { width: 100%; min-width: 0; } }
+
+/* Guest QR request popup (public/guest-alerts.js) */
+#guest-alerts { position: fixed; top: 4rem; right: 1rem; z-index: 60; display: flex; flex-direction: column; gap: .6rem; width: min(24rem, calc(100vw - 2rem)); max-height: calc(100vh - 5rem); overflow-y: auto; }
+.guest-alert { background: #fff; border: 2px solid var(--brand, #995940); border-radius: 16px; padding: .9rem; box-shadow: 0 12px 40px rgba(73, 53, 33, .28); }
+.guest-alert h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.guest-alert ul { margin: .3rem 0; padding-left: 1.1rem; }
+.guest-alert-total { margin: .3rem 0; font-weight: 800; }
+.guest-alert-note { margin: .3rem 0; font-size: .82rem; color: var(--muted, #81746a); }
+.guest-alert-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
+.guest-alert-actions form { display: flex; gap: .4rem; margin: 0; flex: 1 1 10rem; }
+.guest-alert-actions input[name="reason"] { min-width: 0; flex: 1; }
+.guest-alert-actions button { min-height: 42px; font-weight: 700; }
+.guest-alert-accept { background: var(--brand, #995940); color: #fff; }

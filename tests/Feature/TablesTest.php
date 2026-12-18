@@ -173,6 +173,59 @@ class TablesTest extends TestCase
         $this->assertNull(DB::table('table_visits')->value('active_table_id'));
     }
 
+    public function test_popup_lists_pending_requests_and_accepts_or_declines_directly(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $cashier = $this->staff($tenant, $branch, 'cashier');
+        $waiter = $this->staff($tenant, $branch, 'waiter');
+        $product = $this->product($branch, $owner);
+        $this->mode($owner, $branch, 'pay_later');
+        $token = $this->table($owner, $branch, 'T1');
+        $this->guestOrdering($owner, $branch, true);
+        $this->guest($token, $product, 2);
+        $request = DB::table('guest_requests')->sole();
+        $root = $this->root($branch);
+
+        $this->as($waiter)->getJson($root.'/requests/alerts')->assertForbidden();
+        $this->post($root.'/requests/'.$request->id.'/take')->assertForbidden();
+        $this->as($cashier)->get($root.'/requests')->assertOk();
+        $this->getJson($root.'/requests/alerts')->assertOk()->assertJsonPath('requests.0.id', $request->id)->assertJsonPath('requests.0.table', 'T1')
+            ->assertJsonPath('requests.0.pay_first', false)->assertJsonPath('requests.0.can_accept', true)->assertJsonPath('requests.0.items.0', '2 × Flat white');
+        $this->get($root.'/requests')->assertSee('guest-alerts.js', false)->assertHeader('Content-Security-Policy');
+
+        // accepted straight from the popup: no separate "I checked" step, one order, and a repeat is refused
+        $this->post($root.'/requests/'.$request->id.'/take')->assertRedirect();
+        $this->assertSame('accepted', DB::table('guest_requests')->value('status'));
+        $this->assertNotNull(DB::table('guest_requests')->value('verified_by'));
+        $this->assertSame(1, DB::table('pos_orders')->count());
+        $this->post($root.'/requests/'.$request->id.'/take')->assertStatus(409);
+        $this->getJson($root.'/requests/alerts')->assertJsonCount(0, 'requests');
+
+        // declined from the popup stays on the same page
+        $this->guest($token, $product, 1);
+        $second = DB::table('guest_requests')->where('status', 'pending')->sole();
+        $this->from($root.'/requests')->post($root.'/requests/'.$second->id.'/reject', ['popup' => 1, 'reason' => 'Sold out'])->assertRedirect($root.'/requests');
+        $this->assertSame('rejected', DB::table('guest_requests')->where('id', $second->id)->value('status'));
+    }
+
+    public function test_popup_for_pay_first_opens_the_payment_window(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $cashier = $this->staff($tenant, $branch, 'cashier');
+        $product = $this->product($branch, $owner);
+        $token = $this->table($owner, $branch, 'T1');
+        $this->guestOrdering($owner, $branch, true);
+        $this->guest($token, $product, 1);
+        $request = DB::table('guest_requests')->sole();
+        $root = $this->root($branch);
+
+        $this->as($cashier)->getJson($root.'/requests/alerts')->assertJsonPath('requests.0.pay_first', true);
+        $this->post($root.'/requests/'.$request->id.'/take')->assertRedirect($this->pos($branch).'?guest_request='.$request->id);
+        $this->assertSame('pending', DB::table('guest_requests')->value('status'));
+        $this->assertSame(0, DB::table('pos_orders')->count());
+        $this->get($this->pos($branch).'?guest_request='.$request->id)->assertOk()->assertSee('data-prefill', false);
+    }
+
     public function test_pay_first_request_is_accepted_only_by_the_payment(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

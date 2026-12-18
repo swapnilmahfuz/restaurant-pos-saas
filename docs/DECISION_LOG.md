@@ -404,3 +404,10 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - The file is checked first and nothing is saved until the owner confirms (the checked rows wait on the server for up to an hour, one use only). Rows with errors are left out of the import; the rest is added.
 - A category that does not exist (compared ignoring letter case) is created. A food item with the same name in the same category, already on the menu or earlier in the file, is skipped and never overwritten, so a bulk upload cannot change prices.
 - Up to 500 rows and 2 MB per file. New items are available at the current branch only, the same as adding one item by hand.
+
+## Guest QR request popup
+
+- Staff with `tables.requests` (owner, manager, cashier by default) see a popup for pending guest requests on every staff page of the branch. It asks the server every 10 seconds (`/requests/alerts`); nothing is kept in the browser. The sound repeats every 3 seconds until every request is accepted or declined (browsers may keep sound blocked until the page is clicked once).
+- Accept from the popup records the staff check itself (owner decision: no separate "I checked at the table" step in the popup). Pay Later sends the order on; Pay First opens the payment window and the usual payment rules apply.
+- Decline stays on the current page with an optional reason. Waiters and kitchen staff get no popup.
+- Because the popup script runs on every staff page, the Content-Security-Policy allows `script-src 'self'` (still no inline script) on all signed-in staff routes.

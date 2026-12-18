@@ -852,6 +852,19 @@ if (cart) {
     }
     renderCart();
     refreshMenu();
+    if (cart.dataset.guestRequest && lines.length) {
+        // A guest request accepted from the popup opens the usual payment window as soon as the server has priced the order.
+        let tries = 0;
+        const timer = setInterval(() => {
+            tries += 1;
+            if (calculate().valid) {
+                clearInterval(timer);
+                document.querySelector('#pay-open')?.click();
+            } else if (tries > 25) {
+                clearInterval(timer);
+            }
+        }, 300);
+    }
 }
 
 if (!navigator.onLine) notice('Connection lost. Transactions require a live connection.');
