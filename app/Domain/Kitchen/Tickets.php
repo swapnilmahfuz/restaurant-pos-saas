@@ -2,6 +2,7 @@
 
 namespace App\Domain\Kitchen;
 
+use App\Domain\Delivery\Delivery;
 use App\Domain\Inventory\Consumption;
 use App\Domain\Pos\Counter;
 use Illuminate\Support\Collection;
@@ -31,6 +32,9 @@ final class Tickets
     public static function board(Counter $counter, string $view = 'active'): Collection
     {
         $query = $counter->rows('pos_orders')->where('status', 'accepted')->select(self::BOARD_COLUMNS);
+        if ($view !== 'delivered') {
+            self::withoutReadyHome($query);
+        }
         $orders = match ($view) {
             'delivered' => $query->whereNotNull('delivered_at')->where('business_date', $counter->businessDate())->orderByDesc('delivered_at')->limit(100)->get(),
             'preparing' => $query->whereIn('preparation_status', ['queued', 'preparing'])->whereNull('delivered_at')->orderBy('id')->limit(100)->get(),
@@ -42,10 +46,17 @@ final class Tickets
         return self::withDetails($counter, $orders);
     }
 
+    /** A home delivery order that is ready has left the kitchen: it waits on the Home delivery page for the rider. */
+    private static function withoutReadyHome($query)
+    {
+        return $query->where(fn ($orders) => $orders->where('preparation_status', '!=', 'ready')
+            ->orWhereNotIn('bill_id', DB::table('pos_bills')->where('delivery_channel', 'home')->select('id')));
+    }
+
     /** How many orders each Active Orders tab holds. */
     public static function counts(Counter $counter): array
     {
-        $open = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereIn('preparation_status', ['queued', 'preparing', 'ready'])->selectRaw('preparation_status as s, COUNT(*) as n')->groupBy('preparation_status')->pluck('n', 's');
+        $open = self::withoutReadyHome($counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereIn('preparation_status', ['queued', 'preparing', 'ready']))->selectRaw('preparation_status as s, COUNT(*) as n')->groupBy('preparation_status')->pluck('n', 's');
         $delivered = $counter->rows('pos_orders')->where('status', 'accepted')->whereNotNull('delivered_at')->where('business_date', $counter->businessDate())->count();
         $preparing = (int) ($open['queued'] ?? 0) + (int) ($open['preparing'] ?? 0);
 
@@ -83,10 +94,12 @@ final class Tickets
     private static function withDetails(Counter $counter, Collection $orders): Collection
     {
         $lines = $counter->rows('pos_order_lines')->whereIn('order_id', $orders->pluck('id'))->orderBy('id')
+            ->whereNotIn('product_id', Delivery::systemProducts($counter->staff->restaurant_id))
             ->get(['id', 'order_id', 'product_name', 'quantity', 'note', 'served_at', 'ready_at'])->groupBy('order_id');
         $tables = $counter->rows('dining_tables')->whereIn('id', $orders->pluck('table_id')->filter())->pluck('code', 'id');
         $bills = $orders->pluck('bill_id')->unique();
         $types = $counter->rows('pos_bills')->whereIn('id', $bills)->pluck('order_type', 'id');
+        $homes = $counter->rows('pos_bills')->whereIn('id', $bills)->where('delivery_channel', Delivery::CHANNEL)->pluck('id')->flip();
         // earlier live orders of the same bill make a ticket an "additional order"
         $first = $counter->rows('pos_orders')->whereIn('bill_id', $bills)->where('status', '!=', 'cancelled')->groupBy('bill_id')->selectRaw('bill_id, MIN(id) as first_id')->pluck('first_id', 'bill_id');
 
@@ -94,7 +107,8 @@ final class Tickets
         $held = $orders->whereNotNull('collection_token')->isEmpty() ? collect() : $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')
             ->whereNotNull('collection_token')->get(['id', 'collection_token'])->map(fn ($row) => [(int) $row->id, mb_strtolower((string) $row->collection_token)]);
 
-        return $orders->map(function ($order) use ($held, $lines, $tables, $first, $types) {
+        return $orders->map(function ($order) use ($held, $lines, $tables, $first, $types, $homes) {
+            $order->home = $homes->has($order->bill_id);
             $order->lines = $lines->get($order->id, collect());
             $order->order_type = $types[$order->bill_id] ?? null;
             $order->table = $order->table_id ? ($tables[$order->table_id] ?? null) : null;
@@ -144,7 +158,7 @@ final class Tickets
     /** Ready orders that still have items to serve, as the staff member may see them (waiters: their own tables only). */
     public static function toServe(Counter $counter): Collection
     {
-        $orders = $counter->rows('pos_orders')->where('status', 'accepted')->where('preparation_status', 'ready')->whereNull('delivered_at')
+        $orders = self::withoutReadyHome($counter->rows('pos_orders')->where('status', 'accepted')->where('preparation_status', 'ready')->whereNull('delivered_at'))
             ->select('id', 'bill_id', 'day_number', 'order_ref', 'business_date', 'collection_token', 'note', 'table_id', 'preparation_status', 'created_at', 'ready_at')->orderBy('id')->limit(100)->get();
         if ($counter->staff->role === 'waiter') {
             $mine = $counter->rows('table_visits')->where('status', 'open')->where('waiter_id', $counter->staff->id)->pluck('table_id');

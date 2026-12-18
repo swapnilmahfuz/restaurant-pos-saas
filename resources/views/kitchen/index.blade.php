@@ -29,13 +29,13 @@
         @php($all = $total > 0 && $done === $total)
         @php($isReady = $ticket->preparation_status === 'ready')
         @php($delivered = $ticket->delivered_at !== null)
-        <article class="ao-card {{ $delivered ? 'st-delivered' : ($isReady ? 'st-ready' : 'st-preparing') }} @if (! $isReady && ! $delivered && $minutes >= \App\Domain\Kitchen\Tickets::OVERDUE_MINUTES) late @endif">
+        <article class="ao-card @if ($ticket->home) is-home @endif {{ $delivered ? 'st-delivered' : ($isReady ? 'st-ready' : 'st-preparing') }} @if (! $isReady && ! $delivered && $minutes >= \App\Domain\Kitchen\Tickets::OVERDUE_MINUTES) late @endif">
             <div class="ao-top">
                 <span class="ao-pill">{{ $delivered ? 'Delivered' : ($isReady ? 'Ready' : 'Preparing') }}</span>
                 <small>{{ $delivered ? 'Delivered '.\Illuminate\Support\Carbon::parse($ticket->delivered_at, 'UTC')->timezone('Asia/Dhaka')->format('h:i A').(isset($staff[$ticket->delivered_by]) ? ' · '.$staff[$ticket->delivered_by] : '') : $minutes.' min ago' }}</small>
             </div>
             <h2>@include('kitchen.token', ['token' => $ticket->collection_token]) <span class="ao-ref">Order #{{ $ticket->order_ref }}</span></h2>
-            <p class="ao-meta">{{ strtoupper(str_replace('_', ' ', $ticket->order_type ?? 'dine_in')) }}@if ($ticket->table) · Table {{ $ticket->table }}@endif @if ($ticket->additional)<span class="ao-add">ADDITIONAL ORDER</span>@endif</p>
+            <p class="ao-meta">@if ($ticket->home)<span class="home-badge">HOME DELIVERY</span> @endif{{ strtoupper(str_replace('_', ' ', $ticket->order_type ?? 'dine_in')) }}@if ($ticket->table) · Table {{ $ticket->table }}@endif @if ($ticket->additional)<span class="ao-add">ADDITIONAL ORDER</span>@endif</p>
             @if ($ticket->note)<p class="order-note"><strong>Order note:</strong> {{ $ticket->note }}</p>@endif
             <ul class="ao-lines">
                 @foreach ($active as $line)
