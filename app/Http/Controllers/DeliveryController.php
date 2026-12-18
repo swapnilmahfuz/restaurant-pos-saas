@@ -52,7 +52,7 @@ class DeliveryController
         return view('delivery.index', [
             'counter' => $counter, 'group' => $group, 'lines' => $lines, 'prep' => $prep, 'bills' => $bills,
             'hours' => Delivery::hours($counter->staff->restaurant_id, $counter->branch->id),
-            'canSettle' => $counter->can('pos.settle'), 'url' => $counter->branch->delivery_slug ? url('/'.$counter->branch->delivery_slug) : null,
+            'canSettle' => $counter->can('pos.settle'), 'url' => $counter->branch->delivery_slug ? rtrim((string) config('app.url'), '/').'/'.$counter->branch->delivery_slug : null,
             'accepting' => Delivery::accepting($counter->branch),
         ]);
     }

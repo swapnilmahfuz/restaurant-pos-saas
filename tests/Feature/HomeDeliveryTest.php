@@ -38,7 +38,8 @@ class HomeDeliveryTest extends TestCase
         $root = '/staff/branches/'.$branch->id.'/delivery';
 
         $this->as($owner)->get($root)->assertOk()->assertSee('Home delivery');
-        $this->assertSame('rose-cafe', $branch->fresh()->delivery_slug);   // one branch: the restaurant name alone
+        $this->assertSame('rose-cafe', $branch->fresh()->delivery_slug);
+        $this->assertStringContainsString(rtrim((string) config('app.url'), '/').'/rose-cafe', $this->get($root)->getContent());   // the main address, not the staff host   // one branch: the restaurant name alone
 
         // taken by anyone: refused with suggestions; reserved words refused
         DB::table('branches')->where('id', $other->id)->update(['delivery_slug' => 'tasty']);
