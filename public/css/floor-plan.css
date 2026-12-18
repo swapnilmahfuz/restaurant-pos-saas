@@ -1,0 +1,101 @@
+/* Floor plan of a branch (tables page). Positions are classes so the page needs no inline style. */
+.plan-wrap { background: #fff; border: 1px solid var(--line, #e9e3dc); border-radius: 16px; padding: .7rem; overflow: auto; margin: .6rem 0 1rem; }
+.plan { --c: 34px; position: relative; width: calc(var(--c) * 26); height: calc(var(--c) * 16); background-color: #fffdfa; border: 2px solid #cfc6bd; touch-action: none; }
+.plan.editing { background-image: linear-gradient(#f0ebe4 1px, transparent 1px), linear-gradient(90deg, #f0ebe4 1px, transparent 1px); background-size: var(--c) var(--c); }
+.pl { position: absolute; display: flex; align-items: center; justify-content: center; flex-direction: column; font-weight: 800; font-size: .8rem; line-height: 1.1; user-select: none; text-decoration: none; color: var(--ink, #322922); box-sizing: border-box; }
+.plan.editing .pl { cursor: grab; } .pl.sel { outline: 3px solid var(--brand, #995940); outline-offset: 2px; z-index: 5; }
+.pl small { font-weight: 600; color: var(--muted, #81746a); }
+.pl-table { background: #dff3e6; border: 2px solid #7fbf97; border-radius: 8px; } .pl-table.round { border-radius: 50%; }
+.pl-table.busy { background: #fbdcd8; border-color: #e08c84; } .pl-table.req { background: #fff0c2; border-color: #e0b43a; box-shadow: 0 0 0 6px rgba(224, 180, 58, .3); } .pl-table.off { background: #eee; border-color: #cfc6bd; color: #81746a; }
+.pl .chairs { position: absolute; left: 6px; right: 6px; display: flex; justify-content: space-around; pointer-events: none; } .pl .chairs.top { top: -8px; } .pl .chairs.bottom { bottom: -8px; }
+.pl .chairs i { width: 10px; height: 10px; border-radius: 50%; background: #cfc6bd; }
+.pl-wall { background: #5b4e45; border-radius: 2px; } .pl-counter { background: #e7d3c4; border: 2px solid #b48a73; border-radius: 6px; color: #6e3f2e; font-size: .75rem; }
+.pl-door { background: #fff; border: 2px dashed #995940; color: #995940; font-size: .7rem; }
+.plan-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .82rem; color: var(--muted, #81746a); margin-top: .6rem; } .plan-legend i { display: inline-block; width: .9rem; height: .9rem; border-radius: 4px; vertical-align: -2px; margin-right: .3rem; }
+.plan-tabs { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .4rem 0; } .plan-tabs a { padding: .4rem .9rem; border: 1px solid #d9cfc5; border-radius: 99px; background: #fff; text-decoration: none; font-weight: 700; color: var(--muted, #81746a); } .plan-tabs a[aria-current] { background: var(--brand, #995940); color: #fff; border-color: var(--brand, #995940); }
+.plan-edit { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; } .plan-edit form { display: flex; gap: .4rem; align-items: center; margin: 0; } .plan-edit input { min-width: 0; width: 11rem; }
+.plan-tools { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.pl-x0 { left: calc(var(--c) * 0); }
+.pl-x1 { left: calc(var(--c) * 1); }
+.pl-x2 { left: calc(var(--c) * 2); }
+.pl-x3 { left: calc(var(--c) * 3); }
+.pl-x4 { left: calc(var(--c) * 4); }
+.pl-x5 { left: calc(var(--c) * 5); }
+.pl-x6 { left: calc(var(--c) * 6); }
+.pl-x7 { left: calc(var(--c) * 7); }
+.pl-x8 { left: calc(var(--c) * 8); }
+.pl-x9 { left: calc(var(--c) * 9); }
+.pl-x10 { left: calc(var(--c) * 10); }
+.pl-x11 { left: calc(var(--c) * 11); }
+.pl-x12 { left: calc(var(--c) * 12); }
+.pl-x13 { left: calc(var(--c) * 13); }
+.pl-x14 { left: calc(var(--c) * 14); }
+.pl-x15 { left: calc(var(--c) * 15); }
+.pl-x16 { left: calc(var(--c) * 16); }
+.pl-x17 { left: calc(var(--c) * 17); }
+.pl-x18 { left: calc(var(--c) * 18); }
+.pl-x19 { left: calc(var(--c) * 19); }
+.pl-x20 { left: calc(var(--c) * 20); }
+.pl-x21 { left: calc(var(--c) * 21); }
+.pl-x22 { left: calc(var(--c) * 22); }
+.pl-x23 { left: calc(var(--c) * 23); }
+.pl-x24 { left: calc(var(--c) * 24); }
+.pl-x25 { left: calc(var(--c) * 25); }
+.pl-y0 { top: calc(var(--c) * 0); }
+.pl-y1 { top: calc(var(--c) * 1); }
+.pl-y2 { top: calc(var(--c) * 2); }
+.pl-y3 { top: calc(var(--c) * 3); }
+.pl-y4 { top: calc(var(--c) * 4); }
+.pl-y5 { top: calc(var(--c) * 5); }
+.pl-y6 { top: calc(var(--c) * 6); }
+.pl-y7 { top: calc(var(--c) * 7); }
+.pl-y8 { top: calc(var(--c) * 8); }
+.pl-y9 { top: calc(var(--c) * 9); }
+.pl-y10 { top: calc(var(--c) * 10); }
+.pl-y11 { top: calc(var(--c) * 11); }
+.pl-y12 { top: calc(var(--c) * 12); }
+.pl-y13 { top: calc(var(--c) * 13); }
+.pl-y14 { top: calc(var(--c) * 14); }
+.pl-y15 { top: calc(var(--c) * 15); }
+.pl-w1 { width: calc(var(--c) * 1); }
+.pl-w2 { width: calc(var(--c) * 2); }
+.pl-w3 { width: calc(var(--c) * 3); }
+.pl-w4 { width: calc(var(--c) * 4); }
+.pl-w5 { width: calc(var(--c) * 5); }
+.pl-w6 { width: calc(var(--c) * 6); }
+.pl-w7 { width: calc(var(--c) * 7); }
+.pl-w8 { width: calc(var(--c) * 8); }
+.pl-w9 { width: calc(var(--c) * 9); }
+.pl-w10 { width: calc(var(--c) * 10); }
+.pl-w11 { width: calc(var(--c) * 11); }
+.pl-w12 { width: calc(var(--c) * 12); }
+.pl-w13 { width: calc(var(--c) * 13); }
+.pl-w14 { width: calc(var(--c) * 14); }
+.pl-w15 { width: calc(var(--c) * 15); }
+.pl-w16 { width: calc(var(--c) * 16); }
+.pl-w17 { width: calc(var(--c) * 17); }
+.pl-w18 { width: calc(var(--c) * 18); }
+.pl-w19 { width: calc(var(--c) * 19); }
+.pl-w20 { width: calc(var(--c) * 20); }
+.pl-w21 { width: calc(var(--c) * 21); }
+.pl-w22 { width: calc(var(--c) * 22); }
+.pl-w23 { width: calc(var(--c) * 23); }
+.pl-w24 { width: calc(var(--c) * 24); }
+.pl-w25 { width: calc(var(--c) * 25); }
+.pl-w26 { width: calc(var(--c) * 26); }
+.pl-h1 { height: calc(var(--c) * 1); }
+.pl-h2 { height: calc(var(--c) * 2); }
+.pl-h3 { height: calc(var(--c) * 3); }
+.pl-h4 { height: calc(var(--c) * 4); }
+.pl-h5 { height: calc(var(--c) * 5); }
+.pl-h6 { height: calc(var(--c) * 6); }
+.pl-h7 { height: calc(var(--c) * 7); }
+.pl-h8 { height: calc(var(--c) * 8); }
+.pl-h9 { height: calc(var(--c) * 9); }
+.pl-h10 { height: calc(var(--c) * 10); }
+.pl-h11 { height: calc(var(--c) * 11); }
+.pl-h12 { height: calc(var(--c) * 12); }
+.pl-h13 { height: calc(var(--c) * 13); }
+.pl-h14 { height: calc(var(--c) * 14); }
+.pl-h15 { height: calc(var(--c) * 15); }
+.pl-h16 { height: calc(var(--c) * 16); }

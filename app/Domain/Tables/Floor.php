@@ -63,19 +63,32 @@ final class Floor
     public static function save(Counter $counter, ?int $id, array $input): int
     {
         abort_unless($counter->can('tables.manage'), 403);
-        $values = ['code' => $input['code'], 'type' => $input['type'], 'capacity' => (int) $input['capacity'], 'section' => $input['section'] ?? null];
+        $values = ['code' => $input['code'], 'type' => $input['type'], 'capacity' => (int) $input['capacity'], 'section' => $input['section'] ?? null, 'shape' => $input['shape'] ?? 'square'];
+        $areaId = isset($input['area_id']) ? (int) $input['area_id'] : null;
+        if ($areaId !== null) {
+            abort_unless($counter->rows('floor_areas')->where('id', $areaId)->exists(), 404);
+        }
         try {
             if ($id === null) {
                 $id = DB::table('dining_tables')->insertGetId($counter->scope() + $values + [
                     'is_active' => true, 'public_token' => self::newToken(), 'qr_version' => 1, 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 self::event($counter, $id, 'table.created', $values);
+                $areaId ??= $counter->rows('floor_areas')->orderBy('floor_id')->orderBy('position')->orderBy('id')->value('id');
+                if ($areaId !== null) {
+                    Plan::place($counter, $id, (int) $areaId);
+                }
 
                 return $id;
             }
             $before = (array) self::table($counter, $id);
             $counter->rows('dining_tables')->where('id', $id)->update($values + ['updated_at' => now()]);
             self::event($counter, $id, 'table.updated', ['from' => array_intersect_key($before, $values), 'to' => $values]);
+            $areaId ??= $before['area_id'];
+            $moved = $areaId !== null && ((int) $areaId !== (int) $before['area_id'] || $before['shape'] !== $values['shape'] || (int) $before['capacity'] !== $values['capacity']);
+            if ($moved) {
+                Plan::place($counter, $id, (int) $areaId);
+            }
 
             return $id;
         } catch (UniqueConstraintViolationException) {

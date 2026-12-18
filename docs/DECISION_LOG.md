@@ -411,3 +411,12 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Accept from the popup records the staff check itself (owner decision: no separate "I checked at the table" step in the popup). Pay Later sends the order on; Pay First opens the payment window and the usual payment rules apply.
 - Decline stays on the current page with an optional reason. Waiters and kitchen staff get no popup.
 - Because the popup script runs on every staff page, the Content-Security-Policy allows `script-src 'self'` (still no inline script) on all signed-in staff routes.
+
+## Floors, areas and the 2D floor plan
+
+- A branch has floors, a floor has areas, and every area has its own 2D plan (walls, doors, bar counters) and its own tables. Tables carry a shape (square or round) and a position on the plan. Table codes stay unique inside the branch, as before; the same code may exist in another branch (owner decision).
+- The system places a new table in the first free spot by its seats; the owner can then drag it. Users with `tables.manage` edit the plan (owner by default). Everyone with table access sees the same plan on the Tables page, with live state: free, busy (open visit), guest request waiting, inactive. Tapping a table jumps to its card.
+- Dragging happens in the browser, but nothing is stored there. "Save layout" posts the whole arrangement to the server, which checks every block (inside the plan, no overlap between tables, counters and walls, tables of this area only) in one transaction.
+- Names of floors and areas are unique (a floor name per branch, an area name per floor, case-insensitive). A floor or area can be removed only when it has no tables; a floor keeps at least one area and the branch keeps at least one floor.
+- The first time someone with `tables.manage` opens the Tables page, a "Main floor / Main area" is created and tables that had no place are placed. Others never write.
+- The old free-text "Section" is no longer asked for; existing values stay in the data.

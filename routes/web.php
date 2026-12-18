@@ -232,6 +232,11 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
         Route::prefix('branches/{branch}/tables')->name('tables.')->group(function (): void {
             Route::get('/', [TablesController::class, 'index'])->name('index');
             Route::post('/', [TablesController::class, 'save'])->name('save');
+            Route::post('floors', [TablesController::class, 'addFloor'])->name('floor.add');
+            Route::post('floors/{floor}/areas', [TablesController::class, 'addArea'])->whereNumber('floor')->name('area.add');
+            Route::post('floors/{floor}/remove', [TablesController::class, 'removeFloor'])->whereNumber('floor')->name('floor.remove');
+            Route::post('areas/{area}/remove', [TablesController::class, 'removeArea'])->whereNumber('area')->name('area.remove');
+            Route::post('areas/{area}/layout', [TablesController::class, 'layout'])->whereNumber('area')->name('layout');
             Route::post('guest-ordering', [TablesController::class, 'guestOrdering'])->name('guest');
             Route::get('qr.pdf', [TablesController::class, 'pdf'])->name('pdf.all');
             Route::get('requests', [TablesController::class, 'requests'])->name('requests');
