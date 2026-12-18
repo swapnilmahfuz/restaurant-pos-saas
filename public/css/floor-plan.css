@@ -8,12 +8,15 @@
 .pl-table { background: #dff3e6; border: 2px solid #7fbf97; border-radius: 8px; } .pl-table.round { border-radius: 50%; }
 .pl-table.busy { background: #fbdcd8; border-color: #e08c84; } .pl-table.req { background: #fff0c2; border-color: #e0b43a; box-shadow: 0 0 0 6px rgba(224, 180, 58, .3); } .pl-table.off { background: #eee; border-color: #cfc6bd; color: #81746a; }
 .pl .chairs { position: absolute; left: 6px; right: 6px; display: flex; justify-content: space-around; pointer-events: none; } .pl .chairs.top { top: -8px; } .pl .chairs.bottom { bottom: -8px; }
+.pl .chairs.left, .pl .chairs.right { top: 6px; bottom: 6px; left: auto; right: auto; flex-direction: column; } .pl .chairs.left { left: -8px; } .pl .chairs.right { right: -8px; }
+.plan.editing .pl-table .chairs i { pointer-events: auto; cursor: move; width: 14px; height: 14px; background: #a89a8e; }
 .pl .chairs i { width: 10px; height: 10px; border-radius: 50%; background: #cfc6bd; }
 .pl-wall { background: #5b4e45; border-radius: 2px; } .pl-counter { background: #e7d3c4; border: 2px solid #b48a73; border-radius: 6px; color: #6e3f2e; font-size: .75rem; }
 .pl-door { background: #fff; border: 2px dashed #995940; color: #995940; font-size: .7rem; }
 .plan-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .82rem; color: var(--muted, #81746a); margin-top: .6rem; } .plan-legend i { display: inline-block; width: .9rem; height: .9rem; border-radius: 4px; vertical-align: -2px; margin-right: .3rem; }
 .plan-tabs { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .4rem 0; } .plan-tabs a { padding: .4rem .9rem; border: 1px solid #d9cfc5; border-radius: 99px; background: #fff; text-decoration: none; font-weight: 700; color: var(--muted, #81746a); } .plan-tabs a[aria-current] { background: var(--brand, #995940); color: #fff; border-color: var(--brand, #995940); }
 .plan-edit { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .4rem 0; } .plan-edit form { display: flex; gap: .4rem; align-items: center; margin: 0; } .plan-edit input { min-width: 0; width: 11rem; }
+.plan-table-form, #plan-table-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; } #plan-table-form[hidden] { display: none; } #plan-table-form input[name="code"], #plan-table-form input[type="number"] { width: 7rem; }
 .plan-tools { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
 .pl-x0 { left: calc(var(--c) * 0); }
 .pl-x1 { left: calc(var(--c) * 1); }

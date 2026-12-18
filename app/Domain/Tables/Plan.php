@@ -32,6 +32,41 @@ class Plan
         return $seats <= 2 ? [2, 2] : ($seats <= 4 ? [3, 3] : ($seats <= 6 ? [4, 3] : [5, 3]));
     }
 
+    /** Seats per side: the owner's arrangement when it adds up to the seats, otherwise half on top and half below. */
+    public static function sides(object $table): array
+    {
+        $own = [(int) $table->seats_top, (int) $table->seats_right, (int) $table->seats_bottom, (int) $table->seats_left];
+        if ($table->seats_top !== null && array_sum($own) === (int) $table->capacity) {
+            return ['top' => $own[0], 'right' => $own[1], 'bottom' => $own[2], 'left' => $own[3]];
+        }
+        $top = intdiv((int) $table->capacity + 1, 2);
+
+        return ['top' => $top, 'right' => 0, 'bottom' => (int) $table->capacity - $top, 'left' => 0];
+    }
+
+    /** The table type follows its seats, so there is only one number to get wrong. */
+    public static function typeFor(int $seats): string
+    {
+        return $seats <= 1 ? 'single' : ($seats === 2 ? 'two_seater' : ($seats <= 4 ? 'four_seater' : 'family'));
+    }
+
+    /** After a change of seats or shape: keep the table where it is when the new size fits, otherwise find it a new spot. */
+    public static function refit(Counter $counter, int $tableId): void
+    {
+        $table = $counter->rows('dining_tables')->where('id', $tableId)->firstOrFail();
+        [$w, $h] = self::size((int) $table->capacity, $table->shape ?? 'square');
+        $counter->rows('dining_tables')->where('id', $tableId)->update(['seats_top' => null, 'seats_right' => null, 'seats_bottom' => null, 'seats_left' => null]);
+        if ($table->area_id !== null && $table->plan_x !== null && $table->plan_x + $w <= self::COLUMNS && $table->plan_y + $h <= self::ROWS
+            && ! self::collides(self::blocks($counter, (int) $table->area_id, $tableId), (int) $table->plan_x, (int) $table->plan_y, $w, $h)) {
+            $counter->rows('dining_tables')->where('id', $tableId)->update(['plan_w' => $w, 'plan_h' => $h, 'updated_at' => now()]);
+
+            return;
+        }
+        if ($table->area_id !== null) {
+            self::place($counter, $tableId, (int) $table->area_id);
+        }
+    }
+
     /** @return Collection<int, object> floors with their areas, in display order */
     public static function floors(Counter $counter): Collection
     {
@@ -196,8 +231,14 @@ class Plan
             abort_if(self::collides([...array_slice($solid, 0, $index), ...$walls], $block['x'], $block['y'], $block['w'], $block['h']), 422, 'Blocks cannot overlap. Move them apart and save again.');
         }
 
+        $seats = $counter->rows('dining_tables')->where('area_id', $areaId)->pluck('capacity', 'id');
         foreach ($tables as $table) {
-            $counter->rows('dining_tables')->where('id', $table['id'])->update(['plan_x' => $table['x'], 'plan_y' => $table['y'], 'plan_w' => $table['w'], 'plan_h' => $table['h'], 'updated_at' => now()]);
+            $sides = $table['seats'] ?? null;
+            abort_if($sides !== null && (count($sides) !== 4 || array_sum($sides) !== (int) $seats[$table['id']]), 422, 'The seats around a table must add up to its number of seats.');
+        }
+        foreach ($tables as $table) {
+            $sides = $table['seats'] ?? null;
+            $counter->rows('dining_tables')->where('id', $table['id'])->update(($sides === null ? [] : ['seats_top' => $sides['top'], 'seats_right' => $sides['right'], 'seats_bottom' => $sides['bottom'], 'seats_left' => $sides['left']]) + ['plan_x' => $table['x'], 'plan_y' => $table['y'], 'plan_w' => $table['w'], 'plan_h' => $table['h'], 'updated_at' => now()]);
         }
         $counter->rows('plan_items')->where('area_id', $areaId)->delete();
         foreach ($items as $item) {

@@ -420,3 +420,7 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Names of floors and areas are unique (a floor name per branch, an area name per floor, case-insensitive). A floor or area can be removed only when it has no tables; a floor keeps at least one area and the branch keeps at least one floor.
 - The first time someone with `tables.manage` opens the Tables page, a "Main floor / Main area" is created and tables that had no place are placed. Others never write.
 - The old free-text "Section" is no longer asked for; existing values stay in the data.
+
+- Table seats are a single number: the table type (single, 2-seater, 4-seater, family) now follows the seats, so choosing a type can no longer disagree with the seat count. Changing seats or shape keeps the table where it stands when the new size fits, otherwise it is placed again.
+- Seats can be arranged around a table: the owner drags a seat dot toward another side of the table block and saves the layout. The four side counts must add up to the table's seats; without an arrangement the seats split half on top and half below.
+- Selecting a table in plan edit mode shows a small form to change its name, seats and shape.
