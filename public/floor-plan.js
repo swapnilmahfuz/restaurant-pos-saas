@@ -8,7 +8,7 @@ if (plan && tools) {
     const cols = Number(plan.dataset.cols);
     const rows = Number(plan.dataset.rows);
     const note = document.querySelector('#plan-note');
-    const buttons = {rotate: '#plan-rotate', longer: '#plan-longer', shorter: '#plan-shorter', remove: '#plan-delete'};
+    const buttons = {rotate: '#plan-rotate', wider: '#plan-wider', narrower: '#plan-narrower', taller: '#plan-taller', shorter: '#plan-shorter', remove: '#plan-delete'};
     let selected = null;
 
     const blocks = () => [...plan.querySelectorAll('.pl')];
@@ -60,8 +60,7 @@ if (plan && tools) {
             }
         }
         document.querySelector(buttons.rotate).disabled = !el;
-        document.querySelector(buttons.longer).disabled = !el || table;
-        document.querySelector(buttons.shorter).disabled = !el || table;
+        for (const name of ['wider', 'narrower', 'taller', 'shorter']) document.querySelector(buttons[name]).disabled = !el;
         document.querySelector(buttons.remove).disabled = !el || table;
     }
 
@@ -107,13 +106,17 @@ if (plan && tools) {
         const turned = {x: Math.min(box.x, cols - box.h), y: Math.min(box.y, rows - box.w), w: box.h, h: box.w};
         if (free(selected, turned)) put(selected, turned);
     });
-    const resize = (step) => {
+    // one grid block at a time, on either side of the length / width ratio
+    const resize = (axis, step) => {
         const box = read(selected);
-        const next = box.w >= box.h ? {...box, w: Math.max(1, Math.min(cols - box.x, box.w + step))} : {...box, h: Math.max(1, Math.min(rows - box.y, box.h + step))};
+        const next = {...box, [axis]: Math.max(1, Math.min(axis === 'w' ? cols - box.x : rows - box.y, box[axis] + step))};
         if (free(selected, next)) put(selected, next);
+        else note.textContent = 'There is no room to change this block that way.';
     };
-    document.querySelector(buttons.longer).addEventListener('click', () => resize(1));
-    document.querySelector(buttons.shorter).addEventListener('click', () => resize(-1));
+    document.querySelector(buttons.wider).addEventListener('click', () => resize('w', 1));
+    document.querySelector(buttons.narrower).addEventListener('click', () => resize('w', -1));
+    document.querySelector(buttons.taller).addEventListener('click', () => resize('h', 1));
+    document.querySelector(buttons.shorter).addEventListener('click', () => resize('h', -1));
     document.querySelector(buttons.remove).addEventListener('click', () => { selected.remove(); select(null); });
 
     tools.querySelectorAll('[data-add]').forEach((button) => button.addEventListener('click', () => {
