@@ -6,6 +6,7 @@ use App\Domain\Crm\Customers;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Tables\Floor;
+use App\Domain\Tables\Plan;
 use App\Domain\Tables\Qr;
 use App\Models\Staff;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +31,7 @@ class TablesController
     public function index(Request $request, string $branch): View
     {
         $counter = $this->counter($request, $branch);
+        Plan::prepare($counter);
         $tables = $counter->rows('dining_tables')->orderBy('section')->orderBy('code')->get();
         $visits = $counter->rows('table_visits')->where('status', 'open')->get()->keyBy('table_id');
         $waiters = Staff::query()->where('restaurant_id', $counter->staff->restaurant_id)->where('role', 'waiter')->where('is_active', true)
@@ -39,7 +41,83 @@ class TablesController
         return view('tables.index', [
             'counter' => $counter, 'tables' => $tables, 'visits' => $visits, 'bills' => $bills, 'waiters' => $waiters->keyBy('id'),
             'capture' => Customers::canCapture($counter), 'types' => Floor::TYPES, 'pending' => Floor::pendingCount($counter),
-        ]);
+        ] + $this->planData($request, $counter, $tables, $visits));
+    }
+
+    /** The floor plan of the chosen area: its tables (with live state), walls, doors and counters. */
+    private function planData(Request $request, Counter $counter, $tables, $visits): array
+    {
+        $floors = Plan::floors($counter);
+        $areas = $floors->flatMap->areas;
+        $area = $areas->firstWhere('id', (int) $request->query('area')) ?? $areas->first();
+        $waiting = $counter->rows('guest_requests')->where('status', 'pending')->pluck('table_id')->flip();
+        $placed = $area ? $tables->where('area_id', $area->id)->whereNotNull('plan_x')->values() : collect();
+
+        return [
+            'floors' => $floors, 'area' => $area, 'floor' => $area ? $floors->firstWhere('id', $area->floor_id) : null,
+            'planTables' => $placed, 'waiting' => $waiting, 'unplaced' => $tables->whereNull('plan_x')->values(),
+            'planItems' => $area ? $counter->rows('plan_items')->where('area_id', $area->id)->orderBy('id')->get() : collect(),
+            'editing' => $counter->can('tables.manage') && $request->boolean('edit'),
+            'cols' => Plan::COLUMNS, 'rows' => Plan::ROWS,
+        ];
+    }
+
+    private function planBack(Request $request, string $branch, ?int $area, string $message): RedirectResponse
+    {
+        $query = array_filter(['area' => $area, 'edit' => $request->boolean('edit') ? 1 : null]);
+
+        return redirect()->route('staff.tables.index', ['branch' => $branch] + $query)->with('status', $message);
+    }
+
+    public function addFloor(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $name = trim($request->validate(['name' => ['required', 'string', 'max:60']])['name']);
+        $floor = $counter->locked(fn (Counter $locked) => Plan::addFloor($locked, $name));
+        $area = $counter->rows('floor_areas')->where('floor_id', $floor)->value('id');
+
+        return $this->planBack($request->merge(['edit' => 1]), $branch, $area, 'Floor added.');
+    }
+
+    public function addArea(Request $request, string $branch, string $floor): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $name = trim($request->validate(['name' => ['required', 'string', 'max:60']])['name']);
+        $area = $counter->locked(fn (Counter $locked) => Plan::addArea($locked, (int) $floor, $name));
+
+        return $this->planBack($request->merge(['edit' => 1]), $branch, $area, 'Area added.');
+    }
+
+    public function removeFloor(Request $request, string $branch, string $floor): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $counter->locked(fn (Counter $locked) => Plan::removeFloor($locked, (int) $floor));
+
+        return $this->planBack($request->merge(['edit' => 1]), $branch, null, 'Floor removed.');
+    }
+
+    public function removeArea(Request $request, string $branch, string $area): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $counter->locked(fn (Counter $locked) => Plan::removeArea($locked, (int) $area));
+
+        return $this->planBack($request->merge(['edit' => 1]), $branch, null, 'Area removed.');
+    }
+
+    public function layout(Request $request, string $branch, string $area): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        abort_unless($counter->can('tables.manage'), 403);
+        $data = json_decode((string) $request->input('layout'), true);
+        abort_unless(is_array($data), 422, 'The layout could not be read.');
+        $block = ['x' => ['required', 'integer', 'min:0', 'max:40'], 'y' => ['required', 'integer', 'min:0', 'max:40'], 'w' => ['required', 'integer', 'min:1', 'max:40'], 'h' => ['required', 'integer', 'min:1', 'max:40']];
+        $valid = validator($data, [
+            'tables' => ['present', 'array', 'max:300'], 'tables.*.id' => ['required', 'integer', 'min:1'],
+            'items' => ['present', 'array', 'max:300'], 'items.*.kind' => ['required', Rule::in(Plan::KINDS)], 'items.*.label' => ['nullable', 'string', 'max:40'],
+        ] + collect($block)->mapWithKeys(fn ($rule, $key) => ['tables.*.'.$key => $rule, 'items.*.'.$key => $rule])->all())->validate();
+        $counter->locked(fn (Counter $locked) => Plan::saveLayout($locked, (int) $area, $valid['tables'], $valid['items']));
+
+        return $this->planBack($request->merge(['edit' => 1]), $branch, (int) $area, 'Layout saved.');
     }
 
     public function save(Request $request, string $branch): RedirectResponse
@@ -51,6 +129,8 @@ class TablesController
             'type' => ['required', Rule::in(array_keys(Floor::TYPES))],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
             'section' => ['nullable', 'string', 'max:40'],
+            'shape' => ['nullable', Rule::in(['square', 'round'])],
+            'area_id' => ['nullable', 'integer', 'min:1'],
         ]);
         $input['code'] = trim($input['code']);
         $counter->locked(fn (Counter $locked) => Floor::save($locked, $input['id'] ?? null, $input));

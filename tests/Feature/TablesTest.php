@@ -173,6 +173,112 @@ class TablesTest extends TestCase
         $this->assertNull(DB::table('table_visits')->value('active_table_id'));
     }
 
+    public function test_floor_plan_floors_areas_and_table_placement(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $cashier = $this->staff($tenant, $branch, 'cashier');
+        $this->table($owner, $branch, 'T1');   // created before any floor exists
+        $root = $this->root($branch);
+
+        // the cashier only reads: nothing is created for them
+        $this->as($cashier)->get($root)->assertOk()->assertDontSee('Edit plan')->assertSee('Not on a plan yet: T1');
+        $this->assertSame(0, DB::table('floors')->count());
+
+        // the owner's first visit makes a floor and area and places the existing table
+        $this->as($owner)->get($root)->assertOk()->assertSee('Edit plan')->assertSee('Main floor')->assertSee('Main area')->assertSee('data-kind="table"', false);
+        $this->assertSame(1, DB::table('floors')->count());
+        $area = (int) DB::table('floor_areas')->value('id');
+        $this->assertSame($area, (int) DB::table('dining_tables')->value('area_id'));
+        $this->assertSame(4, DB::table('plan_items')->where('area_id', $area)->count());   // four outer walls
+        $this->get($root)->assertHeader('Content-Security-Policy');
+        $this->as($cashier)->get($root)->assertOk()->assertDontSee('Not on a plan yet');
+
+        // floors and areas: names are unique, areas have their own plan
+        $this->as($owner)->post($root.'/floors', ['name' => 'Rooftop'])->assertRedirect();
+        $this->post($root.'/floors', ['name' => 'rooftop'])->assertSessionHasErrors('name');
+        $floor = (int) DB::table('floors')->where('name', 'Rooftop')->value('id');
+        $this->post($root.'/floors/'.$floor.'/areas', ['name' => 'Terrace'])->assertRedirect();
+        $this->post($root.'/floors/'.$floor.'/areas', ['name' => 'Terrace'])->assertSessionHasErrors('name');
+        $terrace = (int) DB::table('floor_areas')->where('name', 'Terrace')->value('id');
+        $this->assertSame(4, DB::table('plan_items')->where('area_id', $terrace)->count());
+
+        // a table goes into the chosen area; its code is unique inside the branch
+        $this->post($root, ['code' => 'R1', 'type' => 'two_seater', 'capacity' => 2, 'shape' => 'round', 'area_id' => $terrace])->assertRedirect();
+        $this->assertSame($terrace, (int) DB::table('dining_tables')->where('code', 'R1')->value('area_id'));
+        $this->assertNotNull(DB::table('dining_tables')->where('code', 'R1')->value('plan_x'));
+        $this->post($root, ['code' => 'R1', 'type' => 'two_seater', 'capacity' => 2, 'area_id' => $area])->assertSessionHasErrors('code');
+        $other = $tenant->branches()->create(['name' => 'Second']);
+        foreach (['pos', 'tables'] as $code) {
+            DB::table('branch_entitlements')->insert(['restaurant_id' => $tenant->id, 'branch_id' => $other->id, 'erp_module_id' => $this->module($code), 'is_enabled' => true]);
+        }
+        $owner->branches()->attach($other, ['restaurant_id' => $tenant->id]);
+        $this->post($this->root($other), ['code' => 'R1', 'type' => 'two_seater', 'capacity' => 2])->assertRedirect();   // same code in another branch is fine
+        $this->assertSame(2, DB::table('dining_tables')->where('code', 'R1')->count());
+        // another branch cannot use this branch's area
+        $this->post($this->root($other), ['code' => 'R2', 'type' => 'two_seater', 'capacity' => 2, 'area_id' => $terrace])->assertNotFound();
+
+        // moving a table to another area places it there
+        $id = (int) DB::table('dining_tables')->where('code', 'T1')->value('id');
+        $this->post($root, ['id' => $id, 'code' => 'T1', 'type' => 'four_seater', 'capacity' => 4, 'area_id' => $terrace])->assertRedirect();
+        $this->assertSame($terrace, (int) DB::table('dining_tables')->where('id', $id)->value('area_id'));
+        $first = DB::table('dining_tables')->where('id', $id)->first();
+        $second = DB::table('dining_tables')->where('code', 'R1')->where('branch_id', $branch->id)->first();
+        $this->assertFalse($first->plan_x < $second->plan_x + $second->plan_w && $second->plan_x < $first->plan_x + $first->plan_w && $first->plan_y < $second->plan_y + $second->plan_h && $second->plan_y < $first->plan_y + $first->plan_h);
+
+        // removal: only empty areas and floors; a floor keeps one area and the branch keeps one floor
+        $this->post($root.'/areas/'.$terrace.'/remove')->assertStatus(409);
+        $this->post($root.'/floors/'.$floor.'/remove')->assertStatus(409);
+        $this->post($root.'/areas/'.$area.'/remove')->assertStatus(409);   // the only area of its floor
+        $this->post($root.'/floors/'.$floor.'/areas', ['name' => 'Spare'])->assertRedirect();
+        $spare = (int) DB::table('floor_areas')->where('name', 'Spare')->value('id');
+        $this->post($root.'/areas/'.$spare.'/remove')->assertRedirect();
+        $this->assertSame(0, DB::table('plan_items')->where('area_id', $spare)->count());
+        $this->assertDatabaseMissing('floor_areas', ['id' => $spare]);
+    }
+
+    public function test_floor_plan_layout_is_checked_and_restricted_to_table_managers(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $cashier = $this->staff($tenant, $branch, 'cashier');
+        $this->table($owner, $branch, 'T1');
+        $this->table($owner, $branch, 'T2');
+        $root = $this->root($branch);
+        $this->as($owner)->get($root)->assertOk();
+        $area = (int) DB::table('floor_areas')->value('id');
+        $one = (int) DB::table('dining_tables')->where('code', 'T1')->value('id');
+        $two = (int) DB::table('dining_tables')->where('code', 'T2')->value('id');
+        $walls = DB::table('plan_items')->where('area_id', $area)->get(['kind', 'label', 'x', 'y', 'w', 'h'])->map(fn ($row) => (array) $row)->all();
+        $layout = fn (array $tables, ?array $items = null) => ['layout' => json_encode(['tables' => $tables, 'items' => $items ?? $walls])];
+
+        $this->as($owner)->get($root.'?edit=1')->assertOk()->assertSee('floor-plan.js', false)->assertSee('Save layout');
+        $this->get($root)->assertDontSee('floor-plan.js', false);
+
+        // a good layout with a bar counter and a door is saved
+        $items = [...$walls, ['kind' => 'counter', 'label' => 'Bar counter', 'x' => 15, 'y' => 2, 'w' => 8, 'h' => 2], ['kind' => 'door', 'label' => null, 'x' => 10, 'y' => 15, 'w' => 3, 'h' => 1]];
+        $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 5, 'y' => 6, 'w' => 3, 'h' => 3], ['id' => $two, 'x' => 10, 'y' => 6, 'w' => 3, 'h' => 3]], $items))->assertRedirect();
+        $this->assertSame(5, (int) DB::table('dining_tables')->where('id', $one)->value('plan_x'));
+        $this->assertSame(1, DB::table('plan_items')->where('area_id', $area)->where('kind', 'counter')->count());
+        $this->assertSame(1, DB::table('plan_items')->where('area_id', $area)->where('kind', 'door')->count());
+
+        // overlaps, blocks outside the plan, missing or foreign tables are refused and nothing changes
+        $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 5, 'y' => 6, 'w' => 3, 'h' => 3], ['id' => $two, 'x' => 6, 'y' => 7, 'w' => 3, 'h' => 3]], $items))->assertStatus(422);
+        $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 0, 'y' => 6, 'w' => 3, 'h' => 3], ['id' => $two, 'x' => 10, 'y' => 6, 'w' => 3, 'h' => 3]], $items))->assertStatus(422);   // on the wall
+        $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 24, 'y' => 6, 'w' => 3, 'h' => 3], ['id' => $two, 'x' => 10, 'y' => 6, 'w' => 3, 'h' => 3]], $items))->assertStatus(422);
+        $this->post($root.'/areas/'.$area.'/layout', $layout([['id' => $one, 'x' => 5, 'y' => 6, 'w' => 3, 'h' => 3]], $items))->assertStatus(409);   // T2 missing
+        $this->post($root.'/areas/'.$area.'/layout', ['layout' => 'not json'])->assertStatus(422);
+        $this->assertSame(5, (int) DB::table('dining_tables')->where('id', $one)->value('plan_x'));
+
+        // other tenants' areas do not exist for this staff member; cashiers cannot edit
+        [, $foreignBranch, $foreignOwner] = $this->fixture('Other');
+        $this->as($foreignOwner)->get($this->root($foreignBranch))->assertOk();
+        $foreign = (int) DB::table('floor_areas')->where('branch_id', $foreignBranch->id)->value('id');
+        $this->as($owner)->post($root.'/areas/'.$foreign.'/layout', $layout([]))->assertNotFound();
+        $this->post($root.'/areas/'.$foreign.'/remove')->assertNotFound();
+        $this->as($cashier)->post($root.'/areas/'.$area.'/layout', $layout([]))->assertForbidden();
+        $this->post($root.'/floors', ['name' => 'Nope'])->assertForbidden();
+        $this->assertSame(0, DB::table('floors')->where('name', 'Nope')->count());
+    }
+
     public function test_popup_lists_pending_requests_and_accepts_or_declines_directly(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

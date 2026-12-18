@@ -15,10 +15,12 @@
         </section>
     @endif
 
-    <h2>Floor</h2>
+    @include('tables.plan')
+
+    <h2>Tables</h2>
     @forelse ($tables as $table)
         @php($visit = $visits->get($table->id))
-        <section>
+        <section id="table-{{ $table->id }}">
             <h3>Table {{ $table->code }} @unless ($table->is_active)<small>(inactive)</small>@endunless</h3>
             <p>{{ $types[$table->type][0] }} · seats {{ $table->capacity }}@if ($table->section) · {{ $table->section }}@endif</p>
             @if ($visit)
@@ -70,7 +72,8 @@
                         <label>Code <input name="code" value="{{ $table->code }}" maxlength="20" required></label>
                         <label>Type <select name="type">@foreach ($types as $code => $type)<option value="{{ $code }}" @selected($table->type === $code)>{{ $type[0] }}</option>@endforeach</select></label>
                         <label>Seats <input type="number" name="capacity" min="1" max="50" value="{{ $table->capacity }}" required></label>
-                        <label>Section <input name="section" value="{{ $table->section }}" maxlength="40"></label>
+                        <label>Shape <select name="shape"><option value="square" @selected($table->shape === 'square')>Square / rectangle</option><option value="round" @selected($table->shape === 'round')>Round</option></select></label>
+                        <label>Area <select name="area_id">@foreach ($floors as $each)<optgroup label="{{ $each->name }}">@foreach ($each->areas as $option)<option value="{{ $option->id }}" @selected((int) $table->area_id === $option->id)>{{ $option->name }}</option>@endforeach</optgroup>@endforeach</select></label>
                         <button type="submit">Save</button>
                     </form>
                     <form method="POST" action="{{ route('staff.tables.status', [$counter->branch, $table->id]) }}">
@@ -102,7 +105,8 @@
             <label>Code <input name="code" maxlength="20" required></label>
             <label>Type <select name="type">@foreach ($types as $code => $type)<option value="{{ $code }}">{{ $type[0] }} (usually {{ $type[1] }})</option>@endforeach</select></label>
             <label>Seats <input type="number" name="capacity" min="1" max="50" value="4" required></label>
-            <label>Section <input name="section" maxlength="40"></label>
+            <label>Shape <select name="shape"><option value="square">Square / rectangle</option><option value="round">Round</option></select></label>
+            <label>Area <select name="area_id">@foreach ($floors as $each)<optgroup label="{{ $each->name }}">@foreach ($each->areas as $option)<option value="{{ $option->id }}" @selected($area && $option->id === $area->id)>{{ $option->name }}</option>@endforeach</optgroup>@endforeach</select></label>
             <button type="submit">Add table</button>
         </form>
     @endif
