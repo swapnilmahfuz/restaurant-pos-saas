@@ -28,8 +28,8 @@
         "history": {
             "status": "locked",
             "files": {
-                "public/css/history.css": "653b76e56e7e9a070e105eea1c4ef2bf0bc26e1b89f99168dad0fe64ddcc980a",
-                "resources/views/pos/history.blade.php": "608f36c22da74ad1cd65f82bfe08faa31535f138dfa91411c2d524b3aeb8fe91"
+                "public/css/history.css": "acb5246af2148eeca4faf3376dc1333dfacb0c292e68d83bc30f49655c4a6147",
+                "resources/views/pos/history.blade.php": "1987b7049f36d18a451875d97c7567ee0a3e2545c277e565c36eb65293129613"
             }
         }
     }

@@ -68,6 +68,41 @@ class VoidSearchOverdueTest extends TestCase
         $this->assertNotNull($paid);
     }
 
+    public function test_simple_void_window_refunds_any_amount_from_zero_up_to_what_was_paid(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $product = $this->product($branch, $owner);
+        $root = $this->pos($branch);
+        $this->as($owner);
+        $this->post($root.'/manage/void-password', ['current_password' => 'unused-secret', 'void_password' => 'void-123', 'void_password_confirmation' => 'void-123'])->assertRedirect();
+        $this->postJson($root.'/requests', $this->order($product))->assertOk();
+        $bill = DB::table('pos_bills')->value('id');
+        $paid = (int) DB::table('pos_payments')->where('bill_id', $bill)->where('kind', 'payment')->sum('amount_minor');
+
+        $this->get($root.'/history')->assertOk()->assertSee('Refundable amount')->assertSee('Void PIN');
+        $post = fn (array $extra) => $this->post($root.'/bills/'.$bill.'/reverse', ['key' => (string) Str::uuid()] + $extra);
+        $post(['amount' => '0'])->assertSessionHasErrors('void_password');
+        $post(['void_password' => 'void-123', 'amount' => number_format(($paid + 1) / 100, 2, '.', '')])->assertSessionHasErrors('amount');
+        $this->assertSame('settled', DB::table('pos_bills')->where('id', $bill)->value('status'));
+
+        $post(['void_password' => 'void-123', 'amount' => '0'])->assertRedirect();
+        $this->assertSame('refunded', DB::table('pos_bills')->where('id', $bill)->value('status'));
+        $this->assertSame(0, (int) DB::table('pos_payments')->where('bill_id', $bill)->where('kind', 'refund')->sum('amount_minor'));
+
+        $this->postJson($root.'/requests', $this->order($product, ['collection_token' => '88']))->assertOk();
+        $second = DB::table('pos_bills')->where('status', 'settled')->value('id');
+        $this->post($root.'/bills/'.$second.'/reverse', ['key' => (string) Str::uuid(), 'void_password' => 'void-123', 'amount' => number_format($paid / 200, 2, '.', '')])->assertRedirect();
+        $this->assertSame((int) round($paid / 2), (int) DB::table('pos_payments')->where('bill_id', $second)->where('kind', 'refund')->sum('amount_minor'));
+        $this->assertSame('refunded', DB::table('pos_bills')->where('id', $second)->value('status'));
+
+        // an unpaid bill is simply voided, and the amount is ignored
+        $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'cutoff' => DB::table('branches')->value('business_day_cutoff'), 'methods' => ['cash']])->assertRedirect();
+        $this->postJson($root.'/requests', $this->later($product))->assertOk();
+        $open = DB::table('pos_bills')->where('status', 'open')->value('id');
+        $this->post($root.'/bills/'.$open.'/reverse', ['key' => (string) Str::uuid(), 'void_password' => 'void-123', 'amount' => '5'])->assertRedirect();
+        $this->assertSame('voided', DB::table('pos_bills')->where('id', $open)->value('status'));
+    }
+
     public function test_wrong_void_passwords_lock_the_person_out_for_a_while(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

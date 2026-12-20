@@ -44,3 +44,14 @@
 .order-box .details.danger-link { color: var(--danger); border-color: #f0c9c6; }
 .order-box .d-actions .details { display: inline-block; padding: .55rem 1rem; background: #fff; color: var(--ink); border: 1px solid #decfc3; border-radius: 10px; font-weight: 700; text-decoration: none; }
 .order-box .d-actions .details.danger-link { color: var(--danger); }
+
+/* small Void / Refund window */
+.void-box { max-width: 26rem; padding: 1.3rem 1.4rem; }
+.void-box .d-lines li { display: flex; justify-content: space-between; gap: .6rem; font-weight: 600; }
+.void-box .d-total { display: flex; justify-content: space-between; margin: .5rem 0 .2rem; padding-top: .4rem; border-top: 2px solid var(--ink); font-size: 1.15rem; font-weight: 800; }
+.void-box label { display: block; margin-top: .8rem; font-weight: 600; }
+.void-box input { width: 100%; }
+.void-box .void-go { background: var(--danger); border-color: var(--danger); color: #fff; padding: .55rem 1rem; border-radius: 10px; font-weight: 700; }
+.void-box .d-actions { gap: .6rem; }
+.void-box .d-actions > * { flex: 1; text-align: center; padding: .65rem 1rem; border-radius: 10px; font-weight: 700; text-decoration: none; }
+.void-box .d-actions .details { background: #fff; color: var(--ink); border: 1.5px solid #decfc3; }

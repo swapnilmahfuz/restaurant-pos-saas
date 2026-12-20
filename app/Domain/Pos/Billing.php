@@ -36,7 +36,7 @@ final class Billing
             $bill = match ($input['action']) {
                 'order' => $this->order($counter, $input),
                 'settle' => $this->settle($counter, $input),
-                'cancel', 'void', 'refund' => $this->adjust($counter, $input),
+                'cancel', 'void', 'refund', 'reverse' => $this->adjust($counter, $input),
             };
             DB::table('pos_requests')->insert($counter->scope() + [
                 'request_key' => $key, 'fingerprint' => $fingerprint, 'bill_id' => $bill,
@@ -475,8 +475,14 @@ final class Billing
     private function adjust(Counter $counter, array $input): int
     {
         $action = $input['action'];
-        abort_unless($counter->can('pos.'.$action), 403, 'You are not allowed to do this.');
         $bill = $this->bill($counter, $input['bill_id']);
+        if ($action === 'reverse') {
+            // One simple "void" for the order screen: an unpaid bill is voided; a paid bill is refunded in full or in part (even 0) and closed.
+            $action = $bill->status === 'open' ? 'void' : 'refund';
+            $input = ['action' => $action, 'kitchen_started' => true, 'stock' => 'waste', 'confirmed' => true, 'reference' => 'Voided from order details', 'everything' => true] + $input;
+            $input['reason'] = filled($input['reason'] ?? null) ? $input['reason'] : 'Voided from order details';
+        }
+        abort_unless($counter->can('pos.'.$action), 403, 'You are not allowed to do this.');
         abort_unless($bill->status === ($action === 'refund' ? 'settled' : 'open'), 409, 'This adjustment is no longer available.');
         $orders = $counter->rows('pos_orders')->where('bill_id', $bill->id);
 
@@ -561,13 +567,13 @@ final class Billing
             $total += $adjusted - $parts[$last][1];
             $parts[$last][1] = $adjusted;
         }
-        abort_if($total <= 0, 409, 'There is nothing to refund for the dishes picked.');
+        abort_if($total <= 0 && ! ($input['everything'] ?? false), 409, 'There is nothing to refund for the dishes picked.');
         // The manager may give back less than the suggested amount (never more); the reason is already required and audited.
         $suggested = $total;
         if (filled($input['amount'] ?? null)) {
             $typed = Money::minor($input['amount']);
-            if ($typed < 1 || $typed > $suggested) {
-                throw ValidationException::withMessages(['amount' => 'The most you can return for these dishes is '.Money::display($suggested).'.']);
+            if ($typed < (($input['everything'] ?? false) ? 0 : 1) || $typed > $suggested) {
+                throw ValidationException::withMessages(['amount' => 'The most you can return is '.Money::display($suggested).'.']);
             }
             if ($typed < $suggested) {
                 $share = Tax::split($typed, array_map(fn ($part) => $part[1], $parts));
