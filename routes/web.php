@@ -83,6 +83,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('bills/{bill}', [CounterController::class, 'show'])->whereNumber('bill')->name('bill');
             Route::get('requests/{key}', [CounterController::class, 'status'])->whereUuid('key')->name('status');
             Route::post('requests', [CounterController::class, 'submit'])->name('submit');
+            Route::post('bills/{bill}/reverse', [CounterController::class, 'reverse'])->middleware('throttle:30,1')->whereNumber('bill')->name('reverse');
             Route::post('bills/{bill}/customer', [CounterController::class, 'customer'])->whereNumber('bill')->name('customer');
             Route::get('ready', [CounterController::class, 'ready'])->name('ready');
             Route::post('orders/{order}/serve', [CounterController::class, 'serve'])->whereNumber('order')->name('serve');

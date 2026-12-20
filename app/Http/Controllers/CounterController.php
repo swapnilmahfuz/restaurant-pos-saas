@@ -183,7 +183,7 @@ class CounterController
 
         return view('pos.history', [
             'counter' => $counter, 'open' => $open, 'orders' => $orders, 'bills' => $bills, 'payments' => $payments, 'lines' => $lines,
-            'term' => $term, 'date' => $date, 'sort' => $sort, 'methods' => Counter::METHODS,
+            'term' => $term, 'date' => $date, 'sort' => $sort, 'methods' => Counter::METHODS, 'voidProtected' => VoidPassword::isSet($counter),
         ]);
     }
 
@@ -320,6 +320,25 @@ class CounterController
         }
 
         return $this->result($branch, $billing->execute($counter, $validated), $counter, $validated['action']);
+    }
+
+    /** The small Void pop-up on Order History: PIN and refundable amount only (0 up to what was paid). */
+    public function reverse(Request $request, string $branch, string $bill, Billing $billing): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch);
+        $data = $request->validate([
+            'key' => ['required', 'uuid'], 'void_password' => ['nullable', 'string', 'max:72'], 'amount' => ['nullable', 'string', Money::INPUT],
+        ]);
+        $record = $billing->bill($counter, $bill);
+        abort_unless($counter->can($record->status === 'open' ? 'pos.void' : 'pos.refund'), 403, 'You are not allowed to do this.');
+        VoidPassword::check($counter, $data['void_password'] ?? null);
+        $input = ['action' => 'reverse', 'key' => $data['key'], 'bill_id' => (int) $record->id];
+        if ($record->status !== 'open' && filled($data['amount'] ?? null)) {
+            $input['amount'] = $data['amount'];
+        }
+        $billing->execute($counter, $input);
+
+        return to_route('staff.pos.history', $counter->branch)->with('status', 'Order voided.');
     }
 
     /** Live price check for the cart: the server works out discount, taxes and total so the counter never guesses. */

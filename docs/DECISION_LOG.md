@@ -461,3 +461,10 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Tokens longer than 4 characters (receipt) or 3 (kitchen) print smaller so they never break across lines. Item names wrap and are never cut.
 - Currency is printed with the Taka sign on the slips. The PDF receipt is unchanged.
 - Printing: before the print window opens, the page now waits for the logo to load and for the slip to render. If the receipt page answers 403/404 (Receipts module or print mode off) the cashier sees a clear message, and it is no longer overwritten by the kitchen token message. The blank-print report could not be reproduced here with the module on; this is the most likely cause and a timing fix. Needs confirmation on the real printer.
+
+## Simple Void / Refund window (v0.12.38)
+
+- Order History: "Void" / "Void / Refund" opens a small window with the order details, the void PIN (only when the owner set one) and the refundable amount (0 up to what was paid, default the full amount). It posts to `POST pos/bills/{bill}/reverse`, which uses the same idempotent billing path (action `reverse`).
+- An unpaid bill is voided. A paid bill is refunded in full or in part (0 allowed), automatically through the payment methods used (cash first), and closed as refunded. Permissions are unchanged (`pos.void` / `pos.refund`); the void PIN is still checked and rate-limited.
+- Decided defaults (owner has not answered): the reason is no longer asked (the audit entry says "Voided from order details", still with staff and time); stock is not returned for food the kitchen already started, stock of untouched orders is returned as before.
+- Per-dish refunds stay available on the bill page ("Open order") as before.

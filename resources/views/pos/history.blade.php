@@ -5,6 +5,7 @@
 @section('title', $open ? 'Open visits' : 'Order History')
 @section('content')
     @include('pos.navigation')
+    @if (session('status'))<p role="status" class="ao-flash">{{ session('status') }}</p>@endif
     @php($money = \App\Domain\Pos\Money::display(...))
     <form id="history-form" method="GET" action="{{ route('staff.pos.history', $counter->branch) }}">
         @if ($open)<input type="hidden" name="status" value="open">@endif
@@ -90,13 +91,43 @@
                     @if ($counter->branch->kitchen_output !== 'kds' && $order->status === 'accepted')
                         <a class="details" href="{{ route('staff.kitchen.ticket', [$counter->branch, $order->id]) }}">Kitchen slip</a>
                     @endif
-                    @if (($counter->can('pos.void') && $bill->status === 'open') || ($counter->can('pos.refund') && $bill->status === 'settled') || ($counter->can('pos.cancel') && $bill->status === 'open'))
-                        <a class="details danger-link" href="{{ route('staff.pos.bill', [$counter->branch, $bill->id]) }}">{{ $bill->status === 'settled' ? 'Refund / Void' : 'Void' }}</a>
+                    @if (($counter->can('pos.void') && $bill->status === 'open') || ($counter->can('pos.refund') && $bill->status === 'settled'))
+                        <a class="details danger-link" href="#void-{{ $order->id }}">{{ $bill->status === 'settled' ? 'Void / Refund' : 'Void' }}</a>
                     @endif
                     <a class="details" href="{{ route('staff.pos.bill', [$counter->branch, $bill->id]) }}">Open order</a>
                     <a class="details" href="#">Close</a>
                 </div>
             </div>
         </div>
+        @if (($counter->can('pos.void') && $bill->status === 'open') || ($counter->can('pos.refund') && $bill->status === 'settled'))
+            @php($received = $payments->get($bill->id, collect())->where('kind', 'payment')->sum('amount_minor') - $payments->get($bill->id, collect())->where('kind', 'refund')->sum('amount_minor'))
+            <div class="modal" id="void-{{ $order->id }}">
+                <a class="modal-backdrop" href="#" aria-label="Close"></a>
+                <form class="modal-box void-box" method="POST" action="{{ route('staff.pos.reverse', [$counter->branch, $bill->id]) }}" role="dialog" aria-label="Void order {{ $order->order_ref }}">
+                    @csrf
+                    <input type="hidden" name="key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                    <div class="modal-head"><h2>{{ $bill->status === 'settled' ? 'Void / Refund' : 'Void' }} order #{{ $order->order_ref }}</h2><a class="modal-close" href="#" aria-label="Close">×</a></div>
+                    <p class="d-sub">Token {{ $order->collection_token ?: '—' }} · {{ \Illuminate\Support\Carbon::parse($order->created_at, 'UTC')->timezone('Asia/Dhaka')->format('d/m/Y, H:i') }}@if ($bill->status === 'settled') · Paid {{ $money($received) }}@else · Not paid yet @endif</p>
+                    <ul class="d-lines">
+                        @foreach ($lines->get($order->id, []) as $line)
+                            <li><span>{{ $line->quantity }} × {{ $line->product_name }}</span><span>{{ $money(($line->quantity - $line->comp_quantity) * $line->unit_price_minor) }}</span></li>
+                        @endforeach
+                    </ul>
+                    <p class="d-sum">Discount {{ $money($order->discount_minor) }} · VAT {{ $money($order->vat_minor) }}</p>
+                    <p class="d-total"><span>Order total</span><span>{{ $money($order->total_minor) }}</span></p>
+                    @if ($orders->where('bill_id', $bill->id)->count() > 1)<p class="d-sub">This bill has more than one order; voiding closes the whole bill.</p>@endif
+                    @if ($voidProtected)
+                        <label>Void PIN <input type="password" name="void_password" autocomplete="off" inputmode="numeric" maxlength="72" required></label>
+                    @endif
+                    @if ($bill->status === 'settled')
+                        <label>Refundable amount <input name="amount" inputmode="decimal" maxlength="12" value="{{ $money($received) }}" required></label>
+                        <p class="d-sub">From 0 up to {{ $money($received) }}. It goes back automatically (cash first).</p>
+                    @else
+                        <p class="d-sub">This order is unpaid, so there is nothing to refund.</p>
+                    @endif
+                    <div class="d-actions"><a class="details" href="#">Cancel</a><button type="submit" class="void-go">Void order</button></div>
+                </form>
+            </div>
+        @endif
     @endforeach
 @endsection
