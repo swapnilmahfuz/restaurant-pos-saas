@@ -75,7 +75,7 @@ class OrderTypesRoundingTest extends TestCase
         $sale = fn (string $token = '') => ['collection_token' => $token] + $this->order($product, '100.00');
 
         // the owner's settings: a Pay first tick
-        $this->get($root.'/manage')->assertOk()->assertSee('name="mode" value="pay_first" checked', false);
+        $this->get($root.'/manage/billing')->assertOk()->assertSee('name="mode" value="pay_first" checked', false);
         $this->get($root)->assertOk()->assertSee('name="collection_token"', false)->assertSee('e.g. 1')->assertSee('In use: <span id="token-used">none</span>', false);
 
         // Pay First needs a token number typed by the cashier
@@ -114,7 +114,7 @@ class OrderTypesRoundingTest extends TestCase
 
         // Pay Later: unticked, no token box and no token is stored
         $this->post($root.'/manage/settings', ['mode' => 'pay_later', 'methods' => ['cash']])->assertRedirect();
-        $this->get($root.'/manage')->assertOk()->assertDontSee('name="mode" value="pay_first" checked', false);
+        $this->get($root.'/manage/billing')->assertOk()->assertDontSee('name="mode" value="pay_first" checked', false);
         $this->get($root)->assertOk()->assertDontSee('name="collection_token"', false);
         $later = ['action' => 'order', 'key' => (string) Str::uuid(), 'mode' => 'pay_later', 'expected_total' => '100.00', 'lines' => [['product_id' => $product, 'quantity' => 1, 'unit_price_minor' => 10000]]];
         $this->postJson($root.'/requests', $later)->assertOk();

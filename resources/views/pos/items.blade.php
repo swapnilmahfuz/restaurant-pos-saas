@@ -1,16 +1,42 @@
 @extends('layout')
 @section('title', 'Food items')
+@push('head')
+    <link rel="stylesheet" href="{{ asset('css/settings.css') }}?v={{ @filemtime(public_path('css/settings.css')) }}">
+@endpush
 @section('content')
     @include('pos.navigation')
     @php($format = \App\Domain\Pos\Money::display(...))
     @php($owner = $counter->staff->role === 'owner')
     @if (session('status'))<p role="status">{{ session('status') }}</p>@endif
+    <details class="item-cats" id="categories" @if ($errors->has('name') || $categories->isEmpty()) open @endif>
+        <summary><span>Categories <small>({{ $categories->where('active', true)->count() }} active)</small></span><small>press to open</small></summary>
+        <div class="cats-body">
+            @foreach ($categories as $category)
+                @if ($counter->staff->role === 'owner')
+                    <form method="POST" action="{{ route('staff.pos.categories', $counter->branch) }}" class="cat-row">
+                        @csrf
+                        <input type="hidden" name="id" value="{{ $category->id }}">
+                        <input name="name" value="{{ $category->name }}" required maxlength="120" aria-label="Category name">
+                        <label class="option"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($category->active)> Active</label>
+                        <button>Save</button>
+                    </form>
+                @else
+                    <p class="cat-row">{{ $category->name }} @unless ($category->active) <span class="pill off">Inactive</span> @endunless</p>
+                @endif
+            @endforeach
+            <form method="POST" action="{{ route('staff.pos.categories', $counter->branch) }}" class="cat-row cat-new">
+                @csrf
+                <input type="hidden" name="active" value="1">
+                <input name="name" required maxlength="120" placeholder="New category, e.g. Desserts" aria-label="New category name">
+                <button>Add category</button>
+            </form>
+        </div>
+    </details>
     <section id="products">
         <div class="toolbar">
             <h2>All food items</h2>
-            @if ($counter->staff->role === 'owner')@if ($categories->isNotEmpty())<a class="button" href="#add-product">+ Add food item</a> @endif<a class="button" href="{{ route('staff.pos.bulk', $counter->branch) }}">Bulk menu upload</a>@endif
+            @if ($counter->staff->role === 'owner')<a class="button" href="#add-product">+ Add food item</a> <a class="button" href="{{ route('staff.pos.bulk', $counter->branch) }}">Bulk menu upload</a>@endif
         </div>
-        @if ($categories->isEmpty())<p>Create a category first.</p>@endif
         <table>
             <thead><tr><th>Food item</th><th>Category</th><th>Price</th><th>Taxes</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -36,7 +62,7 @@
         @include('pos.pages', ['pages' => $products])
     </section>
 
-    @if ($counter->staff->role === 'owner' && $categories->isNotEmpty())
+    @if ($counter->staff->role === 'owner')
         <div class="modal" id="add-product">
             <a class="modal-backdrop" href="#" aria-label="Close"></a>
             <div class="modal-box" role="dialog" aria-label="Add food item">

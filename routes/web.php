@@ -94,6 +94,12 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::get('photo/{product}', [CounterController::class, 'photo'])->whereNumber('product')->name('photo');
             Route::get('bills/{bill}/receipt-qr.png', [ReceiptController::class, 'qr'])->whereNumber('bill')->name('receipt.qr');
             Route::get('manage', [PosManagementController::class, 'menu'])->name('manage');
+            Route::get('manage/printing', [PosManagementController::class, 'page'])->defaults('page', 'printing')->name('printing');
+            Route::get('manage/billing', [PosManagementController::class, 'page'])->defaults('page', 'billing')->name('billing');
+            Route::get('manage/tax-rates', [PosManagementController::class, 'page'])->defaults('page', 'taxes')->name('tax-rates');
+            Route::get('manage/void-pin', [PosManagementController::class, 'page'])->defaults('page', 'void-pin')->name('void-pin');
+            Route::get('manage/others', [PosManagementController::class, 'page'])->defaults('page', 'others')->name('others');
+            Route::get('manage/access', [PosManagementController::class, 'page'])->defaults('page', 'access')->name('access');
             Route::get('manage/items', [PosManagementController::class, 'items'])->name('items');
             Route::get('manage/bulk', [PosManagementController::class, 'bulk'])->name('bulk');
             Route::get('manage/bulk/template.{format}', [PosManagementController::class, 'bulkTemplate'])->where('format', 'xlsx|csv')->name('bulk.template');

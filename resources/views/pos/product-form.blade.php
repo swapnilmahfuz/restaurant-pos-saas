@@ -5,12 +5,14 @@
     @endif
     <label>Food item name <input name="name" value="{{ $product?->name }}" required maxlength="120"></label>
     <label>Category
-        <select name="category_id" required>
+        <select name="category_id">
+            @if ($categories->isEmpty() || $product === null)<option value="">{{ $categories->isEmpty() ? 'Type a new category below' : 'Choose a category' }}</option>@endif
             @foreach ($categories as $category)
                 <option value="{{ $category->id }}" @selected($product?->category_id === (int) $category->id)>{{ $category->name }}</option>
             @endforeach
         </select>
     </label>
+    @if ($product === null)<label>Or a new category <input name="new_category" maxlength="120" placeholder="e.g. Desserts"></label>@endif
     <label>Selling price <input name="price" inputmode="decimal" value="{{ $product ? $format($product->price_minor) : '' }}" placeholder="0.00" required maxlength="12"></label>
     <label>Description (optional) <textarea name="description" maxlength="500">{{ $product?->description }}</textarea></label>
     <label>Photo (optional, JPG, PNG or WebP up to 3 MB) <input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>

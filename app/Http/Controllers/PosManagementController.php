@@ -24,23 +24,45 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PosManagementController
 {
-    public function menu(Request $request, string $branch): View
+    /** The old one-page "Menu and settings": it now lives on one short page per topic. */
+    public function menu(Request $request, string $branch): RedirectResponse
+    {
+        $this->manager($request, $branch);
+
+        return to_route('staff.pos.billing', $branch);
+    }
+
+    /** Printing, Billing, Tax rates, Void PIN, Others and Who may do what (owner only, as before). */
+    public function page(Request $request, string $branch, string $page): View
     {
         $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
         $restaurant = $counter->staff->restaurant_id;
-
-        $permissions = [];
-        foreach (Permissions::ROLES as $role) {
-            $saved = DB::table('role_permissions')->where('restaurant_id', $restaurant)->where('role', $role)->pluck('allowed', 'permission');
-            foreach (array_keys(Permissions::ACTIONS) as $code) {
-                $permissions[$role][$code] = isset($saved[$code]) ? (bool) $saved[$code] : Permissions::default($role, $code);
+        $data = ['counter' => $counter];
+        if ($page === 'printing') {
+            $data += ['logo' => DB::table('restaurants')->where('id', $restaurant)->value('logo_path') !== null];
+        } elseif ($page === 'void-pin') {
+            $data += ['voidProtected' => VoidPassword::isSet($counter)];
+        } elseif ($page === 'taxes') {
+            $data += ['rates' => Tax::rates($restaurant)];
+        } elseif ($page === 'access') {
+            $permissions = [];
+            foreach (Permissions::ROLES as $role) {
+                $saved = DB::table('role_permissions')->where('restaurant_id', $restaurant)->where('role', $role)->pluck('allowed', 'permission');
+                foreach (array_keys(Permissions::ACTIONS) as $code) {
+                    $permissions[$role][$code] = isset($saved[$code]) ? (bool) $saved[$code] : Permissions::default($role, $code);
+                }
             }
+            $data += ['permissions' => $permissions];
         }
 
-        return view('pos.menu', [
-            'counter' => $counter, 'voidProtected' => VoidPassword::isSet($counter), 'logo' => DB::table('restaurants')->where('id', $restaurant)->value('logo_path') !== null, 'permissions' => $permissions, 'rates' => Tax::rates($restaurant),
-            'categories' => DB::table('menu_categories')->where('restaurant_id', $restaurant)->orderBy('name')->get()->keyBy('id'),
-        ]);
+        return view('pos.settings.'.$page, $data);
+    }
+
+    /** After saving, go back to the page the form was on. */
+    private function backTo(string $branch, string $fallback = 'staff.pos.billing'): RedirectResponse
+    {
+        return redirect()->back(302, [], route($fallback, $branch));
     }
 
     public function items(Request $request, string $branch): View
@@ -85,7 +107,7 @@ class PosManagementController
             throw ValidationException::withMessages(['name' => 'A category with this name already exists.']);
         }
 
-        return to_route('staff.pos.manage', $branch);
+        return $this->backTo($branch, 'staff.pos.items')->with('status', 'Category saved.');
     }
 
     public function product(Request $request, string $branch): RedirectResponse
@@ -93,7 +115,7 @@ class PosManagementController
         $counter = $this->manager($request, $branch);
         $input = $request->validate([
             'id' => ['nullable', 'integer', 'min:1'],
-            'category_id' => ['required', 'integer', 'min:1'],
+            'category_id' => ['nullable', 'integer', 'min:1'], 'new_category' => ['nullable', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'string', Money::INPUT],
@@ -121,6 +143,14 @@ class PosManagementController
         $counter->locked(function (Counter $counter) use ($input, $charges, $photo) {
             abort_unless($counter->can('pos.menu'), 403);
             $restaurant = $counter->staff->restaurant_id;
+            if (filled($input['new_category'] ?? null) && ! isset($input['id'])) {
+                $name = trim($input['new_category']);
+                $existing = DB::table('menu_categories')->where('restaurant_id', $restaurant)->where('name', $name)->first();
+                $input['category_id'] = $existing?->id ?? DB::table('menu_categories')->insertGetId(['restaurant_id' => $restaurant, 'name' => $name, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            if (blank($input['category_id'] ?? null)) {
+                throw ValidationException::withMessages(['category_id' => 'Choose a category or type a new one.']);
+            }
             $category = DB::table('menu_categories')->where('restaurant_id', $restaurant)->where('id', $input['category_id'])->firstOrFail();
             $values = [
                 'category_id' => $category->id, 'name' => $input['name'], 'description' => $input['description'] ?? null,
@@ -206,7 +236,7 @@ class PosManagementController
             $counter->audit('tax.rate_saved', ['name' => $input['name'], 'kind' => $input['kind'], 'rate_bp' => $input['rate_bp'], 'active' => (bool) $input['is_active']]);
         });
 
-        return to_route('staff.pos.manage', $branch)->with('status', 'Tax rate saved. It applies to new orders only, and only to items you picked it for.');
+        return $this->backTo($branch, 'staff.pos.tax-rates')->with('status', 'Tax rate saved. It applies to new orders only, and only to items you picked it for.');
     }
 
     public function availability(Request $request, string $branch): RedirectResponse
@@ -291,7 +321,7 @@ class PosManagementController
             }
         });
 
-        return to_route('staff.pos.manage', $branch);
+        return $this->backTo($branch)->with('status', 'Saved.');
     }
 
     /** The receipt and bill layout: logo on or off, header and footer text, and whether bills round to the whole taka. */
@@ -322,7 +352,7 @@ class PosManagementController
             $outlet->save();
         });
 
-        return to_route('staff.pos.manage', $branch)->with('status', 'Receipt and bill layout saved.');
+        return $this->backTo($branch, 'staff.pos.printing')->with('status', 'Receipt layout saved.');
     }
 
     /** The void password: the owner sets it here; it is asked for when an order is cancelled, a bill voided or money refunded. */
@@ -339,7 +369,7 @@ class PosManagementController
         }
         $counter->locked(fn (Counter $locked) => VoidPassword::set($locked, $input['void_password']));
 
-        return to_route('staff.pos.manage', $branch)->with('status', 'Void password saved.');
+        return $this->backTo($branch, 'staff.pos.void-pin')->with('status', 'Void password saved.');
     }
 
     public function permissions(Request $request, string $branch): RedirectResponse
@@ -374,7 +404,7 @@ class PosManagementController
             }
         });
 
-        return to_route('staff.pos.manage', $branch);
+        return $this->backTo($branch, 'staff.pos.access')->with('status', 'Permissions saved.');
     }
 
     // ---- bulk menu upload (owner only)

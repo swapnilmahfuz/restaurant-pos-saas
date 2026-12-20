@@ -1,0 +1,36 @@
+/* Printing and the Settings pages: one short page per topic, label on the left and the field in a straight column on the right. */
+.set-page { max-width: 52rem; }
+.set-lead { margin: 0 0 1rem; color: var(--muted); }
+.set-flash { margin: 0 0 1rem; padding: .6rem .9rem; border-radius: 10px; background: #e4f4e6; color: #1d6b2c; font-weight: 600; }
+.set-card { margin: 0 0 1rem; padding: 1rem 1.2rem; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.set-card h2, .set-sub { margin: 0 0 .5rem; font-size: 1.05rem; }
+.set-page label:not(.option) { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 24rem); align-items: center; column-gap: 1rem; margin: 0; padding: .7rem 0; border-bottom: 1px solid #f1e9e2; font-weight: 700; }
+.set-page label:not(.option):last-of-type { border-bottom: 0; }
+.set-page label:not(.option) > input, .set-page label:not(.option) > select { width: 100%; max-width: none; margin: 0; }
+.set-page .option { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .5rem 0; font-weight: 500; }
+.set-page .option input { width: auto; margin: 0; }
+.set-page .hint { grid-column: 2; margin: .1rem 0 .4rem; color: var(--muted); font-size: .82rem; font-weight: 400; }
+.set-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.2rem; padding: .4rem 0; }
+.set-save { margin: .4rem 0 1.2rem; padding: .7rem 1.4rem; border-radius: 10px; font-weight: 700; }
+.set-card .shift-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .6rem; }
+.set-card .shift-row label { display: block; border: 0; padding: .3rem 0; }
+.set-role { margin: 0 0 .6rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.set-role summary { display: flex; justify-content: space-between; gap: 1rem; padding: .8rem 1rem; font-weight: 700; cursor: pointer; }
+.set-role summary small { color: var(--muted); font-weight: 500; }
+.set-role .set-checks { padding: .4rem 1rem 1rem; border-top: 1px solid var(--line); }
+.set-page details:not(.set-role) { margin: 0 0 .6rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0 1rem; }
+.set-page details:not(.set-role) summary { padding: .8rem 0; font-weight: 700; cursor: pointer; }
+@media (max-width: 640px) {
+    .set-page label:not(.option) { grid-template-columns: 1fr; row-gap: .3rem; }
+    .set-page .hint { grid-column: 1; }
+    .set-checks { grid-template-columns: 1fr; }
+}
+
+/* Categories on the Food items page (closed until opened) */
+.item-cats { margin: 0 0 1rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.item-cats summary { display: flex; justify-content: space-between; gap: 1rem; padding: .8rem 1rem; font-weight: 700; cursor: pointer; }
+.item-cats summary small { color: var(--muted); font-weight: 500; }
+.item-cats .cats-body { padding: .3rem 1rem 1rem; border-top: 1px solid var(--line); }
+.item-cats .cat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .8rem; margin: 0; padding: .55rem 0; border-bottom: 1px solid #f1e9e2; background: none; border-radius: 0; }
+.item-cats .cat-row input[name="name"] { width: 100%; max-width: none; margin: 0; }
+.item-cats .cat-new { border-bottom: 0; grid-template-columns: minmax(0, 1fr) auto; }
