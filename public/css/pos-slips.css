@@ -7,10 +7,13 @@
     /* a slip page printed on its own (Order History, Kitchen board): only the slip, no menu, title or buttons */
     .sidebar, .shell > header, .no-print, .nav-toggle, .nav-scrim { display: none !important; }
     body.has-sidebar { display: block; }
-    body:has(.receipt, .ticket.kot) main { padding: 0; margin: 0; max-width: none; }
+    body:has(.receipt, .ticket.kot) main, body.printing main { padding: 0; margin: 0; max-width: none; }
     body:has(.receipt, .ticket.kot) main > h1 { display: none; }
+    html, body { margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; }
     body, main { background: #fff !important; }
-    .receipt, .ticket.kot { border: 0 !important; box-shadow: none !important; margin: 0 auto !important; padding-block: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* Thermal drivers (XP-80) often hand the browser a page wider or narrower than the roll. The slip is fixed to the roll width and
+       starts at the left edge, so it can never be centred off the paper (blank print) and never leaves an empty page after it. */
+    .receipt, .ticket.kot { border: 0 !important; box-shadow: none !important; margin: 0 !important; padding-block: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* ---- printed slip layouts: premium black-and-white, 80 mm paper (72 mm printable) and 58 mm paper (48 mm printable) ---- */

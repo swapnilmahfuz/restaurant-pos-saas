@@ -17,7 +17,7 @@
         "slips": {
             "status": "locked",
             "files": {
-                "public/css/pos-slips.css": "c486d2f53652f5b69253d4f41166087f79436bf594664713c95c381c9c21fca6",
+                "public/css/pos-slips.css": "a9a838ceb0cd39ded96716b86ab65ee4c0cd08d0682086e55262a0cfc0504b4a",
                 "resources/views/pos/connection.blade.php": "3dd1c5fe70c56a33450534d0b6d8f26ab94436c8c708f00ce8f2c374b9c5f5ef",
                 "resources/views/receipts/body.blade.php": "3a15df2e510f854348f23e78da3511b8e0348fdded5a37d8623fb69e61ae288a",
                 "resources/views/receipts/print.blade.php": "4e7e5f03c87e0704ef33025842f8a1d9748ade9901c46af62874ff5c73866b05",
