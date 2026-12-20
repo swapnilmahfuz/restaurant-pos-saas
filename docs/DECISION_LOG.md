@@ -478,3 +478,10 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 ## Active orders: no page jump
 
 - Ready / Delivered / Served and the 10 s (kitchen board) or 15 s (Ready to serve) refresh now update the board in place (`public/live-board.js`): the page does not reload and keeps its scroll position. Every action is still a normal server round trip; if the background send fails the form is submitted the normal way. Without JavaScript the old page reload remains. The refresh pauses while someone types in a box on the board.
+
+## Settings split into short pages (v0.12.41)
+
+- "Printing and settings" was one long page. It is now: **Printing** (kitchen tickets, money receipt, paper width, receipt layout), **Settings** → Billing (pay first/later, business day, payment methods, cash checking), Tax rates, Void PIN, Others (reservation length, stock consumption), and **Users and access** → Team members, Who may do what (roles open one at a time, with an "x of y allowed" count). All still owner-only, as the sections were before; no permission was widened. Old `pos/manage` redirects to Billing.
+- Every save goes back to the page it was made on. The save endpoints are unchanged; the Printing and Others forms send the current billing mode and payment methods unchanged.
+- Categories left Menu management. They sit in a closed "Categories" box on Food items (add, rename and switch on/off as before). A new category can also be typed while adding a food item ("Or a new category"); an existing name is reused.
+- The unused one-page view `pos/menu.blade.php` was removed.

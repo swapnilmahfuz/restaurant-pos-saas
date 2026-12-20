@@ -14,6 +14,33 @@ class CounterPosTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_settings_are_one_short_page_per_topic_and_categories_live_on_food_items(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $root = '/staff/branches/'.$branch->id.'/pos';
+        $this->actingAs($owner, 'staff');
+        $this->get($root.'/manage')->assertRedirect($root.'/manage/billing');
+        $this->get($root.'/manage/billing')->assertOk()->assertSee('Payment methods')->assertDontSee('Void password')->assertDontSee('Thermal paper width');
+        $this->get($root.'/manage/printing')->assertOk()->assertSee('Thermal paper width')->assertSee('Receipt layout')->assertDontSee('Payment methods');
+        $this->get($root.'/manage/others')->assertOk()->assertSee('Reservation length');
+        $this->get($root.'/manage/access')->assertOk()->assertSee('allowed')->assertSee('Save permissions');
+        $page = $this->get($root.'/manage/billing')->assertOk();
+        $page->assertSee('Printing')->assertSee('Who may do what')->assertSee('Team members')->assertDontSee('#categories', false);
+
+        // a printing change keeps the billing mode and payment methods, and returns to the Printing page
+        $mode = DB::table('branches')->where('id', $branch->id)->value('pos_billing_mode');
+        $this->from($root.'/manage/printing')->post($root.'/manage/settings', ['mode' => $mode, 'methods' => ['cash'], 'receipt_width' => '58'])->assertRedirect($root.'/manage/printing');
+        $this->assertSame(58, (int) DB::table('branches')->where('id', $branch->id)->value('receipt_width'));
+        $this->assertSame($mode, DB::table('branches')->where('id', $branch->id)->value('pos_billing_mode'));
+
+        // a new category can be typed while adding a food item
+        $category = DB::table('menu_categories')->insertGetId(['restaurant_id' => $tenant->id, 'name' => 'Seed', 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->post($root.'/manage/products', ['name' => 'Brownie', 'new_category' => 'Desserts', 'price' => '120.00', 'active' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame('Desserts', DB::table('menu_categories')->where('id', DB::table('menu_products')->where('name', 'Brownie')->value('category_id'))->value('name'));
+        $this->post($root.'/manage/products', ['name' => 'Nothing', 'price' => '1.00', 'active' => '1'])->assertSessionHasErrors('category_id');
+        $this->assertNotNull($category);
+    }
+
     public function test_menu_management_and_pricing_are_scoped_and_bill_snapshots_survive_edits(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();
@@ -99,8 +126,8 @@ class CounterPosTest extends TestCase
         $this->post($root.'/manage/products', ['category_id' => $category, 'name' => 'Bad', 'price' => '20.00', 'active' => 1, 'vat_rate' => '80', 'vat_mode' => 'excl'])->assertSessionHasErrors('vat_rate');
 
         $this->get($root.'/manage/items')->assertOk()->assertSee('Club sandwich')->assertSee('VAT 5% excl.')->assertSee('Taxes and charges');
-        $this->get('/staff/branches/'.$branch->id.'/pos/manage')->assertOk()->assertDontSee('Club sandwich')->assertSee('Tax rates');
-        $this->get($root.'/manage/items')->assertSee('Food items')->assertSee('Categories');   // sidebar sub-menu
+        $this->get('/staff/branches/'.$branch->id.'/pos/manage/tax-rates')->assertOk()->assertDontSee('Club sandwich')->assertSee('Add a tax rate');
+        $this->get($root.'/manage/items')->assertSee('Food items')->assertSee('Categories')->assertSee('Add category');
     }
 
     public function test_owner_deletes_a_menu_item_it_leaves_the_menu_and_old_bills_keep_its_name(): void

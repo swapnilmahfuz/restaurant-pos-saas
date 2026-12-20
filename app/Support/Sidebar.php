@@ -168,12 +168,10 @@ final class Sidebar
             }
             $manager = $pos ? self::posCounter($staff, (string) $branch->id) : null;
             if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
-                $menu = self::item($request, 'Menu management', route('staff.pos.items', $branch), 'menu', [], null, $request->routeIs('staff.pos.items', 'staff.pos.manage', 'staff.pos.bulk*'));
+                $menu = self::item($request, 'Menu management', route('staff.pos.items', $branch), 'menu', [], null, $request->routeIs('staff.pos.items', 'staff.pos.bulk*'));
                 $menu['children'] = array_values(array_filter([
                     self::item($request, 'Food items', route('staff.pos.items', $branch), 'orders', ['staff.pos.items']),
                     $role === 'owner' ? self::item($request, 'Bulk menu upload', route('staff.pos.bulk', $branch), 'orders', ['staff.pos.bulk*']) : null,
-                    self::item($request, 'Categories', route('staff.pos.manage', $branch).'#categories', 'menu', [], null, false),
-                    self::item($request, 'Tax rates', route('staff.pos.manage', $branch).'#taxes', 'rep', [], null, false),
                 ]));
                 $work[] = $menu;
             }
@@ -230,12 +228,22 @@ final class Sidebar
 
             $setup = [];
             $manager = $pos ? self::posCounter($staff, (string) $branch->id) : null;
-            if ($manager && $manager->manages() && ($manager->can('pos.menu') || $role === 'owner')) {
-                $setup[] = self::item($request, 'Printing and settings', route('staff.pos.manage', $branch).'#settings', 'set', [], null, false);
+            if ($manager && $manager->manages() && $role === 'owner') {
+                $setup[] = self::item($request, 'Printing', route('staff.pos.printing', $branch), 'set', ['staff.pos.printing']);
+                $setup[] = $grp('Settings', 'set', [
+                    self::item($request, 'Billing', route('staff.pos.billing', $branch), 'set', ['staff.pos.billing', 'staff.pos.manage']),
+                    self::item($request, 'Tax rates', route('staff.pos.tax-rates', $branch), 'rep', ['staff.pos.tax-rates']),
+                    self::item($request, 'Void PIN', route('staff.pos.void-pin', $branch), 'set', ['staff.pos.void-pin']),
+                    self::item($request, 'Others', route('staff.pos.others', $branch), 'set', ['staff.pos.others']),
+                ]);
             }
             if ($role === 'owner') {
-                $setup[] = self::item($request, 'Users and access', route('staff.team'), 'users', ['staff.team*']);
+                $setup[] = $grp('Users and access', 'users', array_filter([
+                    self::item($request, 'Team members', route('staff.team'), 'users', ['staff.team*']),
+                    $manager ? self::item($request, 'Who may do what', route('staff.pos.access', $branch), 'users', ['staff.pos.access']) : null,
+                ]));
             }
+            $setup = array_values(array_filter($setup));
             $setup[] = self::item($request, 'My password', route('staff.password'), 'users', ['staff.password*']);
             $groups[] = ['heading' => 'Setup & control', 'items' => $setup];
 

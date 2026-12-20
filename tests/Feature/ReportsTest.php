@@ -517,7 +517,7 @@ class ReportsTest extends TestCase
         $foreignBranch = $foreign->branches()->first();
 
         $page = $this->as($owner)->get($this->reports($branch).'?range=today')->assertOk();
-        foreach (['Dashboard', 'New sale', 'Active orders', 'Order history', 'Expenses', 'Cash checking', 'Reports', 'Menu management', 'Printing and settings', 'Users and access', 'Switch branch', 'Combined view'] as $text) {
+        foreach (['Dashboard', 'New sale', 'Active orders', 'Order history', 'Expenses', 'Cash checking', 'Reports', 'Menu management', 'Printing', 'Settings', 'Users and access', 'Switch branch', 'Combined view'] as $text) {
             $page->assertSee($text);
         }
         $page->assertSee('Second')->assertDontSee('/staff/branches/'.$foreignBranch->id.'/');

@@ -32,7 +32,7 @@ class VoidSearchOverdueTest extends TestCase
         $this->as($owner);
 
         // not set yet: the actions are limited by permissions only, and the page says so
-        $this->get($root.'/manage')->assertOk()->assertSee('No void password is set yet');
+        $this->get($root.'/manage/void-pin')->assertOk()->assertSee('No void password is set yet');
         $paid = $this->postJson($root.'/requests', $this->order($product))->assertOk()->json();
         $billOne = DB::table('pos_bills')->value('id');
 
