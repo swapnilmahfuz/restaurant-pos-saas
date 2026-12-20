@@ -101,6 +101,8 @@ async function printSlip(kind, url, saved) {
             document.body.classList.add('printing');
             window.print();
         });
+        // some browsers fire afterprint while the page is still being sent to the printer: keep the slip in place a moment longer
+        await new Promise(settle => setTimeout(settle, 1500));
         printSheet.replaceChildren();
         return true;
     } catch (error) {
@@ -114,7 +116,16 @@ async function printSlip(kind, url, saved) {
     }
 }
 
-async function startPrinting(slips, saved) {
+// Slips print strictly one after another, even when the next sale is saved while a print window is still open;
+// otherwise the next slip replaces the one being printed and the paper comes out blank.
+let printQueue = Promise.resolve();
+function startPrinting(slips, saved) {
+    printQueue = printQueue.then(() => printAll(slips, saved)).catch(() => {});
+    return printQueue;
+}
+
+async function printAll(slips, saved) {
+    document.body.classList.remove('printing');
     const urls = slips || {};
     const wanted = Object.keys(slipKinds).filter(kind => urls[kind]);
     let failed = false;
