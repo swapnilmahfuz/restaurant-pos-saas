@@ -452,3 +452,12 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - **Marketplace opt-in.** "Explore other restaurants" lists branches whose owner ticked "show this restaurant in the marketplace" and that central has not blocked (button on the central restaurant page); the branch must be live with the delivery module granted. The marketplace page itself (own address, search, filters) is phase 4; it will use the same flag.
 - **One restaurant per cart and per order** (riders' fees differ). Adding from another restaurant asks first ("Keep my cart" / "Clear and start new"); nothing is removed silently.
 - **Scripts.** The storefront has its own `script-src 'self'` file (`public/shop.js`, no inline script). Without it the page still works with number boxes and an "Order now" button. The browser keeps nothing: quantities are sent to the server when "Order now" is pressed.
+
+## Collection receipt and kitchen token redesign (v0.12.36)
+
+- Both slips follow the owner's reference: black and white, 80 mm paper (72 mm printable) and 58 mm paper (48 mm printable). All data, totals and print logic are unchanged; only the templates and `public/css/pos-slips.css` changed (a locked screen: `docs/ui-lock.json` regenerated on purpose).
+- DUPLICATE badge: The first time a receipt or kitchen ticket is opened for printing it is the original (no badge); any later print, for example from Order History, shows DUPLICATE. Stored in `pos_bills.receipt_printed_at` and `pos_orders.ticket_printed_at`.
+- The ADDITIONAL ORDER banner is a full-width black bar. Browsers that cannot print backgrounds fall back to an outlined bar.
+- Tokens longer than 4 characters (receipt) or 3 (kitchen) print smaller so they never break across lines. Item names wrap and are never cut.
+- Currency is printed with the Taka sign on the slips. The PDF receipt is unchanged.
+- Printing: before the print window opens, the page now waits for the logo to load and for the slip to render. If the receipt page answers 403/404 (Receipts module or print mode off) the cashier sees a clear message, and it is no longer overwritten by the kitchen token message. The blank-print report could not be reproduced here with the module on; this is the most likely cause and a timing fix. Needs confirmation on the real printer.

@@ -224,6 +224,10 @@ class KitchenReceiptsTest extends TestCase
 
         $this->get($root.'/receipt')->assertOk()->assertSee('PAID RECEIPT')->assertSee('Flat white')->assertSee('Thank you')->assertSee('receipt-58', false)->assertSee('Discount')->assertSee('10.00');
         $this->get($root.'/receipt?width=80')->assertSee('receipt-80', false);
+        // the first print is the original, a later print is a duplicate
+        DB::table('pos_bills')->update(['receipt_printed_at' => null]);
+        $this->get($root.'/receipt')->assertDontSee('DUPLICATE')->assertSee('COLLECTION TOKEN')->assertSee('TOTAL');
+        $this->get($root.'/receipt')->assertSee('DUPLICATE');
         $this->get($root.'/receipt?width=99')->assertSessionHasErrors('width');
 
         $this->post($root.'/receipt-link')->assertRedirect();
