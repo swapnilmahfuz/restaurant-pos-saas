@@ -10,9 +10,12 @@
     body:has(.receipt, .ticket.kot) main, body.printing main { padding: 0; margin: 0; max-width: none; }
     body:has(.receipt, .ticket.kot) main > h1 { display: none; }
     html, body { margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; }
-    body, main { background: #fff !important; }
+    html, body, main { background: #fff !important; }
     /* Thermal drivers (XP-80) often hand the browser a page wider or narrower than the roll. The slip is fixed to the roll width and
        starts at the left edge, so it can never be centred off the paper (blank print) and never leaves an empty page after it. */
+    body.printing, body.printing .shell, body.printing main, body.printing #pos-connection, body.printing .print-sheet { display: block !important; position: static !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; float: none !important; transform: none !important; }
+    /* always fit the paper: the slip takes the width of whatever page the driver gives, at any print scale */
+    .receipt, .ticket.kot, .receipt-58, .kot-58, .receipt-a4 { width: 100% !important; max-width: none !important; }
     .receipt, .ticket.kot { border: 0 !important; box-shadow: none !important; margin: 0 !important; padding-block: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
@@ -40,7 +43,7 @@
 .receipt .rc-sub { font-size: .9em; margin-top: .6mm; }
 .receipt .rc-kind { margin-top: 1.5mm; font-size: .8em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .receipt .rc-dup { margin-top: 2mm; }
-.receipt .rc-order { margin-top: 1.5mm; }
+.receipt .rc-order { margin: 1.5mm 0 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; max-width: none; }
 .receipt .rc-label { margin-top: 1mm; font-size: .85em; font-weight: 700; letter-spacing: .28em; }
 .receipt .rc-token { font-size: calc(var(--u) * 72pt); font-weight: 900; line-height: 1; margin: 1mm 0; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .receipt .rc-token.tok-long { font-size: calc(var(--u) * 40pt); line-height: 1.1; }
