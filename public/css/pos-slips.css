@@ -1,31 +1,86 @@
-/* After the order is accepted: the two slips (money receipt, then kitchen token). LOCKED: see docs/UI_LOCK.md. */
+/* After the order is accepted: the two slips (collection receipt, then kitchen token). LOCKED: see docs/UI_LOCK.md. */
 .print-sheet { display: none; }
 @media print {
+    @page { margin: 0; }
     body.printing main > *:not(#pos-connection), body.printing #pos-connection > *:not(#print-sheet), body.printing .sidebar, body.printing .shell > header { display: none !important; }
     body.printing .print-sheet { display: block; }
-    body.printing .print-sheet .ticket, body.printing .print-sheet .receipt { max-width: none; border: 0; box-shadow: none; margin: 0 auto; }
+    /* a slip page printed on its own (Order History, Kitchen board): only the slip, no menu, title or buttons */
+    .sidebar, .shell > header, .no-print, .nav-toggle, .nav-scrim { display: none !important; }
+    body.has-sidebar { display: block; }
+    body:has(.receipt, .ticket.kot) main { padding: 0; margin: 0; max-width: none; }
+    body:has(.receipt, .ticket.kot) main > h1 { display: none; }
+    body, main { background: #fff !important; }
+    .receipt, .ticket.kot { border: 0 !important; box-shadow: none !important; margin: 0 auto !important; padding-block: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* ---- printed slip layouts: premium black-and-white, 80 mm paper (72 mm printable) and 58 mm paper (48 mm printable) ---- */
+.receipt, .ticket.kot {
+    --u: 1;
+    font-family: Arial, Helvetica, "Noto Sans Bengali", "Nirmala UI", "Kalpurush", sans-serif;
+    background: #fff; color: #000; text-align: center; box-sizing: border-box; width: 72mm; max-width: 100%;
+    margin-inline: auto; padding: 4mm 3mm; font-size: calc(var(--u) * 9.5pt); line-height: 1.3;
+    border: 1px solid #d9d9d9; box-shadow: 0 6px 20px rgba(0, 0, 0, .08);
+}
+.receipt-58, .kot-58 { --u: .82; width: 48mm; }
+.receipt-a4 { width: auto; max-width: 26rem; --u: 1.1; }
+.receipt p, .ticket.kot p { margin: 0; }
+.receipt hr, .ticket.kot hr { border: 0; margin: 2.2mm 0; height: 0; }
+.receipt hr.dash, .ticket.kot hr.dash { border-top: 1.5px dashed #000; }
+.receipt hr.solid { border-top: 2px solid #000; }
+.ticket.kot hr.thick { border-top: 3px solid #000; margin: 1.5mm 0 2mm; }
+.slip-badge { display: inline-block; border: 1.5px solid #000; border-radius: 2px; padding: .15em .8em; font-weight: 800; letter-spacing: .14em; font-size: .9em; }
 
-/* ---- printed slip layouts, like the Cafe Rimjhim "Printed Slip Layouts" preview ---- */
-.receipt, .ticket.kot { font-family: ui-monospace, "Courier New", monospace; background: #fff; color: #322922; text-align: center; }
-.receipt { padding: 1rem .8rem; border: 1px solid #decfc3; box-shadow: 0 8px 25px rgba(50, 41, 34, .07); }
-.receipt .slip-title { margin: 0; font-size: 1.05em; letter-spacing: .04em; text-transform: uppercase; }
-.receipt .slip-sub, .receipt .slip-kind { margin: .15rem 0; font-size: .85em; color: #81746a; letter-spacing: .05em; }
-.receipt .slip-kind { text-transform: uppercase; }
-.receipt .slip-token { margin: .1rem 0; font-size: 3.2em; font-weight: 800; line-height: 1.1; font-family: Arial, sans-serif; }
-.receipt .row { text-align: left; margin: .25rem 0; }
-.receipt hr, .ticket.kot hr { border: 0; border-top: 1px solid #e9e3dc; margin: .6rem 0; }
-.receipt .slip-foot { margin-top: .6rem; }
-.ticket.kot { max-width: 16rem; margin-inline: auto; padding: 1rem .8rem; border: 1px solid #decfc3; border-top-width: 1px; border-radius: 0; box-shadow: 0 8px 25px rgba(50, 41, 34, .07); }
-.ticket.kot p { margin: .15rem 0; }
-.ticket.kot .kot-heading { font-weight: 800; letter-spacing: .06em; }
-.ticket.kot .kot-support { color: #81746a; }
-.ticket.kot .kot-type, .ticket.kot .kot-time, .ticket.kot .kot-additional { font-weight: 800; }
-.ticket.kot .kot-token { margin: .3rem 0; font-size: 3.4em; font-weight: 800; line-height: 1.1; font-family: Arial, sans-serif; }
+/* collection receipt */
+.receipt .receipt-logo { margin: 0 0 1.5mm; }
+.receipt .receipt-logo img { max-width: 40%; max-height: 14mm; filter: grayscale(1) contrast(1.4); }
+.receipt .rc-name { margin: 0; font-size: 1.45em; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; }
+.receipt .rc-sub { font-size: .9em; margin-top: .6mm; }
+.receipt .rc-kind { margin-top: 1.5mm; font-size: .8em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.receipt .rc-dup { margin-top: 2mm; }
+.receipt .rc-order { margin-top: 1.5mm; }
+.receipt .rc-label { margin-top: 1mm; font-size: .85em; font-weight: 700; letter-spacing: .28em; }
+.receipt .rc-token { font-size: calc(var(--u) * 72pt); font-weight: 900; line-height: 1; margin: 1mm 0; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.receipt .rc-token.tok-long { font-size: calc(var(--u) * 40pt); line-height: 1.1; }
+.receipt .rc-type { font-size: 1.25em; font-weight: 800; letter-spacing: .1em; }
+.receipt .rc-meta { display: flex; justify-content: space-between; gap: 2mm; margin-top: 2mm; font-size: .85em; text-align: left; }
+.receipt .rc-meta span:last-child { text-align: right; }
+.receipt .rc-line { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; margin: 1.2mm 0; text-align: left; }
+.receipt .rc-item { font-weight: 800; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.receipt .rc-amt { font-weight: 600; white-space: nowrap; }
+.receipt .rc-row { display: flex; justify-content: space-between; gap: 2mm; margin: .7mm 0; text-align: left; font-size: .95em; }
+.receipt .rc-row span:last-child { white-space: nowrap; }
+.receipt .rc-incl { font-size: .8em; }
+.receipt .rc-total { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; font-size: 1.7em; font-weight: 900; margin: 1mm 0 1.5mm; text-align: left; }
+.receipt .rc-total span:last-child { white-space: nowrap; }
+.receipt .rc-pay { font-weight: 700; }
+.receipt .rc-foot { margin-top: 1mm; font-weight: 700; font-size: .95em; }
+
+/* kitchen token */
+.ticket.kot .kot-head { display: flex; justify-content: space-between; align-items: center; gap: 2mm; margin-bottom: 2mm; }
+.ticket.kot .kot-heading { font-weight: 900; letter-spacing: .14em; font-size: 1.05em; text-align: left; }
+.ticket.kot .slip-badge { font-size: .75em; }
+.ticket.kot .kot-banner { background: #000; color: #fff; font-weight: 900; letter-spacing: .14em; font-size: 1.15em; padding: 1.6mm 1mm; margin: 0 0 2mm; text-transform: uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@supports not ((print-color-adjust: exact) or (-webkit-print-color-adjust: exact)) {
+    .ticket.kot .kot-banner { background: #fff; color: #000; border: 2.5px solid #000; }
+}
+.ticket.kot .kot-top { display: grid; grid-template-columns: auto 1fr; align-items: center; }
+.ticket.kot .kot-token { font-size: calc(var(--u) * 50pt); font-weight: 900; line-height: 1; padding-right: 3mm; letter-spacing: -.02em; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.ticket.kot .kot-token.tok-long { font-size: calc(var(--u) * 30pt); }
+.ticket.kot .kot-side { border-left: 2.5px solid #000; padding-left: 3mm; text-align: left; min-width: 0; }
+.ticket.kot .kot-type { font-weight: 900; font-size: 1.1em; letter-spacing: .06em; overflow-wrap: anywhere; }
+.ticket.kot .kot-time { font-weight: 900; font-size: calc(var(--u) * 19pt); line-height: 1.15; margin-top: 1mm; }
+.ticket.kot .kot-support { margin-top: 2mm; text-align: left; font-weight: 700; font-size: .95em; }
 .ticket.kot ul { list-style: none; padding: 0; margin: 0; text-align: left; }
-.ticket.kot li { margin: .5rem 0; font-family: Arial, sans-serif; font-size: 1.7em; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
-.ticket.kot li .kot-qty, .ticket.kot li .kot-item { font-weight: 800; }
-.ticket.kot li .kot-note { font-size: .55em; }
-.ticket.kot .kot-note { display: block; font-weight: 800; }
+.ticket.kot li { display: grid; grid-template-columns: minmax(2.4ch, auto) 1fr; column-gap: 2.5mm; align-items: start; margin: 2.2mm 0; font-size: calc(var(--u) * 24pt); font-weight: 900; line-height: 1.12; }
+.ticket.kot li .kot-qty { white-space: nowrap; min-width: 3.1ch; }
+.ticket.kot li .kot-item { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.ticket.kot .kot-note { display: block; margin-top: 1mm; padding-left: 2mm; border-left: 3px solid #000; font-size: calc(var(--u) * 11pt); font-weight: 800; line-height: 1.25; text-transform: uppercase; }
+.ticket.kot .kot-order-note { margin-top: 1mm; text-align: left; font-size: calc(var(--u) * 12pt); }
 .ticket.kot h2 { display: none; }
+.receipt-58 .rc-token { font-size: 44pt; }
+.receipt-58 .rc-token.tok-long { font-size: 30pt; }
+.ticket.kot .kot-type, .ticket.kot .kot-time { overflow-wrap: normal; white-space: nowrap; }
+.ticket.kot .kot-token.tok-long + .kot-side .kot-time { font-size: calc(var(--u) * 15pt); }
+.ticket.kot .kot-token.tok-long + .kot-side .kot-type { font-size: .9em; letter-spacing: 0; }
+.kot-58 .kot-token { font-size: 40pt; }
+.kot-58 .kot-token.tok-long { font-size: 28pt; }

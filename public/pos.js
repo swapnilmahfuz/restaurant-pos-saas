@@ -76,6 +76,8 @@ const slipKinds = {
     ticket: {selector: 'article.ticket', label: 'kitchen token'},
 };
 
+let lastFailure = '';
+
 async function printSlip(kind, url, saved) {
     const say = text => notice(saved ? saved + ' · ' + text : text);
     say('printing the ' + slipKinds[kind].label + '…');
@@ -83,8 +85,12 @@ async function printSlip(kind, url, saved) {
         const reply = await fetch(url, {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'text/html'}, signal: AbortSignal.timeout(12000)});
         const page = new DOMParser().parseFromString(await reply.text(), 'text/html');
         const slip = reply.ok ? page.querySelector(slipKinds[kind].selector) : null;
-        if (!slip) throw new Error('missing');
+        if (!slip) throw new Error(reply.status === 403 || reply.status === 404 ? 'off' : 'missing');
         printSheet.replaceChildren(document.importNode(slip, true));
+        // the browser prints what it has laid out: let the pictures (logo) load and the slip render before the print window opens
+        await Promise.all([...printSheet.querySelectorAll('img')].map(image => image.complete ? null
+            : new Promise(done => { image.addEventListener('load', done, {once: true}); image.addEventListener('error', done, {once: true}); setTimeout(done, 3000); })));
+        await new Promise(settle => setTimeout(settle, 250));
         await new Promise(done => {
             const finish = () => {
                 window.removeEventListener('afterprint', finish);
@@ -97,10 +103,13 @@ async function printSlip(kind, url, saved) {
         });
         printSheet.replaceChildren();
         return true;
-    } catch {
+    } catch (error) {
         printSheet.replaceChildren();
         document.body.classList.remove('printing');
-        say('the ' + slipKinds[kind].label + ' could not be printed. Print it again from Order History.');
+        lastFailure = ('the ' + slipKinds[kind].label + (error.message === 'off'
+            ? ' is not available for this branch (check the Receipts module and the print settings). Nothing was printed.'
+            : ' could not be printed. Print it again from Order History.'));
+        say(lastFailure);
         return false;
     }
 }
@@ -113,6 +122,7 @@ async function startPrinting(slips, saved) {
         if (!await printSlip(kind, urls[kind], saved)) failed = true;   // a failed receipt never blocks the kitchen token
     }
     if (wanted.length && saved && !failed) notice(saved + ' · printing done.');
+    else if (failed) notice((saved ? saved + ' · ' : '') + lastFailure);
 }
 
 async function requestWork(checkOnly = false) {

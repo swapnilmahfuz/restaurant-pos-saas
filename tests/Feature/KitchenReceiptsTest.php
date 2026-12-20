@@ -224,6 +224,9 @@ class KitchenReceiptsTest extends TestCase
 
         $this->get($root.'/receipt')->assertOk()->assertSee('PAID RECEIPT')->assertSee('Flat white')->assertSee('Thank you')->assertSee('receipt-58', false)->assertSee('Discount')->assertSee('10.00');
         $this->get($root.'/receipt?width=80')->assertSee('receipt-80', false);
+        // a receipt opened later is a duplicate; the one printed right after the sale (original=1) is not
+        $this->get($root.'/receipt')->assertSee('DUPLICATE')->assertSee('COLLECTION TOKEN')->assertSee('TOTAL');
+        $this->get($root.'/receipt?original=1')->assertDontSee('DUPLICATE')->assertSee('COLLECTION TOKEN');
         $this->get($root.'/receipt?width=99')->assertSessionHasErrors('width');
 
         $this->post($root.'/receipt-link')->assertRedirect();

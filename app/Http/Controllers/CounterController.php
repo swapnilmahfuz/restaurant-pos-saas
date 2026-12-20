@@ -359,10 +359,10 @@ class CounterController
     {
         $paid = $counter->rows('pos_bills')->where('id', $bill)->value('status') === 'settled';
         $receipt = in_array($action, ['order', 'settle'], true) && $paid && in_array($counter->branch->receipt_mode, ['printed', 'hybrid'], true)
-            ? route('staff.pos.receipt', [$branch, $bill]) : null;
+            ? route('staff.pos.receipt', [$branch, $bill, 'original' => 1]) : null;
         $order = $action === 'order' ? $counter->rows('pos_orders')->where('bill_id', $bill)->where('status', 'accepted')->orderByDesc('id')->value('id') : null;
         $ticket = $order && $counter->branch->kitchen_output !== 'kds' && $counter->staff->role !== 'waiter'
-            ? route('staff.kitchen.ticket', [$branch, $order]) : null;
+            ? route('staff.kitchen.ticket', [$branch, $order, 'original' => 1]) : null;
 
         return ['receipt' => $receipt, 'ticket' => $ticket];
     }
