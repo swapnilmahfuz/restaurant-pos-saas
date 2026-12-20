@@ -90,7 +90,7 @@ async function printSlip(kind, url, saved) {
         // the browser prints what it has laid out: let the pictures (logo) load and the slip render before the print window opens
         await Promise.all([...printSheet.querySelectorAll('img')].map(image => image.complete ? null
             : new Promise(done => { image.addEventListener('load', done, {once: true}); image.addEventListener('error', done, {once: true}); setTimeout(done, 3000); })));
-        await new Promise(settle => setTimeout(settle, 250));
+        await new Promise(settle => setTimeout(settle, 100));
         await new Promise(done => {
             const finish = () => {
                 window.removeEventListener('afterprint', finish);
@@ -102,8 +102,9 @@ async function printSlip(kind, url, saved) {
             window.print();
         });
         // some browsers fire afterprint while the page is still being sent to the printer: keep the slip in place a moment longer
-        await new Promise(settle => setTimeout(settle, 1500));
-        printSheet.replaceChildren();
+        // (the next slip simply replaces it; the last one is cleared in the background)
+        const printed = printSheet.firstChild;
+        setTimeout(() => { if (printSheet.firstChild === printed) printSheet.replaceChildren(); }, 1500);
         return true;
     } catch (error) {
         printSheet.replaceChildren();
