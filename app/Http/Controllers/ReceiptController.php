@@ -29,7 +29,11 @@ class ReceiptController
         abort_unless(in_array($counter->branch->receipt_mode, ['printed', 'hybrid'], true), 404);
         $width = $request->validate(['width' => ['sometimes', 'in:58,80']])['width'] ?? $counter->branch->receipt_width;
 
-        return view('receipts.print', ['data' => Receipt::build($counter->staff->restaurant_id, $counter->branch->id, $bill), 'width' => (int) $width, 'counter' => $counter]);
+        $data = Receipt::build($counter->staff->restaurant_id, $counter->branch->id, $bill);
+        // the first time a receipt is opened for printing it is the original; every later print is a DUPLICATE
+        $printed = DB::table('pos_bills')->where('id', $data['bill']->id)->whereNull('receipt_printed_at')->update(['receipt_printed_at' => now()]) === 0;
+
+        return view('receipts.print', ['data' => $data, 'width' => (int) $width, 'counter' => $counter, 'duplicate' => $printed]);
     }
 
     public function logo(Request $request, string $branch)

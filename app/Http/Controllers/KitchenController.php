@@ -77,6 +77,10 @@ class KitchenController
         $counter = Counter::kitchen($request->user('staff'), $branch);
         abort_if($counter->branch->kitchen_output === 'kds', 404);
 
-        return view('kitchen.ticket', ['counter' => $counter, 'ticket' => Tickets::ticket($counter, $order)]);
+        $ticket = Tickets::ticket($counter, $order);
+        // the first print is the original; every later print is a DUPLICATE
+        $duplicate = $counter->rows('pos_orders')->where('id', $ticket->id)->whereNull('ticket_printed_at')->update(['ticket_printed_at' => now()]) === 0;
+
+        return view('kitchen.ticket', ['counter' => $counter, 'ticket' => $ticket, 'duplicate' => $duplicate]);
     }
 }

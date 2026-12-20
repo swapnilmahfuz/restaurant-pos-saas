@@ -20,9 +20,9 @@
                 "public/css/pos-slips.css": "c486d2f53652f5b69253d4f41166087f79436bf594664713c95c381c9c21fca6",
                 "resources/views/pos/connection.blade.php": "3dd1c5fe70c56a33450534d0b6d8f26ab94436c8c708f00ce8f2c374b9c5f5ef",
                 "resources/views/receipts/body.blade.php": "3a15df2e510f854348f23e78da3511b8e0348fdded5a37d8623fb69e61ae288a",
-                "resources/views/receipts/print.blade.php": "892ea669285d6ff8c7f90803f3c789308d9748e8a7e0e08321f823ab651d9f60",
+                "resources/views/receipts/print.blade.php": "4e7e5f03c87e0704ef33025842f8a1d9748ade9901c46af62874ff5c73866b05",
                 "resources/views/receipts/show.blade.php": "920fd2da7a6a5635ce69ecd1b6ea62f26d9610218374c8f73f972c912ad4fd7d",
-                "resources/views/kitchen/ticket.blade.php": "d42a2b25eaab60194f3989a13ff11c760202487478b075ba625ca9d010b4c548"
+                "resources/views/kitchen/ticket.blade.php": "cdabd109f1e74f43fb40f8697e7e6077f7e4bfa2acbc4c144b5b3706c35c60e9"
             }
         },
         "history": {

@@ -456,7 +456,7 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 ## Collection receipt and kitchen token redesign (v0.12.36)
 
 - Both slips follow the owner's reference: black and white, 80 mm paper (72 mm printable) and 58 mm paper (48 mm printable). All data, totals and print logic are unchanged; only the templates and `public/css/pos-slips.css` changed (a locked screen: `docs/ui-lock.json` regenerated on purpose).
-- DUPLICATE badge: the slip printed automatically right after a sale carries `?original=1` and has no badge. Opening the same receipt or kitchen ticket any other way (Order History, Kitchen board) is a reprint and shows DUPLICATE. The server does not count prints. Open product question: whether reprints should be counted and logged.
+- DUPLICATE badge: The first time a receipt or kitchen ticket is opened for printing it is the original (no badge); any later print, for example from Order History, shows DUPLICATE. Stored in `pos_bills.receipt_printed_at` and `pos_orders.ticket_printed_at`.
 - The ADDITIONAL ORDER banner is a full-width black bar. Browsers that cannot print backgrounds fall back to an outlined bar.
 - Tokens longer than 4 characters (receipt) or 3 (kitchen) print smaller so they never break across lines. Item names wrap and are never cut.
 - Currency is printed with the Taka sign on the slips. The PDF receipt is unchanged.
