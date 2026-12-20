@@ -468,3 +468,9 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - An unpaid bill is voided. A paid bill is refunded in full or in part (0 allowed), automatically through the payment methods used (cash first), and closed as refunded. Permissions are unchanged (`pos.void` / `pos.refund`); the void PIN is still checked and rate-limited.
 - Decided defaults (owner has not answered): the reason is no longer asked (the audit entry says "Voided from order details", still with staff and time); stock is not returned for food the kitchen already started, stock of untouched orders is returned as before.
 - Per-dish refunds stay available on the bill page ("Open order") as before.
+
+## Thermal printer fit (XP-80)
+
+- Reported: PDF print works, the XP-80 thermal printer prints nothing. The slip was centred at a fixed 72 mm; if the driver gives the browser a page wider than the roll the slip sits beyond the paper edge. The slip now starts at the left edge with no page margin, and the page has no extra height, so it falls on the paper whatever page width the driver reports.
+- Printer set-up still matters: in the print window choose the printer's 80 mm roll paper size, margins None, scale 100%, headers and footers off. Open question: confirm on the real XP-80 which paper size the driver offers.
+- Follow-up: the staff saw the slip only at a 15% print scale, so at normal scale it sat outside the paper. The slip now always takes 100% of the page width the driver gives (any paper size or scale), with all parent boxes reset in print; checked at 80 mm, 58 mm and 210 mm widths. A page-wide card border from the general section style was also removed from the slip.
