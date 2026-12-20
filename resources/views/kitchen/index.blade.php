@@ -1,13 +1,14 @@
 @extends('layout')
 @section('title', 'Active orders')
 @push('head')
-    <meta http-equiv="refresh" content="10">
+    <noscript><meta http-equiv="refresh" content="10"></noscript>
     <link rel="stylesheet" href="{{ asset('css/active.css') }}?v={{ @filemtime(public_path('css/active.css')) }}">
 @endpush
 @section('content')
     @php($m = \App\Domain\Pos\Money::display(...))
     @php($acts = $counter->branch->kitchen_output !== 'print')
     @php($canDeliver = $counter->can('orders.deliver'))
+    <div id="live-board" data-every="10">
     @if (session('status'))<p role="status" class="ao-flash">{{ session('status') }}</p>@endif
     @include('kitchen.overdue', ['overdue' => \App\Domain\Kitchen\Tickets::overdue($counter), 'link' => false])
     <p class="ao-sub">Press Ready when the food is made, then Delivered when it is handed over. Ticking items one by one is optional. Delivered clears the order and frees its token; it never means Paid. This board reloads every 10 seconds, so every device stays in step.</p>
@@ -92,4 +93,6 @@
         <p class="ao-empty">{{ $view === 'delivered' ? 'Nothing has been delivered yet today.' : 'No tickets waiting.' }}</p>
     @endforelse
     </div>
+    </div>
+    <script src="{{ asset('live-board.js') }}?v={{ @filemtime(public_path('live-board.js')) }}" defer></script>
 @endsection
