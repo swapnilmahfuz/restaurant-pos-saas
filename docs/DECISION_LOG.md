@@ -474,3 +474,7 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 - Reported: PDF print works, the XP-80 thermal printer prints nothing. The slip was centred at a fixed 72 mm; if the driver gives the browser a page wider than the roll the slip sits beyond the paper edge. The slip now starts at the left edge with no page margin, and the page has no extra height, so it falls on the paper whatever page width the driver reports.
 - Printer set-up still matters: in the print window choose the printer's 80 mm roll paper size, margins None, scale 100%, headers and footers off. Open question: confirm on the real XP-80 which paper size the driver offers.
 - Follow-up: the staff saw the slip only at a 15% print scale, so at normal scale it sat outside the paper. The slip now always takes 100% of the page width the driver gives (any paper size or scale), with all parent boxes reset in print; checked at 80 mm, 58 mm and 210 mm widths. A page-wide card border from the general section style was also removed from the slip.
+
+## Active orders: no page jump
+
+- Ready / Delivered / Served and the 10 s (kitchen board) or 15 s (Ready to serve) refresh now update the board in place (`public/live-board.js`): the page does not reload and keeps its scroll position. Every action is still a normal server round trip; if the background send fails the form is submitted the normal way. Without JavaScript the old page reload remains. The refresh pauses while someone types in a box on the board.

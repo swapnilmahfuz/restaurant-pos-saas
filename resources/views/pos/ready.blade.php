@@ -1,7 +1,8 @@
 @extends('layout')
 @section('title', 'Ready to serve')
-@push('head')<meta http-equiv="refresh" content="15">@endpush
+@push('head')<noscript><meta http-equiv="refresh" content="15"></noscript>@endpush
 @section('content')
+    <div id="live-board" data-every="15">
     @if ($counter->staff->role === 'waiter')
         <nav class="pos-nav"><a href="{{ route('staff.tables.index', $counter->branch) }}">Tables</a></nav>
     @else
@@ -53,4 +54,6 @@
     @empty
         <p>Nothing is waiting to be served.</p>
     @endforelse
+    </div>
+    <script src="{{ asset('live-board.js') }}?v={{ @filemtime(public_path('live-board.js')) }}" defer></script>
 @endsection
