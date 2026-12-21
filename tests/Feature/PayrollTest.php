@@ -141,7 +141,7 @@ class PayrollTest extends TestCase
 
     private function employee(Branch $branch, string $name, string $salary): int
     {
-        $this->post($this->hr($branch).'/employees', ['name' => $name, 'joined_on' => '2026-01-01', 'salary' => $salary, 'primary_branch_id' => $branch->id, 'branches' => [$branch->id], 'is_active' => 1])->assertRedirect();
+        $this->post($this->hr($branch).'/employees', ['name' => $name, 'nid' => (string) (1_000_000_000 + crc32($name) % 8_000_000_000), 'joined_on' => '2026-01-01', 'salary' => $salary, 'primary_branch_id' => $branch->id, 'branches' => [$branch->id], 'is_active' => 1])->assertRedirect();
 
         return (int) DB::table('employees')->where('name', $name)->value('id');
     }
@@ -151,7 +151,8 @@ class PayrollTest extends TestCase
         $this->flushSession();
         $this->app['auth']->forgetGuards();
 
-        return $this->actingAs($staff, 'staff');
+        // The salary password is set and this person has unlocked salary, as the owner or HR would have done in the browser.
+        return $this->actingAs($staff, 'staff')->withSession(['hr_salary_until' => now()->getTimestamp() + 3600, 'hr_salary_staff' => $staff->id]);
     }
 
     private function module(string $code): int
@@ -174,6 +175,7 @@ class PayrollTest extends TestCase
             DB::table('restaurant_entitlements')->insert(['restaurant_id' => $tenant->id, 'erp_module_id' => $this->module($code), 'is_enabled' => true]);
         }
         $this->grantBranch($tenant, $branch);
+        DB::table('payroll_policies')->insert(['restaurant_id' => $tenant->id, 'salary_lock_hash' => Hash::make('salary-secret'), 'created_at' => now(), 'updated_at' => now()]);
 
         return [$tenant, $branch, $this->staff($tenant, [$branch], 'owner')];
     }

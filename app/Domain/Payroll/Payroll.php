@@ -25,13 +25,55 @@ final class Payroll
         return $policy && $policy->divisor_days !== null && $policy->absence_deducts !== null && $policy->unpaid_leave_deducts !== null && $policy->proration !== null;
     }
 
-    public static function savePolicy(Counter $counter, array $input): void
+    private static function guardRecent(Counter $counter): void
     {
         abort_unless($counter->staff->role === 'owner', 403, 'Only the owner sets the payroll policy.');
         abort_if(DB::table('payroll_runs')->where('restaurant_id', $counter->staff->restaurant_id)->whereIn('status', ['approved', 'finalized'])->where('month', '>=', now('Asia/Dhaka')->subMonths(1)->format('Y-m'))->exists(), 409, 'Policy changes are blocked while a recent payroll is approved or finalised.');
-        $values = ['divisor_days' => (int) $input['divisor_days'], 'absence_deducts' => (bool) $input['absence_deducts'], 'unpaid_leave_deducts' => (bool) $input['unpaid_leave_deducts'], 'proration' => $input['proration'], 'updated_by' => $counter->staff->id, 'updated_at' => now()];
+    }
+
+    /**
+     * Salary rules. One day's pay is the gross divided by 30, or by 30 minus the monthly holidays (the owner chooses); the older
+     * form that sends the divisor directly is still accepted.
+     */
+    public static function savePolicy(Counter $counter, array $input): void
+    {
+        self::guardRecent($counter);
+        $current = Salary::row($counter->staff->restaurant_id);
+        $holidays = (int) ($current->monthly_holidays ?? 4);
+        $basis = $input['day_basis'] ?? null;
+        $divisor = $basis === 'less_holidays' ? 30 - $holidays : (isset($input['divisor_days']) && $basis === null ? (int) $input['divisor_days'] : 30);
+        $values = ['divisor_days' => $divisor, 'absence_deducts' => (bool) $input['absence_deducts'], 'unpaid_leave_deducts' => (bool) $input['unpaid_leave_deducts'], 'proration' => $input['proration'], 'updated_by' => $counter->staff->id, 'updated_at' => now()];
+        if ($basis !== null) {
+            $values['day_basis'] = $basis;
+        } elseif (isset($input['divisor_days'])) {
+            $values['day_basis'] = $divisor === 30 - $holidays && $divisor !== 30 ? 'less_holidays' : 'days30';
+        }
+        if (isset($input['encash_holidays'])) {
+            $values['encash_holidays'] = (bool) $input['encash_holidays'];
+        }
         DB::table('payroll_policies')->updateOrInsert(['restaurant_id' => $counter->staff->restaurant_id], $values + ['created_at' => now()]);
         $counter->audit('payroll.policy_saved', $values);
+    }
+
+    /** Holidays a month, default open days and hours. The divisor follows when the day rate uses "30 minus holidays". */
+    public static function saveHolidays(Counter $counter, array $input): void
+    {
+        self::guardRecent($counter);
+        $current = Salary::row($counter->staff->restaurant_id);
+        $values = ['monthly_holidays' => (int) $input['monthly_holidays'], 'weekly_off' => (int) $input['weekly_off'], 'open_from' => $input['open_from'], 'open_to' => $input['open_to'], 'updated_by' => $counter->staff->id, 'updated_at' => now()];
+        if (($current->day_basis ?? 'days30') === 'less_holidays') {
+            $values['divisor_days'] = 30 - $values['monthly_holidays'];
+        }
+        DB::table('payroll_policies')->updateOrInsert(['restaurant_id' => $counter->staff->restaurant_id], $values + ['created_at' => now()]);
+        $counter->audit('payroll.holidays_saved', $values);
+    }
+
+    public static function saveLeaveTypes(Counter $counter, array $input): void
+    {
+        abort_unless($counter->staff->role === 'owner', 403, 'Only the owner sets leave types.');
+        $values = ['casual_days' => (int) $input['casual_days'], 'sick_days' => (int) $input['sick_days'], 'earned_days' => (int) $input['earned_days'], 'special_days' => (int) $input['special_days'], 'special_name' => trim($input['special_name']), 'special_paid' => (bool) $input['special_paid'], 'updated_by' => $counter->staff->id, 'updated_at' => now()];
+        DB::table('payroll_policies')->updateOrInsert(['restaurant_id' => $counter->staff->restaurant_id], $values + ['created_at' => now()]);
+        $counter->audit('payroll.leave_types_saved', $values);
     }
 
     public static function runs(Counter $counter)
@@ -50,7 +92,7 @@ final class Payroll
     {
         return DB::table('payroll_lines as l')->join('employees as e', fn ($j) => $j->on('e.restaurant_id', '=', 'l.restaurant_id')->on('e.id', '=', 'l.employee_id'))
             ->join('branches as b', fn ($j) => $j->on('b.restaurant_id', '=', 'l.restaurant_id')->on('b.id', '=', 'l.branch_id'))
-            ->where('l.restaurant_id', $counter->staff->restaurant_id)->where('l.run_id', $run)->orderBy('e.name')->get(['l.*', 'e.name', 'e.designation', 'b.name as branch']);
+            ->where('l.restaurant_id', $counter->staff->restaurant_id)->where('l.run_id', $run)->orderBy('e.name')->get(['l.*', 'e.name', 'e.designation', 'e.code', 'b.name as branch']);
     }
 
     /** Builds (or rebuilds, while still a preview) the payroll lines for a month. */
@@ -68,7 +110,7 @@ final class Payroll
         }
         $run = DB::table('payroll_runs')->where('restaurant_id', $restaurant)->where('month', $month)->lockForUpdate()->first();
         abort_if($run && $run->status !== 'preview', 409, 'This month is already approved. Use corrections for changes.');
-        $snapshot = ['divisor_days' => (int) $policy->divisor_days, 'absence_deducts' => (bool) $policy->absence_deducts, 'unpaid_leave_deducts' => (bool) $policy->unpaid_leave_deducts, 'proration' => $policy->proration];
+        $snapshot = ['divisor_days' => (int) $policy->divisor_days, 'encash_holidays' => (bool) $policy->encash_holidays, 'monthly_holidays' => (int) $policy->monthly_holidays, 'absence_deducts' => (bool) $policy->absence_deducts, 'unpaid_leave_deducts' => (bool) $policy->unpaid_leave_deducts, 'proration' => $policy->proration];
         if ($run) {
             DB::table('payroll_lines')->where('run_id', $run->id)->delete();
             DB::table('payroll_runs')->where('id', $run->id)->update(['policy' => json_encode($snapshot), 'updated_at' => now()]);
@@ -118,7 +160,14 @@ final class Payroll
                 }
             }
             $deduction = min($gross, self::div($e->salary_minor * $halves, 2 * $snapshot['divisor_days']));
-            $room = $gross - $deduction;
+            // Holidays the employee did not take are paid at one day's pay when the owner allows encashment (whole months only).
+            $takenHolidays = 0;
+            foreach (DB::table('leaves')->where('employee_id', $e->id)->where('type', 'holiday')->where('status', 'approved')->where('from_on', '<=', $last->toDateString())->where('to_on', '>=', $first->toDateString())->get(['from_on', 'to_on']) as $h) {
+                $takenHolidays += (int) Carbon::parse(max(substr($h->from_on, 0, 10), $first->toDateString()))->diffInDays(Carbon::parse(min(substr($h->to_on, 0, 10), $last->toDateString()))) + 1;
+            }
+            $unused = max(0, $snapshot['monthly_holidays'] - $takenHolidays);
+            $encashment = $snapshot['encash_holidays'] && $active === $days ? self::div($e->salary_minor * $unused, $snapshot['divisor_days']) : 0;
+            $room = $gross - $deduction + $encashment;
             $recoveries = [];
             foreach (DB::table('employee_advances')->where('employee_id', $e->id)->whereColumn('recovered_minor', '<', 'amount_minor')->orderBy('id')->get() as $advance) {
                 $take = min($advance->amount_minor - $advance->recovered_minor, (int) ceil($advance->amount_minor / $advance->months), $room);
@@ -129,9 +178,9 @@ final class Payroll
             }
             $recovery = array_sum(array_column($recoveries, 'amount_minor'));
             DB::table('payroll_lines')->insert([
-                'restaurant_id' => $restaurant, 'run_id' => $id, 'employee_id' => $e->id, 'branch_id' => $e->primary_branch_id, 'gross_minor' => $gross, 'deduction_minor' => $deduction, 'recovery_minor' => $recovery,
-                'net_minor' => $gross - $deduction - $recovery, 'created_at' => now(), 'updated_at' => now(),
-                'details' => json_encode(['days_in_month' => $days, 'active_days' => $active, 'salary_minor' => (int) $e->salary_minor, 'deduction_halves' => $halves, 'absent' => $absent, 'unpaid_leave' => $unpaidLeave, 'recoveries' => $recoveries,
+                'restaurant_id' => $restaurant, 'run_id' => $id, 'employee_id' => $e->id, 'branch_id' => $e->primary_branch_id, 'gross_minor' => $gross, 'deduction_minor' => $deduction, 'recovery_minor' => $recovery, 'encashment_minor' => $encashment,
+                'net_minor' => $gross - $deduction + $encashment - $recovery, 'created_at' => now(), 'updated_at' => now(),
+                'details' => json_encode(['days_in_month' => $days, 'active_days' => $active, 'salary_minor' => (int) $e->salary_minor, 'deduction_halves' => $halves, 'unused_holidays' => $unused, 'taken_holidays' => $takenHolidays, 'absent' => $absent, 'unpaid_leave' => $unpaidLeave, 'recoveries' => $recoveries,
                     'rostered_without_attendance' => count(array_filter($rostered, fn ($date) => $date <= now('Asia/Dhaka')->toDateString() && ! isset($attendance[$date]) && ! in_array($date, $holidays, true)))], JSON_THROW_ON_ERROR),
             ]);
         }

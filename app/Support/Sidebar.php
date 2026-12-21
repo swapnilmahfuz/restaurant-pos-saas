@@ -210,11 +210,13 @@ final class Sidebar
             }
             if ($has('payroll') && in_array($role, ['owner', 'manager', 'hr'], true)) {
                 $hr = self::counter(fn () => Counter::payroll($staff, (string) $branch->id));
-                $work[] = $grp('Payroll', 'payroll', [
-                    self::item($request, 'Employees', route('staff.payroll.index', $branch), 'payroll', ['staff.payroll.index', 'staff.payroll.employee*', 'staff.payroll.export']),
+                $work[] = $grp('HR', 'payroll', [
+                    self::item($request, 'Employees', route('staff.payroll.index', $branch), 'payroll', ['staff.payroll.index', 'staff.payroll.employee*', 'staff.payroll.export', 'staff.payroll.bulk*']),
+                    self::item($request, 'Holidays and leave', route('staff.payroll.leaves', $branch), 'payroll', ['staff.payroll.leaves']),
                     self::item($request, 'Roster and attendance', route('staff.payroll.roster', $branch), 'payroll', ['staff.payroll.roster']),
-                    self::item($request, 'Leave', route('staff.payroll.leaves', $branch), 'payroll', ['staff.payroll.leaves']),
-                    $hr?->can('payroll.run') ? self::item($request, 'Payroll runs', route('staff.payroll.runs', $branch), 'payroll', ['staff.payroll.run*', 'staff.payroll.payslip']) : null,
+                    $hr?->can('payroll.advances') ? self::item($request, 'Advances', route('staff.payroll.advances', $branch), 'payroll', ['staff.payroll.advances*']) : null,
+                    $hr?->can('payroll.run') ? self::item($request, 'Salary sheet', route('staff.payroll.runs', $branch), 'payroll', ['staff.payroll.run*', 'staff.payroll.payslip*']) : null,
+                    $role === 'owner' ? self::item($request, 'HR settings', route('staff.payroll.settings', $branch), 'payroll', ['staff.payroll.settings*', 'staff.payroll.lock']) : null,
                 ]);
             }
             if ($has('operations') && $role === 'owner') {
