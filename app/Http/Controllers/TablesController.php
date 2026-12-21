@@ -8,6 +8,7 @@ use App\Domain\Pos\Money;
 use App\Domain\Tables\Floor;
 use App\Domain\Tables\Plan;
 use App\Domain\Tables\Qr;
+use App\Domain\Tables\QrCardImage;
 use App\Models\Staff;
 use App\Support\Images;
 use Illuminate\Http\JsonResponse;
@@ -174,7 +175,12 @@ class TablesController
         $row = Floor::table($counter, $table);
         abort_if($row->public_token === null || ! $row->is_active, 404);
 
-        return response(Qr::png(Floor::guestUrl($row->public_token)), 200, ['Content-Type' => 'image/png', 'Content-Disposition' => 'inline; filename="table-'.$row->id.'.png"']);
+        $url = Floor::guestUrl($row->public_token);
+        $image = QrCardImage::available()
+            ? QrCardImage::render($counter->staff->restaurant->name, $counter->branch->name, $row, $url, Images::file($counter->staff->restaurant->logo_path))
+            : Qr::png($url);
+
+        return response($image, 200, ['Content-Type' => 'image/png', 'Content-Disposition' => 'inline; filename="table-'.$row->id.'.png"']);
     }
 
     public function pdf(Request $request, string $branch, ?string $table = null): Response

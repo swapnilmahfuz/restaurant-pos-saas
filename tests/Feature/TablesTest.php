@@ -37,6 +37,8 @@ class TablesTest extends TestCase
         $this->get($this->root($otherBranch).'/'.$table->id.'/qr.png')->assertNotFound();
 
         $this->as($owner)->get($root.'/'.$table->id.'/qr.png')->assertOk()->assertHeader('Content-Type', 'image/png');
+        $size = getimagesizefromstring($this->get($root.'/'.$table->id.'/qr.png')->getContent());
+        $this->assertSame([1000, 1400], [$size[0], $size[1]]);   // the framed card, not the bare QR
         $this->get($root.'/'.$table->id.'/qr.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get($root.'/qr.pdf')->assertOk();
         $this->assertStringContainsString('no-store', $this->get($root.'/'.$table->id.'/qr.png')->headers->get('Cache-Control'));
