@@ -51,7 +51,8 @@ function accepted(response) {
         document.querySelector('#token-used').textContent = response.tokens_in_use.join(', ') || 'none';
         document.querySelector('#token-free').textContent = response.free_token;
     }
-    const saved = cart && response.token ? 'Order saved · Token ' + response.token : (cart ? 'Order saved' : '');
+    const change = shownChange > 0 ? ' · Give back change ' + format(shownChange) : '';
+    const saved = cart && response.token ? 'Order saved · Token ' + response.token + change : (cart ? 'Order saved' + change : '');
     if (cart) {
         notice(saved);
         startPrinting(response.print, saved);
@@ -221,11 +222,39 @@ function collectPayments(root, total) {
     }));
 }
 
+/** Round amounts above the bill in steps of the usual notes (50, 100, 500, 1000), as whole taka. */
+function noteAmounts(totalMinor) {
+    const up = step => Math.ceil(totalMinor / (step * 100)) * step * 100;
+    const out = [];
+    const add = value => { if (value > totalMinor && !out.includes(value)) out.push(value); };
+    add(up(50)); add(up(100)); add(up(500)); add(up(1000));
+    let next = up(500);
+    while (out.length < 4) { next += 50000; add(next); }
+    return out.sort((a, b) => a - b).slice(0, 4);
+}
+
+let shownChange = 0;   // what the cashier has to give back for the payment being entered, in minor units
+
 function showChange(root, total) {
     const output = root.querySelector('.pay-change');
     if (!output) return;
     output.textContent = '';
+    const totalMinor = minor(String(total || '').trim());
+    // quick amounts follow the bill: Exact, then round amounts above it
+    const quick = root.querySelector('.pay-notes');
+    if (quick && Number.isFinite(totalMinor) && totalMinor > 0 && quick.dataset.total !== String(totalMinor)) {
+        quick.dataset.total = String(totalMinor);
+        quick.replaceChildren(...[['Exact', totalMinor], ...noteAmounts(totalMinor).map(value => [String(value / 100), value])].map(([label, value]) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.note = format(value).replace(/\.00$/, '');
+            button.textContent = label;
+            if (label === 'Exact') button.className = 'exact';
+            return button;
+        }));
+    }
     let change = 0;
+    let short = 0;
     for (const row of root.querySelectorAll('.pay-row')) {
         const method = row.querySelector('[data-field=method]').value;
         const tendered = minor(row.querySelector('[data-field=tendered]').value.trim());
@@ -233,10 +262,18 @@ function showChange(root, total) {
         if (method === 'cash' && tendered > amount) {
             change = tendered - amount;
             output.textContent = 'Change to give back: ' + format(change);
+        } else if (method === 'cash' && Number.isFinite(tendered) && tendered > 0 && Number.isFinite(amount) && tendered < amount) {
+            short = amount - tendered;
         }
     }
+    shownChange = change;
     const big = root.querySelector('.pay-change-big');
-    if (big) big.textContent = format(change);
+    if (big) big.textContent = format(short > 0 ? short : change);
+    const label = root.querySelector('.pay-change-label');
+    if (label) label.textContent = short > 0 ? 'Still to pay' : 'Change to return';
+    root.querySelector('.payment-change')?.classList.toggle('short', short > 0);
+    const confirm = root.querySelector('.pay-confirm, [data-pay-confirm]');
+    if (confirm) confirm.disabled = short > 0;
     const shown = root.querySelector('.pay-total-out');
     if (shown && total) shown.textContent = total;
 }
@@ -841,9 +878,9 @@ if (cart) {
             return;
         }
         const data = new FormData(cart);
-        if (cart.dataset.mode === 'pay_first' && !String(data.get('collection_token') ?? '').trim()) {
+        if (data.get('additional_order') && !String(data.get('collection_token') ?? '').trim()) {
             closePay();
-            notice('Enter the token number you are giving to the customer.');
+            notice('Type the token the customer still holds, or untick Additional order.');
             cart.elements.collection_token.focus();
             return;
         }

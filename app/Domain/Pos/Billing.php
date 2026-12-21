@@ -4,6 +4,7 @@ namespace App\Domain\Pos;
 
 use App\Domain\Crm\Customers;
 use App\Domain\Inventory\Consumption;
+use App\Domain\Kitchen\Tickets;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use App\Models\PosBill;
@@ -186,19 +187,26 @@ final class Billing
         }
 
         // Pay First: the physical token (pager or token) given to the customer, for tracking the order until handover.
-        // It must be typed, and a token still with another order cannot be given out again.
+        // It is optional: left blank, the order has no token and the slips show the order number. A token still with another
+        // order cannot be given out again, and the message names the lowest free token.
         $token = null;
         if ($mode === 'pay_first') {
             $token = trim((string) ($input['collection_token'] ?? ''));
+            $additional = (bool) ($input['additional_order'] ?? false);
             if ($token === '') {
-                throw ValidationException::withMessages(['token' => 'Enter the token number you are giving to the customer.']);
-            }
-            $busy = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereRaw('LOWER(collection_token) = ?', [mb_strtolower($token)])->exists();
-            if ($busy && ! ($input['additional_order'] ?? false)) {
-                throw ValidationException::withMessages(['token' => 'Token '.$token.' is still with another order. Give a free token, or tick "Additional order" if this is more food for the same customer.']);
-            }
-            if (! $busy && ($input['additional_order'] ?? false)) {
-                throw ValidationException::withMessages(['token' => 'No active order has token '.$token.'. Untick "Additional order", or type the token of the customer\'s earlier order.']);
+                if ($additional) {
+                    throw ValidationException::withMessages(['token' => 'Type the token the customer still holds, or untick "Additional order".']);
+                }
+                $token = null;
+            } else {
+                $busy = $counter->rows('pos_orders')->where('status', 'accepted')->whereNull('delivered_at')->whereRaw('LOWER(collection_token) = ?', [mb_strtolower($token)])->exists();
+                if ($busy && ! $additional) {
+                    $free = Tickets::freeToken(Tickets::tokensInUse($counter));
+                    throw ValidationException::withMessages(['token' => 'Token '.$token.' is still with another order. Use free token '.$free.', or tick "Additional order" if this is more food for the same customer.']);
+                }
+                if (! $busy && $additional) {
+                    throw ValidationException::withMessages(['token' => 'No active order has token '.$token.'. Untick "Additional order", or type the token of the customer\'s earlier order.']);
+                }
             }
         }
 

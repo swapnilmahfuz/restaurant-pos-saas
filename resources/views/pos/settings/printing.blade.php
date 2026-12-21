@@ -3,6 +3,8 @@
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/cash.css') }}?v={{ @filemtime(public_path('css/cash.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/settings.css') }}?v={{ @filemtime(public_path('css/settings.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/pos-slips.css') }}?v={{ @filemtime(public_path('css/pos-slips.css')) }}">
+    <script src="{{ asset('slip-size.js') }}?v={{ @filemtime(public_path('slip-size.js')) }}" defer></script>
 @endpush
 @section('content')
     <div class="set-page">
@@ -36,6 +38,7 @@
             </div>
             <button class="set-save">Save printing</button>
         </form>
+        @include('pos.settings._slip-size')
         <div class="set-card" id="layout"><h2>Receipt layout</h2>
             <p class="hint">The logo is shared by all branches. The texts and the rounding apply to {{ $counter->branch->name }}.</p>
             <form method="POST" action="{{ route('staff.pos.layout', $counter->branch) }}" enctype="multipart/form-data">

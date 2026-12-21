@@ -13,11 +13,11 @@
         @if ($n === 2)
             <div class="pay-quick">
                 <div class="quick-cash pay-notes" role="group" aria-label="Quick cash amounts">
-                    @foreach ([20, 50, 100, 200, 500, 1000] as $note)
+                    @foreach ([50, 100, 500, 1000] as $note)
                         <button type="button" data-note="{{ $note }}">{{ $note }}</button>
                     @endforeach
                 </div>
-                <div class="payment-change"><span>Change to return</span><strong class="pay-change-big">0.00</strong></div>
+                <div class="payment-change"><span class="pay-change-label">Change to return</span><strong class="pay-change-big">0.00</strong></div>
                 <output class="pay-change" aria-live="polite"></output>
             </div>
             <details class="split"><summary>Split between more methods</summary>
@@ -32,7 +32,7 @@
                 </select>
             </label>
             <label class="f-amount">Amount <input data-field="amount" inputmode="decimal" maxlength="12" placeholder="{{ $n === 1 ? 'Full amount' : '0.00' }}" autocomplete="off"></label>
-            <label class="f-received">Received Amount (BDT) <input data-field="tendered" inputmode="decimal" maxlength="12" placeholder="{{ $n === 1 ? 'Exact payment' : 'Cash only' }}" autocomplete="off"></label>
+            <label class="f-received">Received amount (BDT) <input data-field="tendered" inputmode="decimal" maxlength="12" placeholder="{{ $n === 1 ? 'Enter amount received' : 'Cash only' }}" autocomplete="off"></label>
             <label class="f-reference">Reference <input data-field="reference" maxlength="120" autocomplete="off"></label>
         </div>
         @if ($n === 3)

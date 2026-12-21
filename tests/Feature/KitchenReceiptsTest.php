@@ -101,6 +101,34 @@ class KitchenReceiptsTest extends TestCase
         $this->as($chef->refresh())->get($kitchen)->assertStatus(403);
     }
 
+    public function test_text_size_on_slips_is_set_by_the_owner_and_applied_to_both_slips(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $chef = $this->staff($tenant, $branch, 'chef');
+        $product = $this->product($branch, $owner);
+        $manage = '/staff/branches/'.$branch->id.'/pos/manage';
+        $this->as($owner)->get($manage.'/printing')->assertOk()->assertSee('Text size on slips')->assertSee('Extra small')->assertSee('name="kot_item_pct"', false);
+
+        $sizes = ['kot_item_pct' => 55, 'kot_token_pct' => 130, 'kot_text_pct' => 80, 'receipt_text_pct' => 60, 'receipt_token_pct' => 115];
+        $this->post($manage.'/slip-size', $sizes)->assertRedirect();
+        $this->assertSame(55, (int) DB::table('branches')->value('kot_item_pct'));
+        $this->assertDatabaseHas('pos_audit_events', ['event' => 'slip.sizes']);
+        foreach ([['kot_item_pct' => 45], ['kot_token_pct' => 165], ['receipt_text_pct' => 52]] as $bad) {
+            $this->post($manage.'/slip-size', $bad + $sizes)->assertSessionHasErrors(array_key_first($bad));
+        }
+        $this->assertSame(55, (int) DB::table('branches')->value('kot_item_pct'));
+
+        $this->settings($owner, $branch, ['kitchen_output' => 'both']);
+        $this->as($owner)->postJson($this->pos($branch).'/requests', $this->order($product, ['collection_token' => '']))->assertOk();
+        $orderId = DB::table('pos_orders')->value('id');
+        $billId = DB::table('pos_orders')->value('bill_id');
+        $this->get('/staff/branches/'.$branch->id.'/kitchen/orders/'.$orderId.'/ticket')->assertOk()->assertSee('ki-55', false)->assertSee('tk-130', false)->assertSee('tx-80', false)->assertSee('No token');
+        $this->get($this->pos($branch).'/bills/'.$billId.'/receipt')->assertOk()->assertSee('tx-60', false)->assertSee('tk-115', false)->assertDontSee('COLLECTION TOKEN');
+
+        // only the owner may change it
+        $this->as($chef)->post($manage.'/slip-size', $sizes)->assertForbidden();
+    }
+
     public function test_printed_ticket_setting_controls_links_and_buttons(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();

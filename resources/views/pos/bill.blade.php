@@ -75,7 +75,7 @@
             <form class="pos-operation" data-action="settle" data-bill="{{ $bill->id }}" data-amount="{{ $format($amountDue) }}">
                 <fieldset disabled>
                     @include('pos.payment-fields')
-                    <button type="submit">Confirm payment and settle</button>
+                    <button type="submit" data-pay-confirm>Confirm payment and settle</button>
                 </fieldset>
             </form>
         @endif

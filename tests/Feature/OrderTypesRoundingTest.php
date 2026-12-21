@@ -76,15 +76,18 @@ class OrderTypesRoundingTest extends TestCase
 
         // the owner's settings: a Pay first tick
         $this->get($root.'/manage/billing')->assertOk()->assertSee('name="mode" value="pay_first" checked', false);
-        $this->get($root)->assertOk()->assertSee('name="collection_token"', false)->assertSee('e.g. 1')->assertSee('In use: <span id="token-used">none</span>', false);
+        $this->get($root)->assertOk()->assertSee('name="collection_token"', false)->assertSee('Leave empty for no token')->assertSee('In use: <span id="token-used">none</span>', false);
 
-        // Pay First needs a token number typed by the cashier
-        $this->postJson($root.'/requests', $sale(''))->assertUnprocessable()->assertJsonValidationErrors('token');
+        // the token is optional: an order without one goes through and has no token
+        $this->postJson($root.'/requests', $sale(''))->assertOk()->assertJsonPath('tokens_in_use', []);
+        $this->assertNull(DB::table('pos_orders')->latest('id')->value('collection_token'));
+        $this->postJson($root.'/requests', ['additional_order' => true] + $sale(''))->assertUnprocessable()->assertJsonValidationErrors('token');   // Additional order needs the token
         $this->postJson($root.'/requests', $sale('1'))->assertOk()->assertJsonPath('token', '1')->assertJsonPath('tokens_in_use', ['1'])->assertJsonPath('free_token', 2);
         $this->postJson($root.'/requests', $sale('2'))->assertOk()->assertJsonPath('tokens_in_use', ['1', '2'])->assertJsonPath('free_token', 3);
-        $this->postJson($root.'/requests', $sale('1'))->assertUnprocessable()->assertJsonValidationErrors('token');   // token 1 is still with a customer
+        $busy = $this->postJson($root.'/requests', $sale('1'))->assertUnprocessable()->assertJsonValidationErrors('token');   // token 1 is still with a customer
+        $this->assertStringContainsString('Use free token 3', $busy->json('errors.token.0'));
         $this->postJson($root.'/requests', $sale('W-3'))->assertOk();
-        $this->get($root)->assertOk()->assertSee('1, 2, W-3')->assertSee('e.g. 3');
+        $this->get($root)->assertOk()->assertSee('1, 2, W-3');
 
         // finding the order by the token, and handing it over
         $this->get($root.'/ready?token=w-3')->assertOk()->assertSee('Queued')->assertSee('not ready yet');
