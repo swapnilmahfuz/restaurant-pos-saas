@@ -3,6 +3,7 @@
 use App\Http\Middleware\BrowserResponseHeaders;
 use App\Http\Middleware\HideCentralFromGuests;
 use App\Http\Middleware\RequireActiveAccount;
+use App\Http\Middleware\RequireSalaryUnlock;
 use App\Http\Middleware\SplitStaffHost;
 use App\Http\Middleware\TodayOnReload;
 use Illuminate\Foundation\Application;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [SplitStaffHost::class, BrowserResponseHeaders::class]);
         $middleware->preventRequestForgery(except: ['hooks/*']);   // signed machine callbacks carry an HMAC, not a browser token
-        $middleware->alias(['active' => RequireActiveAccount::class, 'today' => TodayOnReload::class]);
+        $middleware->alias(['active' => RequireActiveAccount::class, 'today' => TodayOnReload::class, 'salary' => RequireSalaryUnlock::class]);
         $middleware->prependToPriorityList(SubstituteBindings::class, RequireActiveAccount::class);
         $middleware->prependToPriorityList(RequireActiveAccount::class, HideCentralFromGuests::class);
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('my/*') ? route('shop.signin') : route('staff.login'));
