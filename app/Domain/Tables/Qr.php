@@ -119,20 +119,28 @@ final class Qr
         foreach ($labels as $i => $label) {
             $sx = $x + [14, 40, 64][$i] * $k;
             $pdf->SetFillColor(...$soft);
-            $pdf->Circle($sx, $y + 123 * $k, 3 * $k, 'F');
+            $pdf->Circle($sx, $y + 122 * $k, 3 * $k, 'F');
             $pdf->SetTextColor(...$rose);
             $pdf->SetFont('Helvetica', 'B', 8 * $k);
-            $pdf->SetXY($sx - 3 * $k, $y + 121.2 * $k);
+            $pdf->SetXY($sx - 3 * $k, $y + 120.2 * $k);
             $pdf->Cell(6 * $k, 3.6 * $k, (string) ($i + 1), 0, 0, 'C');
             $pdf->SetTextColor(...$ink);
             $pdf->SetFont('Helvetica', '', 8 * $k);
-            $pdf->SetXY($sx + 3.5 * $k, $y + 121.2 * $k);
+            $pdf->SetXY($sx + 3.5 * $k, $y + 120.2 * $k);
             $pdf->Cell(20 * $k, 3.6 * $k, $label, 0, 0, 'L');
         }
         $pdf->SetTextColor(...$grey);
         $pdf->SetFont('Helvetica', '', 7.5 * $k);
-        $pdf->SetXY($x, $y + 128.2 * $k);
+        $pdf->SetXY($x, $y + 126 * $k);
         $pdf->Cell(100 * $k, 3.5 * $k, 'No app needed. Just point your phone camera.', 0, 0, 'C');
+        $pdf->SetFont('Helvetica', '', 6.5 * $k);
+        $pdf->SetXY($x, $y + 129.8 * $k);
+        $pdf->Cell(100 * $k, 3 * $k, 'Software provider: '.self::provider(), 0, 0, 'C', false, (string) config('landing.provider_url'));
+    }
+
+    public static function provider(): string
+    {
+        return (string) parse_url((string) config('landing.provider_url'), PHP_URL_HOST);
     }
 
     private static function text(string $value): string
