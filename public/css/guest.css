@@ -1,0 +1,50 @@
+/* Table QR ordering page: uses the storefront (shop.css) look. */
+body.guest { padding-bottom: 6rem; }
+.guest .shop-main { max-width: 38rem; }
+.guest .shop-main.is-store { max-width: 38rem; }
+.gu-table { background: var(--soft); color: var(--deep); font-weight: 800; border-radius: 12px; padding: .35rem .7rem; font-size: 14px; text-align: center; line-height: 1.15; flex: none; }
+.gu-table small { display: block; font-size: 10px; letter-spacing: .08em; }
+.gu-hero { margin: .8rem 1rem 0; border-radius: 20px; background: linear-gradient(135deg, #7a1a28, var(--rose) 55%, var(--muted-rose)); color: #fff; padding: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem; overflow: hidden; }
+.gu-hero h1 { margin: 0; font-size: 22px; color: #fff; }
+.gu-hero p { margin: .3rem 0 0; font-size: 13.5px; opacity: .95; }
+.gu-plate { flex: none; width: 92px; height: 92px; border-radius: 50%; overflow: hidden; background: #fff3; }
+.gu-note { margin: .7rem 1rem 0; font-size: 13px; color: var(--deep); background: var(--soft); border-radius: 12px; padding: .55rem .8rem; }
+.gu-empty { text-align: center; color: var(--text2); padding: 2rem 1rem; }
+.guest .st-stick { top: 61px; }
+.guest .st-bar { bottom: 0; padding-bottom: .8rem; }
+.guest .st-bar .st-barbtn span:nth-child(2) { margin-left: auto; margin-right: auto; }
+.gu-page { padding: 0 1rem; }
+.gu-h1 { font-size: 21px; margin: 1rem 0 0; }
+.gu-card { background: #fff; border-radius: 16px; box-shadow: var(--sh); padding: .8rem 1rem; margin: .8rem 0 0; }
+.gu-card h2 { margin: 0 0 .5rem; font-size: 15px; }
+.gu-card h2 small, .gu-hint { color: var(--text2); font-weight: 400; font-size: 12.5px; }
+.gu-hint { display: block; margin: .4rem 0 0; }
+.gu-card label { display: block; font-size: 13px; color: var(--text2); margin-top: .5rem; }
+.gu-card label.option { display: flex; gap: .5rem; }
+.gu-card input:not([type=checkbox]), .gu-card textarea { display: block; width: 100%; margin-top: .2rem; border: 1px solid #eadcda; border-radius: 10px; padding: .55rem .7rem; font: inherit; color: var(--text); }
+.gu-line { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid #f6ecea; }
+.gu-line:last-of-type { border-bottom: 0; }
+.gu-n { flex: 1; min-width: 0; }
+.gu-n b { display: block; font-size: 14.5px; }
+.gu-n small { color: var(--text2); }
+.gu-card .gu-q { margin: 0; flex: none; }
+.gu-card .gu-q input { width: 4.2rem; margin: 0; text-align: center; font-weight: 800; border: 1.5px solid var(--rose); }
+.gu-sum { display: flex; justify-content: space-between; font-size: 16px; padding-top: .6rem; border-top: 1px solid #f1e3e1; margin-top: .3rem; }
+.gu-actions { margin: 1rem 0 0; text-align: center; }
+.gu-place { border-radius: 16px; cursor: pointer; }
+.gu-back { display: inline-block; margin-top: .9rem; color: var(--deep); font-weight: 700; text-decoration: none; }
+.gu-done { text-align: center; padding: 1.8rem 1rem 0; }
+.gu-done h1 { margin: .3rem 0; font-size: 22px; color: var(--text); }
+.gu-done p { color: var(--text2); margin: .3rem 0; }
+.gu-ring { width: 96px; height: 96px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; margin: 0 auto 1rem; font-size: 44px; border: 4px solid #fbd5d8; }
+.gu-steps { list-style: none; display: flex; gap: .4rem; margin: 1.2rem 0 0; padding: 0; }
+.gu-steps li { flex: 1; text-align: center; font-size: 12px; color: var(--text2); }
+.gu-steps li::before { content: ""; display: block; height: 6px; border-radius: 9px; background: #f0dedc; margin-bottom: .35rem; }
+.gu-steps li.on { color: var(--deep); font-weight: 700; }
+.gu-steps li.on::before { background: var(--rose); }
+.gu-foot { text-align: center; font-size: 12px; color: var(--text2); padding: 1.6rem 1rem .4rem; }
+.gu-foot a { color: var(--deep); font-weight: 700; text-decoration: none; }
+.gu-foot a:hover { text-decoration: underline; }
+
+.guest .shop-main section.gu-done, .guest .shop-main section.gu-card { border: 0; }
+.guest .shop-main section.gu-done { background: none; box-shadow: none; padding: 1.8rem 1rem 0; margin: 0; border-radius: 0; }
