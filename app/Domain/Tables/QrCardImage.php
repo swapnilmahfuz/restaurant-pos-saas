@@ -54,11 +54,12 @@ final class QrCardImage
         self::text($im, 'SCAN NOW TO ORDER', true, 50, 36, 80, 840, 1115, $white, false);
         foreach (['Scan', 'Choose', 'Place order'] as $i => $label) {
             $sx = [140, 400, 640][$i];
-            imagefilledellipse($im, $sx, 1230, 60, 60, $soft);
-            self::text($im, (string) ($i + 1), true, 28, 28, $sx - 30, 60, 1230, $rose, false);
-            self::text($im, $label, false, 28, 20, $sx + 40, 220, 1230, $ink, true);
+            imagefilledellipse($im, $sx, 1220, 60, 60, $soft);
+            self::text($im, (string) ($i + 1), true, 28, 28, $sx - 30, 60, 1220, $rose, false);
+            self::text($im, $label, false, 28, 20, $sx + 40, 220, 1220, $ink, true);
         }
-        self::text($im, 'No app needed. Just point your phone camera.', false, 26, 18, 80, 840, 1297, $grey, false);
+        self::text($im, 'No app needed. Just point your phone camera.', false, 26, 18, 80, 840, 1280, $grey, false);
+        self::text($im, 'Software provider: '.Qr::provider(), false, 22, 16, 80, 840, 1318, $grey, false);
         ob_start();
         imagepng($im);
 
