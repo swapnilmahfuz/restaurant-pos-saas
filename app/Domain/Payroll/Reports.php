@@ -127,7 +127,13 @@ final class Reports
             $rows = DB::table('attendance as a')->join('employees as e', fn ($j) => $j->on('e.restaurant_id', '=', 'a.restaurant_id')->on('e.id', '=', 'a.employee_id'))
                 ->where('a.restaurant_id', $counter->staff->restaurant_id)->whereIn('a.employee_id', $employees->pluck('id'))->whereBetween('a.work_date', [$from, $to])->orderBy('a.work_date')->orderBy('e.name')->limit(50000)->get(['a.*', 'e.name']);
 
-            return ['Attendance '.$month, ['Date', 'Employee', 'Status', 'In', 'Out', 'Note'], $rows->map(fn ($a) => [substr($a->work_date, 0, 10), $a->name, $a->status, $a->check_in, $a->check_out, $a->note])->all()];
+            $rules = Attendance::rules($counter);
+
+            return ['Attendance '.$month, ['Date', 'Employee', 'Status', 'Start', 'In', 'Late minutes', 'Out', 'Note'], $rows->map(function ($a) use ($counter, $rules) {
+                $start = Attendance::startTime($counter, (int) $a->employee_id, substr($a->work_date, 0, 10));
+
+                return [substr($a->work_date, 0, 10), $a->name, $a->status, $start, $a->check_in, $a->status === 'absent' ? null : Attendance::late($start, $a->check_in, $rules['grace']), $a->check_out, $a->note];
+            })->all()];
         }
         abort_unless($salary, 403);
         if ($type === 'advances') {

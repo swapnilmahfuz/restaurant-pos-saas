@@ -121,6 +121,10 @@ class PayrollController
         $input = $request->validate(['employee_id' => ['required', 'integer', 'min:1'], 'work_date' => ['required', 'date_format:Y-m-d'], 'status' => ['required', Rule::in(['present', 'absent', 'half'])], 'check_in' => ['nullable', 'date_format:H:i'], 'check_out' => ['nullable', 'date_format:H:i'], 'note' => ['nullable', 'string', 'max:200'], 'reason' => ['nullable', 'string', 'max:250']]);
         $counter->locked(fn (Counter $locked) => Hr::mark($locked, (int) $input['employee_id'], $input['work_date'], $input['status'], $input['check_in'] ?? null, $input['check_out'] ?? null, $input['note'] ?? null, $input['reason'] ?? null));
 
+        if ($request->input('back') === 'attendance') {
+            return $this->go('attendance.day', $branch, 'Attendance saved.', ['date' => $input['work_date']]);
+        }
+
         return $this->go('roster', $branch, 'Attendance saved.', ['week' => $input['work_date']]);
     }
 

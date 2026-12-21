@@ -36,6 +36,28 @@
             if (!window.confirm(form.getAttribute('data-confirm'))) { event.preventDefault(); }
         });
     });
+    document.querySelectorAll('input[data-autosubmit-input]').forEach(function (input) {
+        input.addEventListener('change', function () { input.form.submit(); });
+    });
+    var toMin = function (t) { var p = (t || '00:00').split(':'); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); };
+    var toTime = function (m) { m = Math.max(0, Math.min(1439, m)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+    document.querySelectorAll('form.hr-att').forEach(function (form) {
+        var start = form.getAttribute('data-start');
+        var time = form.querySelector('input[type="time"]');
+        var mark = function () {
+            var late = toMin(time.value) - toMin(start);
+            form.querySelectorAll('[data-late]').forEach(function (c) { c.classList.toggle('on', parseInt(c.getAttribute('data-late'), 10) === late); });
+        };
+        form.addEventListener('click', function (event) {
+            var b = event.target.closest('button[data-late], button[data-step]');
+            if (!b) { return; }
+            if (b.hasAttribute('data-late')) { time.value = toTime(toMin(start) + parseInt(b.getAttribute('data-late'), 10)); }
+            else { time.value = toTime(toMin(time.value || start) + parseInt(b.getAttribute('data-step'), 10)); }
+            mark();
+        });
+        time.addEventListener('input', mark);
+        mark();
+    });
     var chip = document.querySelector('[data-lock-left]');
     if (chip) {
         var left = parseInt(chip.getAttribute('data-lock-left'), 10);

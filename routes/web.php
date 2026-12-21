@@ -218,6 +218,10 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('roster', [PayrollController::class, 'setRoster'])->name('roster.set');
             Route::post('shifts', [PayrollController::class, 'shift'])->name('shift');
             Route::post('attendance', [PayrollController::class, 'mark'])->name('attendance');
+            Route::get('attendance', [HrAdminController::class, 'attendance'])->name('attendance.day');
+            Route::get('attendance/report', [HrAdminController::class, 'attendanceReport'])->name('attendance.report');
+            Route::get('attendance/settings', [HrAdminController::class, 'attendanceSettings'])->name('attendance.settings');
+            Route::post('attendance/settings', [HrAdminController::class, 'saveAttendanceSettings'])->name('attendance.settings.save');
             Route::post('holidays', [PayrollController::class, 'holiday'])->name('holiday');
             Route::get('leaves', [PayrollController::class, 'leaves'])->name('leaves');
             Route::post('leaves', [PayrollController::class, 'requestLeave'])->name('leaves.request');

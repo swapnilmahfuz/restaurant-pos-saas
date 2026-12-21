@@ -77,3 +77,20 @@
 .hr-row-actions button.danger { background: #fff; color: #c0392b; border: 1.5px solid #c0392b; box-shadow: none; }
 .hr-row-actions button.danger:hover { background: #fdecec; }
 .hr-bar p:empty { display: none; }
+/* Attendance */
+.hr-late td { background: #fdecec; color: #8f2a20; }
+.hr-pill.red { background: #c0392b; color: #fff; }
+.hr-red { color: #c0392b; font-weight: 800; }
+.hr-tabs { display: flex; gap: .4rem; margin: 0 0 1rem; }
+.hr-tabs a { padding: .5rem .9rem; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; text-decoration: none; color: var(--ink); }
+.hr-tabs a[aria-current="page"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-dark); }
+.hr-att { margin: 0; min-width: 20rem; }
+.hr-step { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+.hr-step button { border-radius: 0; background: var(--brand-soft); color: var(--brand-dark); border: 0; width: 2.2rem; height: 2.3rem; padding: 0; font-size: 1.1rem; box-shadow: none; }
+.hr-step input { border: 0; margin: 0; width: 7.5rem; border-radius: 0; text-align: center; font-weight: 700; }
+.hr-chips { display: flex; gap: .3rem; flex-wrap: wrap; margin: .4rem 0 0; }
+.hr-chip { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: .2rem .6rem; font-size: .75rem; font-weight: 700; box-shadow: none; }
+.hr-chip:hover { background: var(--brand-soft); color: var(--brand-dark); }
+.hr-chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.hr-chip.red.on { background: #c0392b; border-color: #c0392b; }
+.hr-att input[name="reason"] { margin-top: .4rem; width: 100%; }

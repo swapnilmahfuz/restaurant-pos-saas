@@ -338,6 +338,9 @@ final class Hr
         if ($row && blank($reason)) {
             throw ValidationException::withMessages(['reason' => 'Attendance is already recorded for that day. Write the reason for the correction.']);
         }
+        // Present without a time means the person came at the start time (shift start, or the default opening time).
+        $in = $status === 'absent' ? null : ($in ?: Attendance::startTime($counter, $e->id, $date));
+        $out = $status === 'absent' ? null : $out;
         $values = ['branch_id' => $counter->branch->id, 'status' => $status, 'check_in' => $in ?: null, 'check_out' => $out ?: null, 'note' => filled($note) ? trim($note) : null, 'recorded_by' => $counter->staff->id, 'source' => 'manual', 'updated_at' => now()];
         if ($row) {
             DB::table('attendance')->where('id', $row->id)->update($values);

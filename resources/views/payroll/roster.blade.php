@@ -1,5 +1,5 @@
 @extends('layout')
-@section('title', 'Roster and attendance')
+@section('title', 'Roster and shifts')
 @section('content')
     @include('payroll.nav')
     <p><a href="{{ route('staff.payroll.roster', [$counter->branch, 'week' => $start->copy()->subWeek()->toDateString()]) }}">Previous week</a> · Week of {{ $start->toDateString() }} · <a href="{{ route('staff.payroll.roster', [$counter->branch, 'week' => $start->copy()->addWeek()->toDateString()]) }}">Next week</a></p>

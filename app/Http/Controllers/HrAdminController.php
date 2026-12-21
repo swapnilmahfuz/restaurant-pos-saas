@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Payroll\Attendance;
 use App\Domain\Payroll\EmployeeIdCard;
 use App\Domain\Payroll\Hr;
 use App\Domain\Payroll\Payroll;
@@ -247,5 +248,52 @@ class HrAdminController
         $counter->locked(fn (Counter $locked) => Hr::giveAdvance($locked, (int) $input['employee_id'], $input));
 
         return $this->go('advances', $branch, 'Advance recorded.');
+    }
+
+    // ------------------------------------------------------------------ attendance (day entry, report, rules)
+
+    private function date(Request $request, string $key = 'date'): string
+    {
+        $input = $request->validate([$key => ['nullable', 'date_format:Y-m-d']]);
+
+        return $input[$key] ?? now('Asia/Dhaka')->toDateString();
+    }
+
+    public function attendance(Request $request, string $branch): View
+    {
+        $counter = $this->counter($request, $branch);
+        $date = $this->date($request);
+
+        return view('payroll.attendance', ['counter' => $counter, 'date' => $date, 'rows' => Attendance::day($counter, $date), 'rules' => Attendance::rules($counter), 'future' => $date > now('Asia/Dhaka')->toDateString()]);
+    }
+
+    public function attendanceReport(Request $request, string $branch): View
+    {
+        $counter = $this->counter($request, $branch);
+        $input = $request->validate(['view' => ['nullable', Rule::in(['day', 'month'])], 'date' => ['nullable', 'date_format:Y-m-d'], 'month' => ['nullable', 'date_format:Y-m']]);
+        $view = $input['view'] ?? 'day';
+        $date = $input['date'] ?? now('Asia/Dhaka')->subDay()->toDateString();
+        $month = $input['month'] ?? now('Asia/Dhaka')->format('Y-m');
+
+        return view('payroll.attendance-report', [
+            'counter' => $counter, 'view' => $view, 'date' => $date, 'month' => $month, 'rules' => Attendance::rules($counter),
+            'rows' => $view === 'day' ? Attendance::day($counter, $date) : collect(), 'summary' => $view === 'month' ? Attendance::month($counter, $month) : collect(),
+        ]);
+    }
+
+    public function attendanceSettings(Request $request, string $branch): View
+    {
+        $counter = $this->owner($request, $branch);
+
+        return view('payroll.attendance-settings', ['counter' => $counter, 'rules' => Attendance::rules($counter), 'red' => Attendance::RED, 'grace' => Attendance::GRACE]);
+    }
+
+    public function saveAttendanceSettings(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->owner($request, $branch);
+        $input = $request->validate(['start' => ['required', 'date_format:H:i'], 'grace' => ['required', 'integer', 'min:0', 'max:30'], 'red' => ['required', 'integer', Rule::in(Attendance::RED)]]);
+        $counter->locked(fn (Counter $locked) => Attendance::saveRules($locked, $input['start'], (int) $input['grace'], (int) $input['red']));
+
+        return $this->go('attendance.settings', $branch, 'Attendance rules saved.');
     }
 }
