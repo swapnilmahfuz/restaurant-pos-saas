@@ -4,23 +4,23 @@
             "status": "locked",
             "files": {
                 "public/css/pos-sale.css": "23597bf09ff881b3b8d1b81ad4f58aadb1a9c521dd01a3ed1f9c3dd18952ee1f",
-                "resources/views/pos/counter.blade.php": "bc1f838634951371d50d6a299fb7daeca1faba0510bb11a801ccdd4e064de8c8"
+                "resources/views/pos/counter.blade.php": "a16985fe4b66447b6d25316c2eec87a4864130593b9437a4c74cedb43bb5e3d7"
             }
         },
         "payment": {
             "status": "locked",
             "files": {
-                "public/css/pos-pay.css": "aa4b17da2e5e34028183831d907f297c2706c6149ad2488f86c6db21db767d02",
-                "resources/views/pos/payment-fields.blade.php": "9c950c99085083bee1d45892e153c900c86dd2ea24fd16f81abb9c3fcdcc1ea1"
+                "public/css/pos-pay.css": "f0c3d0b6ffe1164fca10d366d940f7950fcf4367f9a1d5c50a97c6fcec50bc92",
+                "resources/views/pos/payment-fields.blade.php": "a7f1fa3a96ee82f722423ad9eb702bcd23a607e9eacc0ef0877505e382f26b9a"
             }
         },
         "slips": {
             "status": "locked",
             "files": {
-                "public/css/pos-slips.css": "9a9d8b1f816eaeada02f61e5b55fba8ffbf914f87546945f93bb1dc15acc5b92",
+                "public/css/pos-slips.css": "65e2bda16a570f16fdba2785859b38fdca30620cc5d9c0e8729a9132f172236e",
                 "resources/views/pos/connection.blade.php": "3dd1c5fe70c56a33450534d0b6d8f26ab94436c8c708f00ce8f2c374b9c5f5ef",
                 "resources/views/receipts/body.blade.php": "3a15df2e510f854348f23e78da3511b8e0348fdded5a37d8623fb69e61ae288a",
-                "resources/views/receipts/print.blade.php": "4e7e5f03c87e0704ef33025842f8a1d9748ade9901c46af62874ff5c73866b05",
+                "resources/views/receipts/print.blade.php": "e48034f629a709b409b37c598a6217c33207d9d7c4dcde197eeca1042422fab3",
                 "resources/views/receipts/show.blade.php": "920fd2da7a6a5635ce69ecd1b6ea62f26d9610218374c8f73f972c912ad4fd7d",
                 "resources/views/kitchen/ticket.blade.php": "cdabd109f1e74f43fb40f8697e7e6077f7e4bfa2acbc4c144b5b3706c35c60e9"
             }

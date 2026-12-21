@@ -93,7 +93,7 @@
                         <div class="modal-head"><div><h2 id="pay-title">Order Payment</h2><small>Review payment, then print both slips</small></div><a class="modal-close" href="#" aria-label="Close payment">×</a></div>
                             <div class="token-box">
                                 <div class="token-row">
-                                    <label><span class="token-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM13 6v12"/></svg>Token</span> <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="e.g. {{ $freeToken }}" autocomplete="off" aria-required="true"></label>
+                                    <label><span class="token-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3zM13 6v12"/></svg>Token <small>(optional)</small></span> <input name="collection_token" maxlength="40" inputmode="numeric" placeholder="Leave empty for no token" autocomplete="off"></label>
                                     <span class="option"><label><input type="checkbox" name="additional_order" value="1"> Additional order</label>
                                         <button type="button" class="info" aria-describedby="additional-tip" aria-label="What is an additional order?">i</button>
                                         <span id="additional-tip" class="tip" role="tooltip">More food for a customer who still holds a token. Type that same token.</span></span>

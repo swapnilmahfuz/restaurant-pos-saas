@@ -7,6 +7,7 @@ use App\Domain\Pos\BulkMenu;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Pos\Permissions;
+use App\Domain\Pos\SlipSize;
 use App\Domain\Pos\Tax;
 use App\Domain\Pos\VoidPassword;
 use App\Domain\Reports\CashCheck;
@@ -353,6 +354,29 @@ class PosManagementController
         });
 
         return $this->backTo($branch, 'staff.pos.printing')->with('status', 'Receipt layout saved.');
+    }
+
+    /** How big the writing is on the kitchen token and the money receipt (percent of normal, steps of 5). */
+    public function slipSize(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->manager($request, $branch);
+        abort_unless($counter->staff->role === 'owner', 403);
+        $rules = [];
+        foreach (SlipSize::FIELDS as $field) {
+            $rules[$field] = ['required', 'integer', 'between:'.SlipSize::MIN.','.SlipSize::MAX, 'multiple_of:5'];
+        }
+        $input = $request->validate($rules);
+
+        $counter->locked(function (Counter $counter) use ($input) {
+            abort_unless($counter->staff->role === 'owner', 403);
+            foreach ($input as $field => $value) {
+                $counter->branch->{$field} = (int) $value;
+            }
+            $counter->branch->save();
+            $counter->audit('slip.sizes', $input);
+        });
+
+        return $this->backTo($branch, 'staff.pos.printing')->with('status', 'Text sizes saved. New slips print with these sizes.');
     }
 
     /** The void password: the owner sets it here; it is asked for when an order is cancelled, a bill voided or money refunded. */

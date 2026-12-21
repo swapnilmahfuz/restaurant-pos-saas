@@ -28,6 +28,11 @@
 .pay-rows:not([data-pay-method="cash"]) .quick-cash { display: none; }
 .payment-change { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding-top: .9rem; border-top: 1px solid var(--line); }
 .payment-change strong { font-size: 1.6rem; color: #23815f; font-variant-numeric: tabular-nums; }
+.payment-change.short strong, .payment-change.short .pay-change-label { color: #b43a30; }
+.pay-row.first .f-received input::placeholder { font-size: .95rem; font-weight: 500; color: #b3a69d; }
+.quick-cash { grid-template-columns: repeat(5, 1fr); }
+.quick-cash button.exact { background: var(--brand); border-color: var(--brand); color: #fff; }
+.pay-confirm:disabled, [data-pay-confirm]:disabled { opacity: .45; cursor: not-allowed; }
 output.pay-change { display: none; }
 .split { margin-top: .8rem; }
 .split summary { cursor: pointer; font-size: .85rem; font-weight: 700; color: var(--brand-dark); }
