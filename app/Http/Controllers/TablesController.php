@@ -9,6 +9,7 @@ use App\Domain\Tables\Floor;
 use App\Domain\Tables\Plan;
 use App\Domain\Tables\Qr;
 use App\Models\Staff;
+use App\Support\Images;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -184,7 +185,7 @@ class TablesController
         abort_if($table && $rows->isEmpty(), 404);
         $counter->audit('tables.qr_printed', ['table_id' => $table, 'count' => $rows->count()]);
 
-        return response(Qr::pdf($counter->staff->restaurant->name, $counter->branch->name, $rows), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="table-qr.pdf"']);
+        return response(Qr::pdf($counter->staff->restaurant->name, $counter->branch->name, $rows, Images::file($counter->staff->restaurant->logo_path), (bool) $table), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="table-qr.pdf"']);
     }
 
     // ---- visits and waiters

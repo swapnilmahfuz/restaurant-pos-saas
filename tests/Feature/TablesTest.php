@@ -55,12 +55,15 @@ class TablesTest extends TestCase
         $token = $this->table($owner, $branch, 'T1');
         $this->guestOrdering($owner, $branch, true);
 
-        $page = $this->get('/t/'.$token)->assertOk()->assertSee('Flat white')->assertSee('not a confirmed order');
+        $page = $this->get('/t/'.$token)->assertOk()->assertSee('Flat white')->assertSee('Nothing is charged now')->assertSee('Software provider')->assertSee('stoneboxlab.com');
         $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
+        // step two shows the chosen items and the button says Place order
+        $this->post('/t/'.$token.'/review', ['items' => [$product => ['quantity' => 2, 'note' => 'less sugar']]])->assertOk()->assertSee('Place order')->assertSee('Flat white')->assertSee('less sugar');
+        $this->post('/t/'.$token.'/review', ['items' => [$product => ['quantity' => 0]]])->assertSessionHasErrors('items');
         $key = (string) Str::uuid();
         $response = $this->post('/t/'.$token.'/requests', ['key' => $key, 'items' => [$product => ['quantity' => 2, 'note' => 'less sugar']], 'note' => 'near window']);
         $response->assertRedirect('/t/'.$token.'/requests/'.$key);
-        $this->get('/t/'.$token.'/requests/'.$key)->assertOk()->assertSee('Waiting for the staff');
+        $this->get('/t/'.$token.'/requests/'.$key)->assertOk()->assertSee('Order placed!');
 
         // a double click with the same key stays one request
         $this->post('/t/'.$token.'/requests', ['key' => $key, 'items' => [$product => ['quantity' => 2]]])->assertRedirect();
@@ -159,7 +162,7 @@ class TablesTest extends TestCase
         $this->assertSame('open', $visit->status);
         $this->assertSame($visit->id, (int) DB::table('pos_bills')->value('table_visit_id'));
         $this->assertSame('accepted', DB::table('guest_requests')->value('status'));
-        $this->get('/t/'.$token.'/requests/'.$request->request_key)->assertSee('accepted your request');
+        $this->get('/t/'.$token.'/requests/'.$request->request_key)->assertSee('accepted your order');
 
         // the table keeps one open visit; the cashier adds an order from the counter, then settles, which closes the visit
         $this->get($this->pos($branch).'?table_visit='.$visit->id)->assertOk();

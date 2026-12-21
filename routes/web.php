@@ -45,6 +45,9 @@ Route::post('demo', [SandboxController::class, 'demo'])->middleware('throttle:pu
 
 Route::prefix('t/{token}')->name('guest.')->where(['token' => '[A-Za-z0-9]{1,64}'])->group(function (): void {
     Route::get('/', [GuestController::class, 'show'])->middleware('throttle:guest-view')->name('table');
+    Route::post('review', [GuestController::class, 'review'])->middleware('throttle:guest-order')->name('review');
+    Route::get('logo', [GuestController::class, 'logo'])->middleware('throttle:guest-view')->name('logo');
+    Route::get('photo/{product}', [GuestController::class, 'photo'])->whereNumber('product')->middleware('throttle:guest-view')->name('photo');
     Route::post('requests', [GuestController::class, 'submit'])->middleware('throttle:guest-order')->name('submit');
     Route::get('requests/{key}', [GuestController::class, 'status'])->whereUuid('key')->middleware('throttle:guest-view')->name('status');
 });
