@@ -80,3 +80,21 @@ if (svg) {
     plot();
     new ResizeObserver(plot).observe(svg);
 }
+
+// The small "i" on each summary card opens a short explanation; a tap elsewhere or Escape closes it. Nothing is sent to the server.
+const closeTips = except => {
+    for (const button of document.querySelectorAll('.dx-info')) {
+        if (button === except) continue;
+        button.setAttribute('aria-expanded', 'false');
+        document.getElementById(button.dataset.tip).hidden = true;
+    }
+};
+document.addEventListener('click', event => {
+    const button = event.target.closest('.dx-info');
+    closeTips(button);
+    if (!button) return;
+    const tip = document.getElementById(button.dataset.tip);
+    tip.hidden = !tip.hidden;
+    button.setAttribute('aria-expanded', tip.hidden ? 'false' : 'true');
+});
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeTips(null); });

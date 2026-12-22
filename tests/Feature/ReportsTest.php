@@ -422,6 +422,59 @@ class ReportsTest extends TestCase
         $this->as($owner->refresh())->get($this->reports($branch))->assertStatus(403);
     }
 
+    public function test_due_list_shows_unpaid_expenses_up_to_the_date_and_offers_the_picture_after_the_daily_report_is_saved(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [$tenant, $branch, $owner] = $this->fixture();
+        [, $otherBranch, $otherOwner] = $this->fixture('Other');
+        $url = $this->reports($branch).'/expenses';
+        $add = fn (array $x) => $this->post($url, array_merge(['key' => (string) Str::uuid(), 'category' => 'Ingredients', 'method' => 'cash'], $x))->assertRedirect();
+        $this->as($owner);
+        $add(['expense_date' => '2026-12-15', 'description' => 'Vegetables', 'amount' => '100.00', 'paid' => '40.00']);   // 60.00 still due
+        $add(['expense_date' => '2026-12-16', 'description' => 'Milk', 'amount' => '50.00', 'paid' => '50.00']);          // fully paid
+        $add(['expense_date' => '2026-12-17', 'description' => 'Chicken', 'amount' => '80.00', 'paid' => '0']);           // 80.00 due today
+        $this->as($otherOwner)->post($this->reports($otherBranch).'/expenses', ['key' => (string) Str::uuid(), 'category' => 'Ingredients', 'method' => 'cash', 'expense_date' => '2026-12-15', 'description' => 'Other shop', 'amount' => '999.00', 'paid' => '0'])->assertRedirect();
+
+        $page = $this->as($owner)->get($this->reports($branch).'/due?date=2026-12-16')->assertOk();
+        $page->assertSee('Vegetables')->assertSee('60.00')->assertDontSee('Chicken')->assertDontSee('Milk')->assertDontSee('Other shop')->assertSee('Total due: ');
+        $this->get($this->reports($branch).'/due?date=2026-12-17')->assertSee('Chicken')->assertSee('140.00')->assertDontSee('Other shop');
+        $this->get($this->reports($branch).'/due?date=2026-12-30')->assertOk()->assertSee('2026-12-17');   // a future date is held at today
+
+        // the picture is off until the daily report of that day is saved in Cash checking
+        $this->get($this->reports($branch).'/due?date=2026-12-17')->assertSee('id="due-png" disabled', false)->assertSee('not saved yet');
+        $this->post($this->reports($branch).'/cash', ['date' => '2026-12-17', 'shift' => 0, 'op' => (string) Str::uuid(), 'revision' => 0, 'counts' => ['20' => 1]])->assertRedirect();
+        $this->get($this->reports($branch).'/due?date=2026-12-17')->assertDontSee('id="due-png" disabled', false)->assertSee('id="due-png"', false);
+
+        // only people allowed to see cash checking can open it, and the sidebar lists it
+        $cashier = $this->staff($tenant, $branch, 'cashier');
+        $this->as($cashier)->get($this->reports($branch).'/due')->assertForbidden();
+        $this->as($owner)->get($this->reports($branch).'/due')->assertSee('Daily due list');
+    }
+
+    public function test_dashboard_cards_are_labelled_with_the_charges_and_link_to_their_pages_with_an_explanation(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');
+        [, $branch, $owner] = $this->fixture();
+        $page = $this->as($owner)->get($this->reports($branch).'?range=today')->assertOk();
+        $page->assertSee('Settled sales (incl. VAT)')->assertSee('class="dx-info"', false)->assertSee('including VAT and any service charge (SC) or SD', false);
+        $page->assertSee($this->pos($branch).'/history?date=2026-12-17', false)->assertSee($this->pos($branch).'/ready', false)
+            ->assertSee('delivered=1', false);
+        $this->get($this->reports($branch).'?range=week')->assertSee('from=2026-12-12&amp;to=2026-12-17', false);
+        $this->get($this->pos($branch).'/history?from=2026-12-12&to=2026-12-17&delivered=1')->assertOk();
+        $this->get($this->pos($branch).'/history?from=2026-12-12')->assertSessionHasErrors('to');
+    }
+
+    public function test_unpaid_bills_menu_shows_only_in_pay_later_mode(): void
+    {
+        [, $branch, $owner] = $this->fixture();
+        $this->as($owner);
+        $this->settings($owner, $branch, ['mode' => 'pay_first']);
+        $this->get($this->pos($branch).'/history')->assertOk()->assertDontSee('Unpaid bills');
+        $this->settings($owner, $branch, ['mode' => 'pay_later']);
+        $this->get($this->pos($branch).'/history')->assertSee('Unpaid bills');
+        $this->get($this->pos($branch).'/history?status=open')->assertSee('No unpaid bills right now.')->assertDontSee('Open visits');
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private function settings(Staff $owner, Branch $branch, array $extra): void

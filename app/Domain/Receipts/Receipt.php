@@ -98,7 +98,7 @@ final class Receipt
     public static function pdf(array $data): string
     {
         $width = $data['width'];
-        $rows = 27 + count($data['payments']) * 2 + ($data['logo'] ? 5 : 0);
+        $rows = 27 + count($data['payments']) * 4 + ($data['logo'] ? 5 : 0);
         foreach ($data['orders'] as $order) {
             $rows += 3 + count($data['lines']->get($order->id, []));
         }
@@ -162,6 +162,10 @@ final class Receipt
         }
         foreach ($data['payments'] as $payment) {
             $pair(ucfirst($payment->kind).' ('.(Counter::METHODS[$payment->method] ?? $payment->method).')', Money::display($payment->amount_minor));
+            if ($payment->kind === 'payment' && $payment->method === 'cash' && $payment->tendered_minor !== null && $payment->tendered_minor >= $payment->amount_minor) {
+                $pair('Received', Money::display($payment->tendered_minor));
+                $pair('Change', Money::display($payment->tendered_minor - $payment->amount_minor));
+            }
         }
         if ($data['footer']) {
             $pdf->Ln(2);

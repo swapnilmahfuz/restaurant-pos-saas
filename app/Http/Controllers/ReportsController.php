@@ -250,6 +250,19 @@ class ReportsController
         return view('reports.daily', ['counter' => $counter, 'date' => $date, 'reports' => $reports, 'shifts' => CashCheck::shifts($counter) !== []]);
     }
 
+    /** Every expense still unpaid up to the chosen day. The picture is offered once that day's daily report has been saved. */
+    public function due(Request $request, string $branch): View
+    {
+        $counter = $this->counter($request, $branch, 'reports.cash');
+        $date = min($this->date($request, $counter), Period::today($counter->branch->business_day_cutoff ?? '00:00'));
+        $rows = $counter->rows('expenses')->where('status', 'active')->where('expense_date', '<=', $date)->whereColumn('paid_minor', '<', 'amount_minor')
+            ->orderBy('expense_date')->orderBy('id')->get(['expense_date', 'category', 'description', 'amount_minor', 'paid_minor'])
+            ->map(fn ($e) => ['date' => substr((string) $e->expense_date, 0, 10), 'name' => $e->description, 'type' => $e->category, 'due' => (int) $e->amount_minor - (int) $e->paid_minor])->all();
+        $saved = collect($this->dailyReports($counter, $date))->every(fn ($r) => $r['saved']);
+
+        return view('reports.due', ['counter' => $counter, 'date' => $date, 'rows' => $rows, 'total' => array_sum(array_column($rows, 'due')), 'saved' => $saved]);
+    }
+
     public function dailyCsv(Request $request, string $branch): StreamedResponse
     {
         $counter = $this->counter($request, $branch, 'reports.cash');

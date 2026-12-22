@@ -144,7 +144,7 @@ final class Sidebar
             if ($pos) {
                 $counter = self::posCounter($staff, (string) $branch->id);
                 $work[] = $grp('Service', 'sale', [
-                    self::item($request, 'Open visits', route('staff.pos.history', [$branch, 'status' => 'open']), 'orders', [], null, $historyOpen),
+                    $branch->pos_billing_mode === 'pay_later' ? self::item($request, 'Unpaid bills', route('staff.pos.history', [$branch, 'status' => 'open']), 'orders', [], null, $historyOpen) : null,
                     $counter?->can('orders.deliver') ? self::item($request, 'Ready to serve', route('staff.pos.ready', $branch), 'orders', ['staff.pos.ready']) : null,
                     $role === 'owner' ? self::item($request, 'Complimentary items', route('staff.pos.complimentary', $branch), 'hist', ['staff.pos.complimentary']) : null,
                 ]);
@@ -179,6 +179,7 @@ final class Sidebar
                 $work[] = $grp('Cash checking', 'cash', [
                     self::item($request, 'Check cash', route('staff.reports.cash', $branch), 'cash', ['staff.reports.cash*']),
                     self::item($request, 'Daily reports', route('staff.reports.daily', $branch), 'daily', ['staff.reports.daily*']),
+                    self::item($request, 'Daily due list', route('staff.reports.due', $branch), 'exp', ['staff.reports.due']),
                 ]);
             }
             if ($reports?->can('reports.view')) {

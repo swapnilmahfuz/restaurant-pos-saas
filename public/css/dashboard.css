@@ -98,3 +98,13 @@
     .dx-types li { gap: 9px; }
 }
 @media (max-width: 767px) { .dx-ranked th { font-size: .68rem; white-space: nowrap; } }
+
+/* Clickable summary cards with a small grey "i" that explains them */
+.dx-card { position: relative; transition: border-color .15s, box-shadow .15s; }
+.dx-card:has(.dx-link):hover { border-color: var(--dx-accent); box-shadow: 0 6px 18px rgba(154, 79, 50, .12); }
+.dx-link { position: absolute; inset: 0; border-radius: 16px; z-index: 1; }
+.dx-link:focus-visible { outline: 2px solid var(--dx-accent); outline-offset: 2px; }
+.dx-info { position: absolute; top: 10px; right: 10px; z-index: 3; width: 16px; height: 16px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid #cfc7c1; background: #f3f0ed; color: #8b8079; font: italic 700 10px/14px Georgia, serif; text-align: center; cursor: pointer; }
+.dx-info:hover, .dx-info[aria-expanded="true"] { background: #8b8079; border-color: #8b8079; color: #fff; }
+.dx-tip { position: absolute; top: 32px; right: 8px; z-index: 4; width: min(240px, 80vw); background: #2a2420; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: .78rem; line-height: 1.45; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.dx-tip[hidden] { display: none; }

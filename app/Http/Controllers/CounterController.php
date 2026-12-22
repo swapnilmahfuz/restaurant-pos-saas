@@ -155,16 +155,20 @@ class CounterController
         $open = $request->query('status') === 'open';
         $input = $request->validate([
             'q' => ['nullable', 'string', 'max:40'], 'date' => ['nullable', 'date_format:Y-m-d'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'], 'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from'], 'delivered' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(['newest', 'oldest', 'highest', 'lowest'])],
         ]);
         $term = trim((string) ($input['q'] ?? ''));
         $date = $input['date'] ?? null;
         $sort = $input['sort'] ?? 'newest';
+        $delivered = (bool) ($input['delivered'] ?? false);
 
         // One row per order. An order is found by its permanent six-digit number or by the token its customer held; a date narrows to that business day.
         $orders = $counter->rows('pos_orders')
             ->when($open, fn ($query) => $query->whereIn('bill_id', $counter->rows('pos_bills')->where('status', 'open')->select('id')))
             ->when($date, fn ($query) => $query->where('business_date', $date))
+            ->when(($input['from'] ?? null) && ($input['to'] ?? null), fn ($query) => $query->whereBetween('business_date', [$input['from'], $input['to']]))
+            ->when($delivered, fn ($query) => $query->where('status', 'accepted')->whereNotNull('delivered_at'))
             ->when($term !== '', fn ($query) => $query->where(fn ($match) => $match
                 ->where('order_ref', $term)
                 ->orWhereRaw('LOWER(collection_token) = ?', [mb_strtolower($term)])));
@@ -183,7 +187,7 @@ class CounterController
 
         return view('pos.history', [
             'counter' => $counter, 'open' => $open, 'orders' => $orders, 'bills' => $bills, 'payments' => $payments, 'lines' => $lines,
-            'term' => $term, 'date' => $date, 'sort' => $sort, 'methods' => Counter::METHODS, 'voidProtected' => VoidPassword::isSet($counter),
+            'term' => $term, 'date' => $date, 'sort' => $sort, 'carry' => array_filter(['from' => $input['from'] ?? null, 'to' => $input['to'] ?? null, 'delivered' => $delivered ? 1 : null]), 'methods' => Counter::METHODS, 'voidProtected' => VoidPassword::isSet($counter),
         ]);
     }
 
