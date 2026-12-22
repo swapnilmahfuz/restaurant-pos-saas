@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Commercial\ModuleAccess;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Reports\CashCheck;
@@ -63,8 +64,13 @@ class ReportsController
         $sales = Scope::sales($counter, $this->all($request));
         $summary = $sales->summary($from, $to);
 
+        // Active orders opens the kitchen board when the kitchen is licensed for this person (as the sidebar does), otherwise Ready to serve
+        $staff = $request->user('staff');
+        $kitchen = app(ModuleAccess::class)->forBranch($staff, $counter->branch->id)->contains('code', 'kitchen') && in_array($staff->role, ['owner', 'manager', 'cashier', 'chef'], true);
+        $activeUrl = $this->all($request) ? null : route($kitchen ? 'staff.kitchen.index' : 'staff.pos.ready', $counter->branch);
+
         return view('reports.dashboard', [
-            'counter' => $counter, 'summary' => $summary, 'daily' => $sales->daily($from, $to), 'status' => $sales->orderStatus($from, $to), 'mix' => $sales->paymentMix($from, $to), 'methods' => $sales->paymentBreakdown($from, $to), 'types' => $sales->typeBreakdown($from, $to)[0], 'channels' => $sales->typeBreakdown($from, $to)[1], 'from' => $from, 'to' => $to, 'label' => $label,
+            'activeUrl' => $activeUrl, 'counter' => $counter, 'summary' => $summary, 'daily' => $sales->daily($from, $to), 'status' => $sales->orderStatus($from, $to), 'mix' => $sales->paymentMix($from, $to), 'methods' => $sales->paymentBreakdown($from, $to), 'types' => $sales->typeBreakdown($from, $to)[0], 'channels' => $sales->typeBreakdown($from, $to)[1], 'from' => $from, 'to' => $to, 'label' => $label,
             'range' => $this->rangeName($request, 'today'), 'all' => $this->all($request),
         ]);
     }

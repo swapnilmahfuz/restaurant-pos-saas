@@ -459,6 +459,12 @@ class ReportsTest extends TestCase
         $page->assertSee('Settled sales (incl. VAT)')->assertSee('class="dx-info"', false)->assertSee('including VAT and any service charge (SC) or SD', false);
         $page->assertSee($this->pos($branch).'/history?date=2026-12-17', false)->assertSee($this->pos($branch).'/ready', false)
             ->assertSee('delivered=1', false);
+
+        // with the kitchen licensed, the Active card opens the kitchen board
+        $kitchen = $this->module('kitchen');
+        DB::table('restaurant_entitlements')->insert(['restaurant_id' => $branch->restaurant_id, 'erp_module_id' => $kitchen, 'is_enabled' => true]);
+        DB::table('branch_entitlements')->insert(['restaurant_id' => $branch->restaurant_id, 'branch_id' => $branch->id, 'erp_module_id' => $kitchen, 'is_enabled' => true]);
+        $this->get($this->reports($branch).'?range=today')->assertSee('/staff/branches/'.$branch->id.'/kitchen"', false);
         $this->get($this->reports($branch).'?range=week')->assertSee('from=2026-12-12&amp;to=2026-12-17', false);
         $this->get($this->pos($branch).'/history?from=2026-12-12&to=2026-12-17&delivered=1')->assertOk();
         $this->get($this->pos($branch).'/history?from=2026-12-12')->assertSessionHasErrors('to');
