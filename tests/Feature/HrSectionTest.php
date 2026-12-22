@@ -204,6 +204,7 @@ class HrSectionTest extends TestCase
         $this->post($this->hr($branch).'/leaves', ['employee_id' => $emp, 'type' => 'holiday', 'from_on' => '2026-12-10', 'to_on' => '2026-12-11'])->assertSessionHasNoErrors();
         $this->post($this->hr($branch).'/leaves/'.DB::table('leaves')->value('id').'/approved')->assertRedirect();
         $this->post($this->hr($branch).'/advances', ['employee_id' => $emp, 'key' => (string) Str::uuid(), 'amount' => '3000', 'months' => 3, 'method' => 'cash'])->assertRedirect($this->hr($branch).'/advances');
+        $this->assertSame([300_000, 'out', 'cash'], [(int) DB::table('drawer_movements')->value('amount_minor'), DB::table('drawer_movements')->value('direction'), DB::table('expenses')->value('pay_method')]);   // cash advance leaves the drawer, so the Cash check shows it
         $this->post($this->hr($branch).'/payroll/preview', ['month' => '2026-12'])->assertRedirect();
         $line = DB::table('payroll_lines')->first();
         $this->assertSame(2_600_000, (int) $line->gross_minor);

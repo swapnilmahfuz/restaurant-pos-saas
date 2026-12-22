@@ -503,7 +503,7 @@ final class Hr
             throw ValidationException::withMessages(['amount' => 'Enter an amount, choose an enabled method and add a reference for non-cash payments.']);
         }
         $expense = Expenses::accrue($counter, $counter->businessDate(), 'Salary advance: '.$e->name, $amount, $key, $input['reference'] ?? null, 'Salaries');
-        Expenses::addPayment($counter, $expense, $amount, 'Advance given');
+        Expenses::addPayment($counter, $expense, $amount, 'Advance given', $method);
         $id = DB::table('employee_advances')->insertGetId($counter->scope() + [
             'employee_id' => $e->id, 'amount_minor' => $amount, 'months' => (int) $input['months'], 'method' => $method, 'reference' => $input['reference'] ?? null, 'reason' => $input['reason'] ?? null,
             'expense_id' => $expense, 'request_key' => $key, 'given_by' => $counter->staff->id, 'given_at' => now(),
