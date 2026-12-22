@@ -12,11 +12,24 @@
     @php($m = \App\Domain\Pos\Money::display(...))
     <p>Showing <strong>{{ $label }}</strong> ({{ $from }} to {{ $to }}, Asia/Dhaka). Sales count when a bill is paid; voids are excluded; refunds count on the day they are recorded.</p>
     @php($ic = fn (string $d) => new \Illuminate\Support\HtmlString('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>'))
+    @php($charges = 'VAT'.($summary['service'] > 0 ? ', SC' : '').($summary['sd'] > 0 ? ', SD' : ''))
+    @php($hist = fn (array $extra) => $all ? null : route('staff.pos.history', [$counter->branch] + $extra))
+    @php($period = $from === $to ? ['date' => $from] : ['from' => $from, 'to' => $to])
+    @php($cards = [
+        ['ico' => '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>', 'value' => $m($summary['gross']), 'label' => 'Settled sales (incl. '.$charges.')', 'href' => '#dx-details-title', 'tip' => 'Total of all bills paid in this period, including VAT and any service charge (SC) or SD this branch uses, after discount. Example: an item of 100 with VAT 5 counts as 105. Voided bills are not counted; refunds are subtracted on the day they are given.'],
+        ['ico' => '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>', 'value' => $summary['orders'], 'label' => 'Orders', 'href' => $hist($period), 'tip' => 'Number of orders on bills paid in this period. Cancelled and voided orders are not counted.'],
+        ['ico' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'value' => $status['preparing'] + $status['ready'], 'label' => 'Active: preparing / ready', 'href' => $all ? null : route('staff.pos.ready', $counter->branch), 'tip' => 'Orders placed in this period that are still being cooked or are ready but not yet handed to the guest.'],
+        ['ico' => '<path d="M5 12l5 5 9-10"/>', 'value' => $status['delivered'], 'label' => 'Delivered orders', 'href' => $hist($period + ['delivered' => 1]), 'tip' => 'Orders placed in this period that have already been handed to the guest.'],
+    ])
     <div class="dx-kpis">
-        <section class="dx-card"><span class="dx-ico">{{ $ic('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>') }}</span><strong>{{ $m($summary['gross']) }}</strong><small>Settled sales</small></section>
-        <section class="dx-card"><span class="dx-ico">{{ $ic('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>') }}</span><strong>{{ $summary['orders'] }}</strong><small>Orders</small></section>
-        <section class="dx-card"><span class="dx-ico">{{ $ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') }}</span><strong>{{ $status['preparing'] + $status['ready'] }}</strong><small>Active: preparing / ready</small></section>
-        <section class="dx-card"><span class="dx-ico">{{ $ic('<path d="M5 12l5 5 9-10"/>') }}</span><strong>{{ $status['delivered'] }}</strong><small>Delivered orders</small></section>
+        @foreach ($cards as $i => $card)
+            <section class="dx-card">
+                @if ($card['href'])<a class="dx-link" href="{{ $card['href'] }}" aria-label="Open {{ $card['label'] }}"></a>@endif
+                <button type="button" class="dx-info" data-tip="dx-tip-{{ $i }}" aria-label="What does {{ $card['label'] }} mean?" aria-expanded="false">i</button>
+                <span class="dx-tip" id="dx-tip-{{ $i }}" role="note" hidden>{{ $card['tip'] }}</span>
+                <span class="dx-ico">{{ $ic($card['ico']) }}</span><strong>{{ $card['value'] }}</strong><small>{{ $card['label'] }}</small>
+            </section>
+        @endforeach
     </div>
 
     <div class="dx-two">

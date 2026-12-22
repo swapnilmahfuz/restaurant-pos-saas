@@ -7,7 +7,7 @@
 3. Open **Menu and settings**. Create a restaurant category and product. The product is available at the creating branch. Enable it separately at other assigned branches and set an optional branch price.
 4. As owner, select **Pay First** or **Pay Later** and enable the branch payment methods. Existing branches start with Pay First and Cash.
 5. In **New sale**, search or filter the menu, add products, enter quantities and notes, and review the total. F2 focuses search and Enter from search focuses the first result. You can open New Sale in separate tabs and work on independent carts.
-6. In Pay First, verify receipt of the payment, select a method and optional collection token, then confirm. For non-cash methods, enter the external transaction reference. In Pay Later, create an unpaid visit. Use **Open visits** to add separate orders and settle the complete bill once.
+6. In Pay First, verify receipt of the payment, select a method and optional collection token, then confirm. For non-cash methods, enter the external transaction reference. In Pay Later, create an unpaid visit. Use **Unpaid bills** (shown only in Pay Later) to add separate orders and settle the complete bill once.
 7. Use **Bill history** to review the recorded payment, line snapshots, and status. Owners and managers can cancel an unpaid order, void an unpaid bill, or record a full confirmed refund. These actions require a reason.
 
 Public demos and POS-enabled trials created with Phase 1 include a sample menu. Reset an existing demo to load the sample products. Financial records carry a simulation marker for demo and trial tenants, and no operation calls a payment gateway.

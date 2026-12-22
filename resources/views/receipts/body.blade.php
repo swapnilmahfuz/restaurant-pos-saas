@@ -52,5 +52,9 @@
 <div class="rc-total"><span>TOTAL</span><span>{{ $tk($data['totals']['total_minor']) }}</span></div>
 @foreach ($data['payments'] as $payment)
     <div class="rc-row rc-pay"><span>{{ ucfirst($payment->kind) }} ({{ strtoupper(\App\Domain\Pos\Counter::METHODS[$payment->method] ?? $payment->method) }})</span><span>{{ $tk($payment->amount_minor) }}</span></div>
+    @if ($payment->kind === 'payment' && $payment->method === 'cash' && $payment->tendered_minor !== null && $payment->tendered_minor >= $payment->amount_minor)
+        <div class="rc-row rc-pay"><span>Received</span><span>{{ $tk($payment->tendered_minor) }}</span></div>
+        <div class="rc-row rc-pay"><span>Change</span><span>{{ $tk($payment->tendered_minor - $payment->amount_minor) }}</span></div>
+    @endif
 @endforeach
 @if ($data['footer'])<hr class="dash"><p class="rc-foot">{{ $data['footer'] }}</p>@endif

@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Domain\Pos\Tax;
+use App\Domain\Receipts\Receipt;
+use App\Domain\Reports\Period;
+use App\Domain\Reports\Sales;
 use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Models\Staff;
@@ -65,6 +68,10 @@ class TaxSplitRefundTest extends TestCase
         $order['payments'] = [['method' => 'cash', 'amount' => '136.50']];
         $bill = $this->postJson($root.'/requests', $order)->assertOk()->json('bill_url');
         $this->get($bill)->assertOk()->assertSee('already in the prices')->assertSee('136.50');
+        // settled sales count the whole bill: VAT and service charge are inside the total (item 100 + VAT 5 = 105 style)
+        $settled = (new Sales($branch->restaurant_id, true, [['id' => $branch->id, 'cutoff' => '00:00']]))->summary(Period::today('00:00'), Period::today('00:00'));
+        $this->assertSame(13_650, $settled['gross']);
+        $this->assertSame([1650 + 391, 1000], [$settled['vat'], $settled['service']]);
         $row = DB::table('pos_orders')->first();
         $this->assertSame([13_000, 2000, 1000, 1650, 391, 13_650], [(int) $row->subtotal_minor, (int) $row->discount_minor, (int) $row->service_minor, (int) $row->vat_minor, (int) $row->vat_incl_minor, (int) $row->total_minor]);
         $lines = DB::table('pos_order_lines')->orderBy('id')->get();
@@ -94,6 +101,29 @@ class TaxSplitRefundTest extends TestCase
         $payments = DB::table('pos_payments')->orderBy('seq')->get();
         $this->assertSame([[1, 'cash', 6000, 10_000], [2, 'bkash', 4000, null]], $payments->map(fn ($p) => [(int) $p->seq, $p->method, (int) $p->amount_minor, $p->tendered_minor === null ? null : (int) $p->tendered_minor])->all());
         $this->get($bill)->assertOk()->assertSee('change 40.00');
+
+        // the customer receipt shows what was received and the change, for the cash part only
+        $data = Receipt::build($branch->restaurant_id, $branch->id, DB::table('pos_bills')->value('id'));
+        $html = view('receipts.body', ['data' => $data, 'logoUrl' => ''])->render();
+        $this->assertStringContainsString('Received', $html);
+        $this->assertStringContainsString('৳100.00', $html);
+        $this->assertStringContainsString('Change', $html);
+        $this->assertStringContainsString('৳40.00', $html);
+        $this->assertStringStartsWith('%PDF', Receipt::pdf($data));
+    }
+
+    public function test_receipt_has_no_received_or_change_lines_without_cash_received(): void
+    {
+        [, $branch, $owner] = $this->fixture();
+        $this->as($owner);
+        $product = $this->product($branch, 'Pizza', '100.00');
+        $root = $this->root($branch);
+        $this->postJson($root.'/requests', $this->order([[$product, 1]], '100.00'))->assertOk();
+
+        $data = Receipt::build($branch->restaurant_id, $branch->id, DB::table('pos_bills')->value('id'));
+        $html = view('receipts.body', ['data' => $data, 'logoUrl' => ''])->render();
+        $this->assertStringNotContainsString('Received', $html);
+        $this->assertStringNotContainsString('Change', $html);
     }
 
     public function test_partial_refund_by_dish_returns_exact_amounts_through_paid_methods(): void

@@ -2,17 +2,18 @@
 @push('head')
     <link rel="stylesheet" href="{{ asset('css/history.css') }}?v={{ @filemtime(public_path('css/history.css')) }}">
 @endpush
-@section('title', $open ? 'Open visits' : 'Order History')
+@section('title', $open ? 'Unpaid bills' : 'Order History')
 @section('content')
     @include('pos.navigation')
     @if (session('status'))<p role="status" class="ao-flash">{{ session('status') }}</p>@endif
     @php($money = \App\Domain\Pos\Money::display(...))
     <form id="history-form" method="GET" action="{{ route('staff.pos.history', $counter->branch) }}">
         @if ($open)<input type="hidden" name="status" value="open">@endif
+        @foreach ($carry as $key => $value)<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endforeach
     </form>
     <div class="page-head">
         <div>
-            <p>Search order numbers or tokens.</p>
+            <p>{{ $open ? 'Tables where guests are still seated and the bill is not paid yet. Guests can order again and again; everything adds up here and is paid once at the end.' : 'Search order numbers or tokens.' }}</p>
         </div>
         <div class="range-controls">
             <input type="date" form="history-form" name="date" value="{{ $date }}" aria-label="Date">
@@ -59,7 +60,7 @@
                 </tbody>
             </table>
             </div>
-            @if ($orders->isEmpty())<p class="history-empty">{{ $open ? 'No open visits.' : 'No orders found.' }}</p>@endif
+            @if ($orders->isEmpty())<p class="history-empty">{{ $open ? 'No unpaid bills right now.' : 'No orders found.' }}</p>@endif
     </section>
     @include('pos.pages', ['pages' => $orders])
 

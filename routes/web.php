@@ -255,6 +255,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('expenses/{expense}/delete', [ReportsController::class, 'deleteExpense'])->whereNumber('expense')->name('expenses.delete');
             Route::get('cash', [ReportsController::class, 'cash'])->middleware('today')->name('cash');
             Route::get('daily', [ReportsController::class, 'daily'])->middleware('today')->name('daily');
+            Route::get('due', [ReportsController::class, 'due'])->middleware('today')->name('due');
             Route::get('daily.csv', [ReportsController::class, 'dailyCsv'])->middleware('throttle:20,1')->name('daily.csv');
             Route::post('cash', [ReportsController::class, 'saveCash'])->middleware('throttle:60,1')->name('cash.save');
             Route::post('cash/close', [ReportsController::class, 'closeCash'])->name('cash.close');
