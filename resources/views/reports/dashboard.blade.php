@@ -18,7 +18,7 @@
     @php($cards = [
         ['ico' => '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>', 'value' => $m($summary['gross']), 'label' => 'Settled sales (incl. '.$charges.')', 'href' => '#dx-details-title', 'tip' => 'Total of all bills paid in this period, including VAT and any service charge (SC) or SD this branch uses, after discount. Example: an item of 100 with VAT 5 counts as 105. Voided bills are not counted; refunds are subtracted on the day they are given.'],
         ['ico' => '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>', 'value' => $summary['orders'], 'label' => 'Orders', 'href' => $hist($period), 'tip' => 'Number of orders on bills paid in this period. Cancelled and voided orders are not counted.'],
-        ['ico' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'value' => $status['preparing'] + $status['ready'], 'label' => 'Active: preparing / ready', 'href' => $all ? null : route('staff.pos.ready', $counter->branch), 'tip' => 'Orders placed in this period that are still being cooked or are ready but not yet handed to the guest.'],
+        ['ico' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'value' => $status['preparing'] + $status['ready'], 'label' => 'Active: preparing / ready', 'href' => $activeUrl, 'tip' => 'Orders placed in this period that are still being cooked or are ready but not yet handed to the guest.'],
         ['ico' => '<path d="M5 12l5 5 9-10"/>', 'value' => $status['delivered'], 'label' => 'Delivered orders', 'href' => $hist($period + ['delivered' => 1]), 'tip' => 'Orders placed in this period that have already been handed to the guest.'],
     ])
     <div class="dx-kpis">
