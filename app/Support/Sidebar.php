@@ -252,7 +252,7 @@ final class Sidebar
                 ]));
             }
             $setup = array_values(array_filter($setup));
-            $setup[] = self::item($request, 'My password', route('staff.password'), 'users', ['staff.password*']);
+            $setup[] = self::item($request, 'My settings', route('staff.password'), 'users', ['staff.password*']);
             $groups[] = ['heading' => 'Setup & control', 'items' => $setup];
 
             $items = [];
@@ -272,7 +272,7 @@ final class Sidebar
         } else {
             $groups[] = ['heading' => 'Setup & control', 'items' => array_values(array_filter([
                 $role === 'owner' ? self::item($request, 'Users and access', route('staff.team'), 'users', ['staff.team*']) : null,
-                self::item($request, 'My password', route('staff.password'), 'users', ['staff.password*']),
+                self::item($request, 'My settings', route('staff.password'), 'users', ['staff.password*']),
             ]))];
         }
 

@@ -1,5 +1,6 @@
+@php($theme = auth('staff')->check() && auth('staff')->user()->theme === 'dark' ? 'dark' : 'light')
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{ $theme }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +10,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="stylesheet" href="{{ asset('app.css') }}?v={{ @filemtime(public_path('app.css')) }}">
+    @if ($theme === 'dark')<link rel="stylesheet" href="{{ asset('css/dark.css') }}?v={{ @filemtime(public_path('css/dark.css')) }}">@endif
     @stack('head')
 </head>
 @php($nav = \App\Support\Sidebar::build(request()))
@@ -89,6 +91,15 @@
                         @endif
                     </div>
                 </details>
+            @endif
+            @if (auth('staff')->check())
+                <form method="POST" action="{{ route('staff.theme') }}" class="theme-form">
+                    @csrf
+                    <input type="hidden" name="theme" value="{{ $theme === 'dark' ? 'light' : 'dark' }}">
+                    <button type="submit" class="theme-btn" aria-label="Switch to {{ $theme === 'dark' ? 'light' : 'dark' }} mode" title="Switch to {{ $theme === 'dark' ? 'light' : 'dark' }} mode">
+                        @if ($theme === 'dark')<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>@else<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>@endif
+                    </button>
+                </form>
             @endif
             @if (auth('staff')->check() || auth('central')->check())
                 <form method="POST" action="{{ route('logout') }}">

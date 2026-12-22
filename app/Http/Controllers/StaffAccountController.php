@@ -16,6 +16,17 @@ class StaffAccountController
 {
     public const PASSWORD = ['required', 'string', 'min:6', 'regex:/\A[^\x00]{1,72}\z/s'];
 
+    /** The signed-in member's own screen colour. Saved on their account; nobody else's screen changes. */
+    public function theme(Request $request): RedirectResponse
+    {
+        $input = $request->validate(['theme' => ['required', 'in:light,dark']]);
+        $staff = $request->user('staff');
+        abort_unless($staff, 403);
+        Staff::query()->whereKey($staff->id)->where('restaurant_id', $staff->restaurant_id)->update(['theme' => $input['theme']]);
+
+        return redirect()->back(fallback: route('staff.home'));
+    }
+
     public function team(Request $request): View
     {
         $owner = $this->owner($request);
