@@ -169,11 +169,19 @@ final class Expenses
         return $id;
     }
 
-    public static function addPayment(Counter $counter, int $id, int $amount, string $note): void
+    /** Records a payment on an expense. Paid in cash, it also leaves the drawer, so the Cash check shows it. */
+    public static function addPayment(Counter $counter, int $id, int $amount, string $note, ?string $method = null): void
     {
         $before = self::snapshot($counter, $id);
-        $counter->rows('expenses')->where('id', $id)->update(['paid_minor' => (int) $before['paid_minor'] + $amount, 'updated_at' => now()]);
+        $update = ['paid_minor' => (int) $before['paid_minor'] + $amount, 'updated_at' => now()];
+        if ($method !== null && ($before['pay_method'] ?? null) === null) {
+            $update['pay_method'] = $method;
+        }
+        $counter->rows('expenses')->where('id', $id)->update($update);
         self::event($counter, $id, 'paid', $before, self::snapshot($counter, $id), $note);
+        if ($method === 'cash') {
+            self::drawer($counter, $id, 'out', $amount);
+        }
     }
 
     public static function update(Counter $counter, int $id, array $input): void

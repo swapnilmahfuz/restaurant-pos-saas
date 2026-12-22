@@ -245,7 +245,7 @@ final class Purchasing
         $expense = $row->expense_id === null ? Expenses::payout($counter, "Supplier payment · receipt #{$receipt} from {$supplier}", $amount, $key, $input['reference'] ?? null, $method) : null;
         DB::table('supplier_payments')->insert($counter->scope() + ['receipt_id' => $receipt, 'amount_minor' => $amount, 'method' => $method, 'reference' => $input['reference'] ?? null, 'request_key' => $key, 'paid_by' => $counter->staff->id, 'expense_id' => $expense, 'created_at' => now()]);
         if ($row->expense_id !== null) {
-            Expenses::addPayment($counter, (int) $row->expense_id, $amount, 'Supplier payment');
+            Expenses::addPayment($counter, (int) $row->expense_id, $amount, 'Supplier payment', $method);
         }
         $counter->audit('supplier.paid', ['receipt_id' => $receipt, 'amount_minor' => $amount, 'method' => $method]);
     }
