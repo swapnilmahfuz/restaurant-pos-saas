@@ -579,3 +579,14 @@ body:has(.login-card) .login-card .profile-form label { text-align: left; }
 .dl-day { display: grid; grid-template-columns: 9rem 1fr 1fr; gap: .5rem; align-items: center; margin: .25rem 0; }
 .dl-settings { display: grid; gap: .8rem; max-width: 36rem; }
 .dl-confirm { display: flex; gap: .4rem; align-items: center; }
+
+/* Light / dark choice: the round icon button in the header and the two-icon switch in My settings */
+header nav button.theme-btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 12px; }
+.theme-btn svg, .theme-switch svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
+.theme-switch form { margin: 0; }
+.theme-switch button { width: 36px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 999px; border: 0; background: transparent; color: var(--muted); box-shadow: none; }
+.theme-switch button svg { width: 17px; height: 17px; }
+.theme-switch button[aria-checked="true"] { background: var(--brand); color: #fff; }
+.appearance { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 1rem 1.1rem; margin: 1rem 0; }
+.appearance h2 { margin-top: 0; }

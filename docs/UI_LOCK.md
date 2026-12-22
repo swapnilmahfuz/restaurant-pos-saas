@@ -29,3 +29,6 @@ After a sale there is no token card, print panel or "View confirmed bill" link: 
 
 ## Order number
 Staff see one number per order: a permanent six-digit order number (`pos_orders.order_ref`, unique per restaurant). The bill number is no longer shown on receipts, history or the bill page. Daily numbers stay in the database only.
+
+## Dark mode
+`public/css/dark.css` is generated from the staff stylesheets by `php bin/make-dark.php` and loaded only for staff who chose Dark. Editing a stylesheet means re-running it (a test checks). Locked files stay untouched by it.

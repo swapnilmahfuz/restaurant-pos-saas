@@ -72,6 +72,7 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
     Route::middleware(['auth:staff', AuthenticateSession::class, 'active:staff'])->group(function (): void {
         Route::get('team', [StaffAccountController::class, 'team'])->name('team');
         Route::post('team/{member}/password', [StaffAccountController::class, 'reset'])->middleware('throttle:20,1')->name('team.password');
+        Route::post('theme', [StaffAccountController::class, 'theme'])->middleware('throttle:60,1')->name('theme');
         Route::get('password', [StaffAccountController::class, 'form'])->name('password');
         Route::post('password', [StaffAccountController::class, 'change'])->middleware('throttle:6,1')->name('password.update');
         Route::get('/', [StaffWorkspaceController::class, 'index'])->name('home');
