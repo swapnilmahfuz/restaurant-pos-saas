@@ -278,6 +278,8 @@ final class Sidebar
 
         return [
             'title' => $staff->restaurant->name,
+            'accent' => BrandColors::valid($staff->restaurant->brand_color ?? null),
+            'brands' => self::brands($request, $staff),
             'subtitle' => $branch?->name ?? 'All branches',
             'groups' => $groups,
             'modules' => $modules,
@@ -291,6 +293,21 @@ final class Sidebar
             'user' => $staff->name ?? $staff->email,
             'role' => ucfirst($role).' account',
         ];
+    }
+
+    /** The brands this person was verified for at sign-in (more than one only when the same ID and password exist in several). */
+    private static function brands(Request $request, $staff): array
+    {
+        $ids = array_map('intval', (array) $request->session()->get('brand_ids', []));
+        if (count($ids) < 2) {
+            return [];
+        }
+
+        return Staff::query()->whereIn('id', $ids)->where('is_active', true)
+            ->whereHas('restaurant', fn ($restaurant) => $restaurant->where('tenant_type', '!=', 'demo')->operational())
+            ->with('restaurant:id,name,brand_color')->get()
+            ->map(fn (Staff $other) => ['staff' => $other->id, 'name' => $other->restaurant->name, 'accent' => BrandColors::valid($other->restaurant->brand_color), 'current' => $other->id === $staff->id])
+            ->sortBy('name')->values()->all();
     }
 
     private static function branches(Request $request, $active, $branch): array

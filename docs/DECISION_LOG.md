@@ -536,3 +536,24 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 
 ## Cash advances and supplier payments appear in Cash check (v0.12.50)
 - Bug: a salary advance given in cash (and a cash payment against an older supplier receipt) was recorded as an expense but never as drawer money, so the Cash check "Expenses Paid Today (cash)" list and the expected cash missed it. Cash payments added to an existing expense now leave the drawer like any other cash expense, and the expense remembers its payment method. Advances given before this fix are not corrected automatically.
+
+## Supply Chain Manager, chef ordering, supplier by date (spec agreed, not built yet)
+Owner answers (2026-12): 
+- **Role.** `procurement` role is shown as **Supply Chain Manager**. The owner can do everything that role does. The Supply Chain Manager's decision is final: no separate manager approval step for POs or the daily draft.
+- **Supplier by date.** Each ingredient has a main supplier plus date-of-month ranges that name another supplier (example: days 1-25 supplier A, the rest supplier B). The supplier for a suggestion is chosen by the **date the goods are needed**. Rules can be set for the whole restaurant or per branch; a branch rule wins. Before a PO is issued the Supply Chain Manager can change the supplier of any line (price and lead time follow; a reason is audited).
+- **Chef ordering.** A store-style page: product cards, search, category, live stock, no prices. "You are ordering for <date>" with a date picker, default tomorrow, today or any future date allowed. Units are fixed per ingredient; unusual needs go in a remarks field. A chef may change the order after submitting; the Supply Chain Manager is notified of every change. Once a line is in a PO it is locked.
+- **Supply Chain window.** Chef demand, forecast and live stock side by side; a PO draft can be made from chef demand, from the forecast, or both, split by supplier. After a day closes, a draft order for the next day is prepared from recipe usage.
+- **PO file.** PDF or PNG made by the system, with or without prices (chosen when generating). It is shared by hand; the system sends nothing.
+- Still open: nothing blocking; demo first.
+## Brands, branches, colour theme and header (spec agreed, not built yet)
+Owner answers (2026-12):
+- **Brand = restaurant account.** Two different brands (Aurora, Rimjhim) are two restaurant accounts, so stock, recipes, suppliers, staff and reports stay fully separate. Branch names inside a brand stay as now.
+- **Central admin creates branches** and chooses: *new brand* (creates a restaurant account and its first branch) or *branch of an existing restaurant*. For a branch of an existing restaurant the admin may pick "set up like another branch" and the available menu, branch prices, tables and printing settings are copied; staff, cash, sales, stock quantities and customers are never copied. The menu itself (categories, items) is already shared at brand level, so nothing is duplicated.
+- **Brand switching.** A person who has staff records in several brands (same ID and password) gets a brand switcher in the header beside the branch switcher, without signing out. Only brands where that person really has an active record are listed, the role of the chosen brand applies, nothing carries over, central administrators are never part of it.
+- **Combined report across brands: not wanted** (owner decision, too complex). Combined views stay within one brand.
+- **Colour theme per brand** (not per branch). The owner picks one of about eight ready colours in Settings; each is checked for readable contrast in Light and Dark. It colours the header, active menu item, buttons and links. Printed items stay black and white.
+- **Header on every staff screen:** brand logo (or initials circle), brand name large, branch name small beneath, in the brand colour.
+
+### Built in v0.12.51: brand colour, header, brand switcher
+- `restaurants.brand_color` (clay default, eight ready colours). The owner picks it on My settings; it sets `data-accent` on `<html>`, with light and dark values in `public/app.css` and `bin/make-dark.php`. Brand and branch are named in the header of every staff screen (initials circle; a logo is not shown yet).
+- Brand switcher in the header: only for a person whose ID and password were verified for several brands at sign-in. The list is kept in the session, and each switch re-checks that the record is active and the business operating. Not built yet: the Central "new brand / branch of an existing restaurant" form with "set up like another branch" (next change).

@@ -270,7 +270,7 @@ a.button:hover { background: var(--brand-soft); color: var(--brand-dark); }
 .legend li { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; }
 .legend li span { flex: 1; }
 .legend small { color: var(--muted); }
-.dot { width: .7rem; height: .7rem; border-radius: 3px; background: #995940; }
+.dot { width: .7rem; height: .7rem; border-radius: 3px; background: var(--brand); }
 .dot[data-c="1"] { background: #b9775a; } .dot[data-c="2"] { background: #dcb59c; } .dot[data-c="3"] { background: #dca15c; }
 .dot[data-c="4"] { background: #6e3f2e; } .dot[data-c="5"] { background: #e6d8cc; }
 
@@ -590,3 +590,36 @@ header nav button.theme-btn { width: 40px; height: 40px; padding: 0; display: gr
 .theme-switch button[aria-checked="true"] { background: var(--brand); color: #fff; }
 .appearance { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 1rem 1.1rem; margin: 1rem 0; }
 .appearance h2 { margin-top: 0; }
+
+/* Brand colour: set on <html data-accent> from the restaurant's choice (clay is the default in :root) */
+html[data-accent="rose"] { --brand: #C6283D; --brand-dark: #A51F30; --brand-soft: #FDF1F1; }
+html[data-accent="navy"] { --brand: #2F5F9E; --brand-dark: #234A7D; --brand-soft: #E6EEF9; }
+html[data-accent="green"] { --brand: #23815F; --brand-dark: #1B6249; --brand-soft: #E3F3EC; }
+html[data-accent="purple"] { --brand: #7A4FB0; --brand-dark: #5F3B8C; --brand-soft: #EFE8F8; }
+html[data-accent="orange"] { --brand: #C4620F; --brand-dark: #9C4D0C; --brand-soft: #FDEEDD; }
+html[data-accent="teal"] { --brand: #0F7F86; --brand-dark: #0B6469; --brand-soft: #DEF3F4; }
+html[data-accent="slate"] { --brand: #4D5B6A; --brand-dark: #3A4551; --brand-soft: #E9EDF1; }
+
+/* Header that names the brand and the branch on every staff screen */
+header { border-top: 4px solid var(--brand); }
+.hdr-id { display: flex; align-items: center; gap: .7rem; min-width: 0; text-decoration: none; color: var(--ink); }
+.hdr-logo { width: 42px; height: 42px; border-radius: 12px; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; flex: none; }
+.hdr-name { display: flex; flex-direction: column; min-width: 0; }
+.hdr-name strong { font-size: 1.1rem; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hdr-name small { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header .hdr-id { margin-right: auto; }
+.brand-menu .bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 10rem; }
+.brand-menu .branch-list form { margin: 0; }
+.brand-menu .branch-list button { display: flex; align-items: center; gap: .55rem; width: 100%; text-align: left; border: 0; box-shadow: none; background: transparent; color: var(--ink); padding: .5rem .6rem; border-radius: 10px; font-weight: 600; }
+.brand-menu .branch-list button:hover { background: var(--brand-soft); color: var(--brand-dark); }
+.brand-menu .branch-list button[aria-current="true"] { background: var(--brand-soft); }
+.bdot { width: 12px; height: 12px; border-radius: 50%; flex: none; display: inline-block; background: #995940; }
+.bdot-clay { background: #995940; } .bdot-rose { background: #c6283d; } .bdot-navy { background: #2f5f9e; } .bdot-green { background: #23815f; }
+.bdot-purple { background: #7a4fb0; } .bdot-orange { background: #c4620f; } .bdot-teal { background: #0f7f86; } .bdot-slate { background: #4d5b6a; }
+.colour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+.colour-grid label { display: flex; align-items: center; gap: .6rem; border: 2px solid var(--line); border-radius: 14px; padding: .6rem .7rem; cursor: pointer; font-weight: 600; background: var(--card); }
+.colour-grid label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.colour-grid input { position: absolute; opacity: 0; pointer-events: none; }
+.colour-grid .bdot { width: 24px; height: 24px; border-radius: 8px; }
+@media (max-width: 700px) { .hdr-name small { display: none; } .brand-menu .bn { max-width: 5rem; } }
+header .hdr-id ~ .brand { display: none; }

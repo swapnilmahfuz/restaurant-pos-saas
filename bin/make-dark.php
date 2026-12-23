@@ -248,7 +248,7 @@ function convert(array $blocks, int $indent = 0): string
 
             continue;
         }
-        if (trim($prelude) === ':root') {
+        if (trim($prelude) === ':root' || str_starts_with(trim($prelude), 'html[data-accent')) {
             continue;                                           // the base palette is written by hand above
         }
         $kept = [];
@@ -289,6 +289,14 @@ html[data-theme="dark"] {
     --danger: #f2837a;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
 }
+html[data-theme="dark"][data-accent="clay"] { --brand: #A85D40; --brand-dark: #E8A283; --brand-soft: #37271F; }
+html[data-theme="dark"][data-accent="rose"] { --brand: #C4465A; --brand-dark: #F08C9A; --brand-soft: #3A1D22; }
+html[data-theme="dark"][data-accent="navy"] { --brand: #4A7FC4; --brand-dark: #9BBCEA; --brand-soft: #1D2A3D; }
+html[data-theme="dark"][data-accent="green"] { --brand: #2F9A73; --brand-dark: #7FD8B2; --brand-soft: #173326; }
+html[data-theme="dark"][data-accent="purple"] { --brand: #9068C8; --brand-dark: #C6A8EE; --brand-soft: #2A2038; }
+html[data-theme="dark"][data-accent="orange"] { --brand: #D9792A; --brand-dark: #F2B27A; --brand-soft: #3A2614; }
+html[data-theme="dark"][data-accent="teal"] { --brand: #1F9AA2; --brand-dark: #7FD3D8; --brand-soft: #143335; }
+html[data-theme="dark"][data-accent="slate"] { --brand: #6A7B8C; --brand-dark: #B4C0CC; --brand-soft: #242B32; }
 html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background-color: #1a1512; color: var(--ink); border-color: var(--line); }
 html[data-theme="dark"] ::placeholder { color: var(--muted); opacity: 1; }
 html[data-theme="dark"] a { color: #e8a283; }
