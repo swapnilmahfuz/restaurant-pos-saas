@@ -21,7 +21,7 @@
                     <input type="hidden" name="staff" value="{{ $choice->id }}">
                     <button type="submit" class="profile-choice">
                         <span aria-hidden="true">{{ mb_strtoupper(mb_substr($choice->restaurant->name, 0, 1)) }}</span>
-                        <strong>{{ $choice->restaurant->name }}</strong><small>{{ ucfirst($choice->role) }}</small>
+                        <strong>{{ $choice->restaurant->name }}</strong><small>{{ \App\Domain\Commercial\ModuleCatalog::roleLabel($choice->role) }}</small>
                     </button>
                 </form>
             @endforeach

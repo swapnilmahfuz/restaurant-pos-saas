@@ -166,6 +166,9 @@ Route::prefix('staff')->name('staff.')->group(function (): void {
             Route::post('suppliers', [ProcurementController::class, 'saveSupplier'])->name('suppliers.save');
             Route::get('suppliers/{supplier}', [ProcurementController::class, 'supplier'])->whereNumber('supplier')->name('supplier');
             Route::post('suppliers/{supplier}/items', [ProcurementController::class, 'saveItem'])->whereNumber('supplier')->name('items.save');
+            Route::get('supplier-days', [ProcurementController::class, 'plan'])->name('plan');
+            Route::post('supplier-days', [ProcurementController::class, 'saveRange'])->name('plan.save');
+            Route::post('supplier-days/{range}/remove', [ProcurementController::class, 'removeRange'])->whereNumber('range')->name('plan.remove');
             Route::get('requisitions', [ProcurementController::class, 'requisitions'])->name('requisitions');
             Route::post('requisitions', [ProcurementController::class, 'storeRequisition'])->name('requisitions.store');
             Route::get('requisitions/{requisition}', [ProcurementController::class, 'requisition'])->whereNumber('requisition')->name('requisition');

@@ -48,7 +48,7 @@ final class Forecast
             ->where('l.restaurant_id', $restaurant)->where('l.branch_id', $counter->branch->id)->whereIn('o.status', ['ordered', 'partial'])
             ->selectRaw('l.ingredient_id, SUM(l.ordered_milli - l.received_milli) as open')->groupBy('l.ingredient_id')->pluck('open', 'ingredient_id');
         $safety = $counter->rows('branch_ingredient_settings')->pluck('safety_milli', 'ingredient_id');
-        $preferred = Suppliers::preferred($counter);
+        $preferred = SupplierPlan::onDate($counter, $today);
         $events = $counter->rows('demand_events')->where('is_active', true)->where('ends_on', '>=', $today->toDateString())->get();
 
         $factor = function (Carbon $date) use ($events) {

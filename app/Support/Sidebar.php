@@ -203,9 +203,10 @@ final class Sidebar
                 ]);
             }
             if ($has('procurement') && in_array($role, ['owner', 'manager', 'procurement'], true)) {
-                $work[] = $grp('Procurement', 'procurement', [
+                $work[] = $grp('Supply chain', 'procurement', [
                     self::item($request, 'Reorder', route('staff.procurement.index', $branch), 'procurement', ['staff.procurement.index']),
-                    self::item($request, 'Suppliers', route('staff.procurement.suppliers', $branch), 'procurement', ['staff.procurement.supplier*']),
+                    self::item($request, 'Suppliers', route('staff.procurement.suppliers', $branch), 'procurement', ['staff.procurement.supplier', 'staff.procurement.suppliers*', 'staff.procurement.items*']),
+                    self::item($request, 'Supplier days', route('staff.procurement.plan', $branch), 'procurement', ['staff.procurement.plan*']),
                     self::item($request, 'Requisitions', route('staff.procurement.requisitions', $branch), 'procurement', ['staff.procurement.requisition*']),
                     self::item($request, 'Orders', route('staff.procurement.orders', $branch), 'procurement', ['staff.procurement.order*']),
                     self::item($request, 'Transfers', route('staff.procurement.transfers', $branch), 'procurement', ['staff.procurement.transfer*']),
@@ -294,7 +295,7 @@ final class Sidebar
                 : null,
             'current' => $request->routeIs('staff.reports.*') && $request->boolean('all') ? 'All branches' : ($branch?->name ?? 'Select branch'),
             'user' => $staff->name ?? $staff->email,
-            'role' => ucfirst($role).' account',
+            'role' => ($role === 'procurement' ? 'Supply Chain Manager' : ucfirst($role).' account'),
         ];
     }
 

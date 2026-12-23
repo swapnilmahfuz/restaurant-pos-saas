@@ -562,3 +562,8 @@ Owner answers (2026-12):
 - New menu: Overview (what needs a person, counts, recent activity), Restaurants (search by name or any sign-in email, filters All/Active/Needs approval/Trials), Inbox (approvals and demo requests), New trial, Modules, Settings. A restaurant page has tabs: Overview, Branches, People, Licences, Activity (`?tab=`). All existing actions and routes are unchanged; the forms were only regrouped.
 - Restaurant staff and owner passwords: minimum 6 characters (was 15 in the owner and trial forms; the staff rule was already 6). Central administrator accounts created from the command line keep 15.
 - Next: the step-by-step "Add new" (brand, branch of an existing restaurant with "set up like another branch", trial) and Starter and Full licence packs (Starter = POS, Tables, Kitchen, Sales reporting; Full = all).
+
+### Supply chain, step 1 (built in v0.12.53 candidate): supplier by day of the month
+- `supplier_ranges`: for an ingredient, days of the month (1 to 31) served by a supplier that already lists it (price and lead time come from that listing). A branch rule beats a restaurant rule, which beats the preferred supplier. Overlaps in the same scope are refused. Only the owner and the Supply Chain Manager set restaurant-wide rules; a manager or chef-side role sets branch rules only (permission `procurement.suppliers`).
+- Reorder warnings and requisition approval use the supplier of the day. Page: Supply chain > Supplier days (month strip, rules, add days). Role `procurement` is shown as Supply Chain Manager everywhere.
+- Still to build in this feature: chef ordering store, Supply Chain window (demand + forecast + stock), PO from demand, daily draft after closing, PO PDF/PNG with or without prices.

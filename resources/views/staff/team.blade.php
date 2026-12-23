@@ -9,7 +9,7 @@
         @foreach ($members as $member)
             <li>
                 <details>
-                    <summary>{{ $member->name }} · {{ $member->email }} · {{ ucfirst($member->role) }} @unless ($member->is_active) · Inactive @endunless</summary>
+                    <summary>{{ $member->name }} · {{ $member->email }} · {{ \App\Domain\Commercial\ModuleCatalog::roleLabel($member->role) }} @unless ($member->is_active) · Inactive @endunless</summary>
                     <form method="POST" action="{{ route('staff.team.password', $member->id) }}" autocomplete="off">
                         @csrf
                         <label>New password (at least 6 characters)
