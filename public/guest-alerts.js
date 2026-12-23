@@ -7,6 +7,19 @@ const baseTitle = document.title;
 let audio = null;
 let ringing = null;
 let waiting = 0;
+let sheetOpen = false;
+const requestBar = document.querySelector('#guest-bar');
+const scrim = document.querySelector('#guest-scrim');
+
+// On a phone the requests wait in a bar under the header; tapping it opens them in a bottom sheet.
+function setSheet(open) {
+    sheetOpen = open && waiting > 0;
+    host?.classList.toggle('open', sheetOpen);
+    scrim?.classList.toggle('open', sheetOpen);
+}
+requestBar?.addEventListener('click', () => setSheet(true));
+scrim?.addEventListener('click', () => setSheet(false));
+
 
 function beep() {
     try {
@@ -129,7 +142,19 @@ async function refresh() {
             ringing = setInterval(() => (waiting ? beep() : (clearInterval(ringing), ringing = null)), 3000);
         }
         const typing = host.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
-        if (!typing) host.replaceChildren(...shown.map((request) => card(request, host.dataset.csrf)));
+        if (requestBar) {
+            requestBar.hidden = waiting === 0;
+            requestBar.replaceChildren(element('span', waiting === 1 ? '1 guest request waiting' : waiting + ' guest requests waiting'), element('span', String(waiting), 'n'));
+        }
+        if (!typing) {
+            const head = element('div', undefined, 'guest-sheet-head');
+            const close = element('button', 'Close', 'secondary');
+            close.type = 'button';
+            close.addEventListener('click', () => setSheet(false));
+            head.append(element('span', waiting + (waiting === 1 ? ' guest request' : ' guest requests')), close);
+            host.replaceChildren(head, ...shown.map((request) => card(request, host.dataset.csrf)));
+        }
+        if (!waiting) setSheet(false);
         document.title = shown.length ? '(' + shown.length + ') New request · ' + baseTitle : baseTitle;
     } catch {
         // keep what is shown; the next check tries again

@@ -76,14 +76,14 @@
                     <form method="POST" action="{{ $nav['deliverySwitch']['url'] }}" class="delivery-switch">
                         @csrf
                         <input type="hidden" name="on" value="{{ $nav['deliverySwitch']['on'] ? 0 : 1 }}">
-                        <button type="submit" @class(['ds-on' => $nav['deliverySwitch']['on'], 'ds-off' => ! $nav['deliverySwitch']['on']]) title="Press to turn home delivery {{ $nav['deliverySwitch']['on'] ? 'off' : 'on' }}">Home delivery: {{ $nav['deliverySwitch']['on'] ? 'ON' : 'OFF' }}</button>
+                        <button type="submit" @class(['ds-on' => $nav['deliverySwitch']['on'], 'ds-off' => ! $nav['deliverySwitch']['on']]) title="Press to turn home delivery {{ $nav['deliverySwitch']['on'] ? 'off' : 'on' }}"><svg class="ds-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="2.6"/><circle cx="18" cy="17" r="2.6"/><path d="M8.6 17H14l2-7h-4l-1.5-3H8M14 10h3.5l.5 7"/></svg><span class="ds-text">Home delivery: {{ $nav['deliverySwitch']['on'] ? 'ON' : 'OFF' }}</span></button>
                     </form>
                 @else
-                    <span @class(['delivery-switch', 'ds-on' => $nav['deliverySwitch']['on'], 'ds-off' => ! $nav['deliverySwitch']['on']])>Home delivery: {{ $nav['deliverySwitch']['on'] ? 'ON' : 'OFF' }}</span>
+                    <span @class(['delivery-switch', 'ds-on' => $nav['deliverySwitch']['on'], 'ds-off' => ! $nav['deliverySwitch']['on']])><svg class="ds-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="2.6"/><circle cx="18" cy="17" r="2.6"/><path d="M8.6 17H14l2-7h-4l-1.5-3H8M14 10h3.5l.5 7"/></svg><span class="ds-text">Home delivery: {{ $nav['deliverySwitch']['on'] ? 'ON' : 'OFF' }}</span></span>
                 @endif
             @endif
             @if (! empty($nav['brands']))
-                <details class="branch-menu brand-menu">
+                <details class="branch-menu brand-menu d-only">
                     <summary><span class="bdot bdot-{{ $accent }}" aria-hidden="true"></span><span class="bn">{{ collect($nav['brands'])->firstWhere('current', true)['name'] ?? $nav['title'] }}</span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
                     <div class="branch-list">
                         <p class="side-heading">Switch brand</p>
@@ -101,6 +101,18 @@
                 <details class="branch-menu">
                     <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg><span class="bn">{{ $nav['current'] }}</span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
                     <div class="branch-list">
+                        @if (! empty($nav['brands']))
+                            <div class="m-only">
+                                <p class="side-heading">Switch brand</p>
+                                @foreach ($nav['brands'] as $other)
+                                    <form method="POST" action="{{ route('staff.brand.switch') }}">
+                                        @csrf
+                                        <input type="hidden" name="staff" value="{{ $other['staff'] }}">
+                                        <button type="submit" @if ($other['current']) aria-current="true" @endif><span class="bdot bdot-{{ $other['accent'] }}" aria-hidden="true"></span>{{ $other['name'] }}</button>
+                                    </form>
+                                @endforeach
+                            </div>
+                        @endif
                         <p class="side-heading">Switch branch</p>
                         @foreach ($nav['branches'] as $other)
                             <a href="{{ $other['url'] }}" @if ($other['current']) aria-current="true" @endif>{{ $other['name'] }}</a>
@@ -112,7 +124,7 @@
                 </details>
             @endif
             @if (auth('staff')->check())
-                <form method="POST" action="{{ route('staff.theme') }}" class="theme-form">
+                <form method="POST" action="{{ route('staff.theme') }}" class="theme-form d-only">
                     @csrf
                     <input type="hidden" name="theme" value="{{ $theme === 'dark' ? 'light' : 'dark' }}">
                     <button type="submit" class="theme-btn" aria-label="Switch to {{ $theme === 'dark' ? 'light' : 'dark' }} mode" title="Switch to {{ $theme === 'dark' ? 'light' : 'dark' }} mode">
@@ -121,13 +133,32 @@
                 </form>
             @endif
             @if (auth('staff')->check() || auth('central')->check())
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" class="d-only">
                     @csrf
                     <button type="submit">Sign out</button>
                 </form>
+                <details class="more-menu m-only">
+                    <summary aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></summary>
+                    <div class="branch-list more-list">
+                        <p class="side-heading">Account</p>
+                        @if (auth('staff')->check())
+                            <form method="POST" action="{{ route('staff.theme') }}">
+                                @csrf
+                                <input type="hidden" name="theme" value="{{ $theme === 'dark' ? 'light' : 'dark' }}">
+                                <button type="submit">{{ $theme === 'dark' ? 'Light mode' : 'Dark mode' }}</button>
+                            </form>
+                            <a href="{{ route('staff.password') }}">My settings</a>
+                        @endif
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="more-out">Sign out</button>
+                        </form>
+                    </div>
+                </details>
             @endif
         </nav>
     </header>
+    @if (! empty($nav['alerts']))<button type="button" id="guest-bar" class="guest-bar" hidden></button>@endif
     <main @class(['wide-workspace' => request()->routeIs('staff.pos.counter')])>
         @hasSection('actions')
             <div class="page-head"><h1>@yield('title')</h1><div class="page-actions">@yield('actions')</div></div>
@@ -145,6 +176,7 @@
     </main>
     </div>
     @if (! empty($nav['alerts']))
+        <div id="guest-scrim" class="guest-scrim"></div>
         <div id="guest-alerts" @if (! empty($nav['alerts']['url'])) data-url="{{ $nav['alerts']['url'] }}" @endif @if (! empty($nav['alerts']['delivery'])) data-delivery-url="{{ $nav['alerts']['delivery'] }}" @endif data-csrf="{{ csrf_token() }}" aria-live="assertive"></div>
         <script src="{{ asset('guest-alerts.js') }}?v={{ @filemtime(public_path('guest-alerts.js')) }}" defer></script>
     @endif

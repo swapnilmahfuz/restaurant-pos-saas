@@ -342,6 +342,26 @@
     html[data-theme="dark"] .plan-day {
         color: #ffffff;
     }
+    @media (max-width: 700px) {
+        html[data-theme="dark"] .delivery-switch .ds-on,
+        html[data-theme="dark"] span.delivery-switch.ds-on {
+            background: #1b382b;
+            color: #9ae2c6;
+        }
+        html[data-theme="dark"] .branch-menu[open]::before,
+        html[data-theme="dark"] .more-menu[open]::before {
+            background: rgba(36,18,15,0.45);
+        }
+        html[data-theme="dark"] .more-list .more-out {
+            color: #dd9088;
+        }
+        html[data-theme="dark"] .guest-bar .n {
+            color: #ffffff;
+        }
+        html[data-theme="dark"] .guest-scrim {
+            background: rgba(36,18,15,0.45);
+        }
+    }
     /* public/css/active.css */
     html[data-theme="dark"] .ao-tabs a {
         background: #1f1f1f;
