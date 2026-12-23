@@ -103,7 +103,7 @@ class SessionController
         }
 
         if ($matches->count() === 1 && ! $admin) {
-            return $this->finishStaffSignIn($request, $matches->first());
+            return $this->finishStaffSignIn($request, $matches->first(), $matches->pluck('id')->all());
         }
 
         // Several verified accounts for this ID and password: the person picks one. Only verified ones are offered.
@@ -134,7 +134,7 @@ class SessionController
 
         $chosen = isset($input['staff']) ? $staff->firstWhere('id', (int) $input['staff']) : null;
 
-        return $chosen ? $this->finishStaffSignIn($request, $chosen) : to_route('staff.login');
+        return $chosen ? $this->finishStaffSignIn($request, $chosen, $staff->pluck('id')->all()) : to_route('staff.login');
     }
 
     /** @return array{0: Collection<int, Staff>, 1: ?CentralAdmin} */
@@ -166,12 +166,30 @@ class SessionController
         return to_route('central.home');
     }
 
-    private function finishStaffSignIn(Request $request, Staff $staff): RedirectResponse
+    /**
+     * Brand switching: only the accounts that were verified with this same ID and password at sign-in can be chosen,
+     * and each is checked again (still active, business still operating) at the moment of switching.
+     */
+    public function switchBrand(Request $request): RedirectResponse
+    {
+        $input = $request->validate(['staff' => ['required', 'integer']]);
+        $allowed = array_map('intval', (array) $request->session()->get('brand_ids', []));
+        $current = $request->user('staff');
+        abort_unless($current && in_array((int) $input['staff'], $allowed, true), 403);
+        $target = Staff::query()->whereKey((int) $input['staff'])->where('is_active', true)
+            ->whereHas('restaurant', fn (Builder $restaurant) => $restaurant->where('tenant_type', '!=', 'demo')->operational())->first();
+        abort_unless($target, 403);
+
+        return $this->finishStaffSignIn($request, $target, $allowed);
+    }
+
+    private function finishStaffSignIn(Request $request, Staff $staff, array $verified = []): RedirectResponse
     {
         Auth::guard('staff')->login($staff);
         Auth::guard('central')->logout();
         $request->session()->regenerate();
         $request->session()->forget('login_choice');
+        $request->session()->put('brand_ids', array_values(array_unique(array_map('intval', $verified ?: [$staff->id]))));
         Cookie::queue(Cookie::make(self::DEVICE_COOKIE, (string) $staff->restaurant_id, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
 
         return to_route('staff.home');

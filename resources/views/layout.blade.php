@@ -1,6 +1,8 @@
 @php($theme = auth('staff')->check() && auth('staff')->user()->theme === 'dark' ? 'dark' : 'light')
+@php($nav = \App\Support\Sidebar::build(request()))
+@php($accent = $nav['accent'] ?? 'clay')
 <!doctype html>
-<html lang="en" data-theme="{{ $theme }}">
+<html lang="en" data-theme="{{ $theme }}" data-accent="{{ $accent }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +15,6 @@
     @if ($theme === 'dark')<link rel="stylesheet" href="{{ asset('css/dark.css') }}?v={{ @filemtime(public_path('css/dark.css')) }}">@endif
     @stack('head')
 </head>
-@php($nav = \App\Support\Sidebar::build(request()))
 <body @class(['has-sidebar' => ! empty($nav)])>
     @if (! empty($nav))
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open menu">
@@ -65,6 +66,9 @@
         @if (! empty($nav))
             <label for="nav-toggle" class="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
         @endif
+        @if (! empty($nav['accent']))
+            <a class="hdr-id" href="{{ route('staff.home', ['workspace' => 1]) }}"><span class="hdr-logo" aria-hidden="true">{{ mb_strtoupper(mb_substr($nav['title'], 0, 1)) }}</span><span class="hdr-name"><strong>{{ $nav['title'] }}</strong><small>{{ $nav['subtitle'] === 'All branches' ? 'All branches' : $nav['subtitle'].' branch' }}</small></span></a>
+        @endif
         <a class="brand" href="{{ auth('central')->check() ? route('central.home') : route('staff.home', ['workspace' => 1]) }}">Restaurant POS</a>
         <nav aria-label="Account">
             @if (! empty($nav['deliverySwitch']))
@@ -77,6 +81,21 @@
                 @else
                     <span @class(['delivery-switch', 'ds-on' => $nav['deliverySwitch']['on'], 'ds-off' => ! $nav['deliverySwitch']['on']])>Home delivery: {{ $nav['deliverySwitch']['on'] ? 'ON' : 'OFF' }}</span>
                 @endif
+            @endif
+            @if (! empty($nav['brands']))
+                <details class="branch-menu brand-menu">
+                    <summary><span class="bdot bdot-{{ $accent }}" aria-hidden="true"></span><span class="bn">{{ collect($nav['brands'])->firstWhere('current', true)['name'] ?? $nav['title'] }}</span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <div class="branch-list">
+                        <p class="side-heading">Switch brand</p>
+                        @foreach ($nav['brands'] as $other)
+                            <form method="POST" action="{{ route('staff.brand.switch') }}">
+                                @csrf
+                                <input type="hidden" name="staff" value="{{ $other['staff'] }}">
+                                <button type="submit" @if ($other['current']) aria-current="true" @endif><span class="bdot bdot-{{ $other['accent'] }}" aria-hidden="true"></span>{{ $other['name'] }}</button>
+                            </form>
+                        @endforeach
+                    </div>
+                </details>
             @endif
             @if (! empty($nav['branches']))
                 <details class="branch-menu">

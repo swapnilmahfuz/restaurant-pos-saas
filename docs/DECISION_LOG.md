@@ -553,3 +553,7 @@ Owner answers (2026-12):
 - **Combined report across brands: not wanted** (owner decision, too complex). Combined views stay within one brand.
 - **Colour theme per brand** (not per branch). The owner picks one of about eight ready colours in Settings; each is checked for readable contrast in Light and Dark. It colours the header, active menu item, buttons and links. Printed items stay black and white.
 - **Header on every staff screen:** brand logo (or initials circle), brand name large, branch name small beneath, in the brand colour.
+
+### Built in v0.12.51: brand colour, header, brand switcher
+- `restaurants.brand_color` (clay default, eight ready colours). The owner picks it on My settings; it sets `data-accent` on `<html>`, with light and dark values in `public/app.css` and `bin/make-dark.php`. Brand and branch are named in the header of every staff screen (initials circle; a logo is not shown yet).
+- Brand switcher in the header: only for a person whose ID and password were verified for several brands at sign-in. The list is kept in the session, and each switch re-checks that the record is active and the business operating. Not built yet: the Central "new brand / branch of an existing restaurant" form with "set up like another branch" (next change).

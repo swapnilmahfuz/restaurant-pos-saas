@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Commercial\CommercialAudit;
 use App\Models\Staff;
+use App\Support\BrandColors;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,17 @@ class StaffAccountController
         Staff::query()->whereKey($staff->id)->where('restaurant_id', $staff->restaurant_id)->update(['theme' => $input['theme']]);
 
         return redirect()->back(fallback: route('staff.home'));
+    }
+
+    /** The owner's colour for this brand. It applies to every branch and to every person of the brand. */
+    public function brandColor(Request $request): RedirectResponse
+    {
+        $staff = $request->user('staff');
+        abort_unless($staff && $staff->role === 'owner', 403);
+        $input = $request->validate(['color' => ['required', 'in:'.implode(',', array_keys(BrandColors::NAMES))]]);
+        DB::table('restaurants')->where('id', $staff->restaurant_id)->update(['brand_color' => $input['color'], 'updated_at' => now()]);
+
+        return redirect()->route('staff.password')->with('status', 'Brand colour saved for all branches.');
     }
 
     public function team(Request $request): View

@@ -19,6 +19,23 @@
             @endforeach
         </div>
     </section>
+    @if (auth('staff')->user()->role === 'owner')
+        @php($chosen = \App\Support\BrandColors::valid(auth('staff')->user()->restaurant->brand_color))
+        <section class="appearance">
+            <h2>Brand colour</h2>
+            <p>For {{ auth('staff')->user()->restaurant->name }} only. Every branch and every person of this brand sees it, so you can tell your brands apart at a glance.</p>
+            <form method="POST" action="{{ route('staff.brand.colour') }}" id="brand-colour-form">
+                @csrf
+                <div class="colour-grid">
+                    @foreach (\App\Support\BrandColors::NAMES as $key => $label)
+                        <label><input type="radio" name="color" value="{{ $key }}" @checked($chosen === $key)><span class="bdot bdot-{{ $key }}" aria-hidden="true"></span>{{ $label }}</label>
+                    @endforeach
+                </div>
+                <button type="submit">Save colour</button>
+            </form>
+        </section>
+        @push('head')<script src="{{ asset('brand-colour.js') }}?v={{ @filemtime(public_path('brand-colour.js')) }}" defer></script>@endpush
+    @endif
     <h2>Change password</h2>
     <form method="POST" action="{{ route('staff.password.update') }}" autocomplete="off">
         @csrf
