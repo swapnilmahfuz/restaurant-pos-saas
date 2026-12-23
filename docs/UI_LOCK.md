@@ -32,3 +32,9 @@ Staff see one number per order: a permanent six-digit order number (`pos_orders.
 
 ## Dark mode
 `public/css/dark.css` is generated from the staff stylesheets by `php bin/make-dark.php` and loaded only for staff who chose Dark. Editing a stylesheet means re-running it (a test checks). Locked files stay untouched by it.
+
+## Printing must never change (standing rule)
+Receipts, payment slips and kitchen tickets print on a roll about 272px wide, so any phone style (`max-width`) also matches when printing.
+- Write every new responsive rule as `@media screen and (max-width: ...)`. `tests/Feature/PrintSafetyTest.php` fails otherwise.
+- Anything fixed, floating or injected by script on every page (alerts, sheets, bars) must be hidden in `@media print`.
+- A change to `layout.blade.php`, `app.css` or the sidebar/header is checked in print emulation on a receipt page (height of the page must not grow) before the PR is opened.
