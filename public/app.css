@@ -638,7 +638,7 @@ i.plan-day { display: inline-block; width: 1rem; height: 1rem; vertical-align: m
 /* Phones: one tidy header row (menu, brand, delivery icon, more), the branch bar under it, sheets for the rest */
 .m-only, .more-menu, .guest-bar, .guest-scrim, .guest-sheet-head { display: none; }
 .ds-ic { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
     .d-only, header nav .brand-menu { display: none !important; }
     .m-only { display: block; }
     header, body.has-sidebar header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .55rem; padding: .6rem .7rem .7rem; }
@@ -685,3 +685,6 @@ i.plan-day { display: inline-block; width: 1rem; height: 1rem; vertical-align: m
     .guest-sheet-head button { width: auto; padding: .4rem .8rem; }
     .guest-alert { box-shadow: none; }
 }
+
+/* Slips and receipts are printed on narrow paper: nothing of the guest-request sheet may take part */
+@media print { #guest-alerts, #guest-scrim, #guest-bar, .guest-bar { display: none !important; } }
