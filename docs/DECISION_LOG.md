@@ -536,3 +536,12 @@ Update to the company-site direction: no "coming soon" wording anywhere. Turf is
 
 ## Cash advances and supplier payments appear in Cash check (v0.12.50)
 - Bug: a salary advance given in cash (and a cash payment against an older supplier receipt) was recorded as an expense but never as drawer money, so the Cash check "Expenses Paid Today (cash)" list and the expected cash missed it. Cash payments added to an existing expense now leave the drawer like any other cash expense, and the expense remembers its payment method. Advances given before this fix are not corrected automatically.
+
+## Supply Chain Manager, chef ordering, supplier by date (spec agreed, not built yet)
+Owner answers (2026-12): 
+- **Role.** `procurement` role is shown as **Supply Chain Manager**. The owner can do everything that role does. The Supply Chain Manager's decision is final: no separate manager approval step for POs or the daily draft.
+- **Supplier by date.** Each ingredient has a main supplier plus date-of-month ranges that name another supplier (example: days 1-25 supplier A, the rest supplier B). The supplier for a suggestion is chosen by the **date the goods are needed**. Rules can be set for the whole restaurant or per branch; a branch rule wins. Before a PO is issued the Supply Chain Manager can change the supplier of any line (price and lead time follow; a reason is audited).
+- **Chef ordering.** A store-style page: product cards, search, category, live stock, no prices. "You are ordering for <date>" with a date picker, default tomorrow, today or any future date allowed. Units are fixed per ingredient; unusual needs go in a remarks field. A chef may change the order after submitting; the Supply Chain Manager is notified of every change. Once a line is in a PO it is locked.
+- **Supply Chain window.** Chef demand, forecast and live stock side by side; a PO draft can be made from chef demand, from the forecast, or both, split by supplier. After a day closes, a draft order for the next day is prepared from recipe usage.
+- **PO file.** PDF or PNG made by the system, with or without prices (chosen when generating). It is shared by hand; the system sends nothing.
+- Still open: nothing blocking; demo first.
