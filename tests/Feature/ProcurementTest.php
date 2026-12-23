@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Pos\Counter;
 use App\Domain\Pos\Money;
 use App\Domain\Procurement\Forecast;
+use App\Domain\Procurement\SupplierPlan;
 use App\Domain\Reports\Closing;
 use App\Domain\Reports\Scope;
 use App\Models\Branch;
@@ -73,6 +74,50 @@ class ProcurementTest extends TestCase
         // no history: no recommendation, no invented numbers
         $rice = $this->ingredient('Rice', 'g', 6000);
         $this->assertSame('no_data', collect(Forecast::run(Counter::procurement($buyer->fresh(), (string) $branch->id)))->firstWhere('ingredient.id', $rice)['status']);
+    }
+
+    public function test_the_supplier_of_the_day_follows_the_day_of_the_month_and_a_branch_rule_wins(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $buyer = $this->staff($tenant, [$branch], 'procurement');
+        $flour = $this->ingredient('Flour', 'g', 8000);
+        $this->as($buyer);
+        $item = ['ingredient_id' => $flour, 'lead_days' => 1, 'pack' => '5', 'pack_unit' => 'kg', 'min_packs' => 1, 'price' => '75.00'];
+        $this->post($this->pro($branch).'/suppliers', ['name' => 'Fresh Farms']);
+        $this->post($this->pro($branch).'/suppliers', ['name' => 'City Mill']);
+        [$farms, $mill] = [(int) DB::table('suppliers')->where('name', 'Fresh Farms')->value('id'), (int) DB::table('suppliers')->where('name', 'City Mill')->value('id')];
+        $this->post($this->pro($branch).'/suppliers/'.$farms.'/items', $item + ['preferred' => 1])->assertRedirect();
+        $this->post($this->pro($branch).'/suppliers/'.$mill.'/items', ['price' => '80.00'] + $item)->assertRedirect();
+        $plan = $this->pro($branch).'/supplier-days';
+        $on = fn (string $date) => SupplierPlan::onDate(Counter::procurement($buyer->fresh(), (string) $branch->id), $date)->get($flour)->supplier;
+
+        $this->assertSame('Fresh Farms', $on('2027-01-20'));                                  // no rule: the preferred supplier
+        $this->post($plan, ['ingredient_id' => $flour, 'supplier_id' => $mill, 'day_from' => 26, 'day_to' => 31, 'scope' => 'restaurant'])->assertSessionHasNoErrors();
+        $this->assertSame('Fresh Farms', $on('2027-01-25'));
+        $this->assertSame('City Mill', $on('2027-01-26'));
+        $this->assertSame('City Mill', $on('2027-02-28'));                                    // 31 covers the end of a short month
+
+        $this->post($plan, ['ingredient_id' => $flour, 'supplier_id' => $farms, 'day_from' => 28, 'day_to' => 30, 'scope' => 'restaurant'])->assertSessionHasErrors('day_from');   // overlaps
+        $this->post($plan, ['ingredient_id' => $flour, 'supplier_id' => $farms, 'day_from' => 20, 'day_to' => 10, 'scope' => 'branch'])->assertSessionHasErrors();
+        $other = $this->ingredient('Rice', 'g', 6000);
+        $this->post($plan, ['ingredient_id' => $other, 'supplier_id' => $farms, 'day_from' => 1, 'day_to' => 5, 'scope' => 'branch'])->assertSessionHasErrors('supplier_id');   // the supplier does not list rice
+
+        $this->post($plan, ['ingredient_id' => $flour, 'supplier_id' => $farms, 'day_from' => 26, 'day_to' => 31, 'scope' => 'branch'])->assertSessionHasNoErrors();   // this branch only
+        $this->assertSame('Fresh Farms', $on('2027-01-28'));                                  // the branch rule beats the restaurant rule
+        $this->get($plan.'?ingredient='.$flour)->assertOk()->assertSee('Fresh Farms')->assertSee('City Mill')->assertSee('This branch')->assertSee('Whole restaurant');
+
+        $manager = $this->staff($tenant, [$branch], 'manager');
+        $this->as($manager)->post($plan, ['ingredient_id' => $flour, 'supplier_id' => $mill, 'day_from' => 1, 'day_to' => 5, 'scope' => 'restaurant'])->assertSessionHasErrors('scope');
+
+        $rule = (int) DB::table('supplier_ranges')->whereNull('branch_id')->value('id');
+        $this->post($plan.'/'.$rule.'/remove')->assertForbidden();                           // a manager cannot remove a restaurant-wide rule
+        $this->as($buyer)->post($plan.'/'.$rule.'/remove')->assertRedirect();
+        $this->assertSame('Fresh Farms', $on('2027-02-27'));
+
+        // another restaurant cannot see or remove it
+        [$tenant2, $branch2] = $this->fixture('Rival');
+        $this->as($this->staff($tenant2, [$branch2], 'procurement'))->post($this->pro($branch2).'/supplier-days/'.DB::table('supplier_ranges')->value('id').'/remove')->assertNotFound();
+        $this->assertSame(1, DB::table('supplier_ranges')->count());
     }
 
     public function test_requisition_to_payment_counts_the_purchase_once(): void

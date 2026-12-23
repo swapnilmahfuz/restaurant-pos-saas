@@ -145,7 +145,7 @@
         @forelse ($staff as $member)
             <article class="record">
                 <h3>{{ $member->name }}</h3>
-                <p>{{ $member->email }} · {{ ucfirst($member->role) }} · {{ $member->is_active ? 'Active' : 'Inactive' }}</p>
+                <p>{{ $member->email }} · {{ \App\Domain\Commercial\ModuleCatalog::roleLabel($member->role) }} · {{ $member->is_active ? 'Active' : 'Inactive' }}</p>
                 @if (! $restaurant->retired_at && $restaurant->approval_status === 'approved' && $restaurant->tenant_type !== 'demo')
                 <form method="POST" action="{{ route('central.restaurants.staff.role', [$restaurant, $member]) }}">
                     @csrf

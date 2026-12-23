@@ -98,7 +98,7 @@ final class Purchasing
         }
         $orders = [];
         if ($approve) {
-            $preferred = Suppliers::preferred($counter);
+            $preferred = SupplierPlan::onDate($counter, $counter->businessDate());
             $groups = [];
             $missing = [];
             foreach (self::lines($counter, $id) as $line) {

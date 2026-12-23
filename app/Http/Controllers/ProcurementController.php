@@ -9,6 +9,7 @@ use App\Domain\Pos\Money;
 use App\Domain\Procurement\Demand;
 use App\Domain\Procurement\Forecast;
 use App\Domain\Procurement\Purchasing;
+use App\Domain\Procurement\SupplierPlan;
 use App\Domain\Procurement\Suppliers;
 use App\Domain\Procurement\Transfers;
 use Illuminate\Http\RedirectResponse;
@@ -77,6 +78,45 @@ class ProcurementController
         $sooner = $counter->locked(fn (Counter $locked) => Suppliers::saveItem($locked, (int) $supplier, $input));
 
         return $this->go('supplier', $branch, $sooner > 0 ? "Saved. {$sooner} ingredient(s) now need ordering sooner at this branch." : 'Saved. Reorder warnings were recomputed.', [$supplier]);
+    }
+
+    // ------------------------------------------------------------------ supplier by day of the month
+
+    public function plan(Request $request, string $branch): View
+    {
+        $counter = $this->counter($request, $branch);
+        $ingredients = Stock::ingredients($counter, true);
+        $chosen = $ingredients->firstWhere('id', (int) $request->query('ingredient')) ?? $ingredients->first();
+        $rules = $chosen ? SupplierPlan::rules($counter, (int) $chosen->id) : collect();
+        $suppliers = $chosen ? SupplierPlan::suppliersOf($counter, (int) $chosen->id) : collect();
+        $preferred = $chosen ? Suppliers::preferred($counter)->get($chosen->id) : null;
+        // what the month looks like: day => supplier name (a branch rule beats a restaurant rule, then the preferred supplier)
+        $days = [];
+        for ($day = 1; $day <= 31; $day++) {
+            $match = $rules->filter(fn ($r) => $r->day_from <= $day && $r->day_to >= $day)->sortBy(fn ($r) => $r->branch_id === null ? 1 : 0)->first();
+            $days[$day] = $match?->supplier ?? $preferred?->supplier;
+        }
+
+        return view('procurement.plan', ['counter' => $counter, 'ingredients' => $ingredients, 'chosen' => $chosen, 'rules' => $rules, 'suppliers' => $suppliers, 'days' => $days, 'preferred' => $preferred]);
+    }
+
+    public function saveRange(Request $request, string $branch): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch, 'procurement.suppliers');
+        $input = $request->validate(['ingredient_id' => ['required', 'integer', 'min:1'], 'supplier_id' => ['required', 'integer', 'min:1'], 'day_from' => ['required', 'integer', 'min:1', 'max:31'],
+            'day_to' => ['required', 'integer', 'min:1', 'max:31'], 'scope' => ['required', Rule::in(['branch', 'restaurant'])]]);
+        $counter->locked(fn (Counter $locked) => SupplierPlan::save($locked, $input));
+
+        return to_route('staff.procurement.plan', [$branch, 'ingredient' => $input['ingredient_id']])->with('status', 'Days saved.');
+    }
+
+    public function removeRange(Request $request, string $branch, string $range): RedirectResponse
+    {
+        $counter = $this->counter($request, $branch, 'procurement.suppliers');
+        $ingredient = (int) DB::table('supplier_ranges')->where('restaurant_id', $counter->staff->restaurant_id)->where('id', $range)->value('ingredient_id');
+        $counter->locked(fn (Counter $locked) => SupplierPlan::remove($locked, (int) $range));
+
+        return to_route('staff.procurement.plan', [$branch, 'ingredient' => $ingredient])->with('status', 'Rule removed.');
     }
 
     public function safety(Request $request, string $branch): RedirectResponse

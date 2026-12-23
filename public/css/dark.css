@@ -339,6 +339,9 @@
     html[data-theme="dark"] .hdr-logo {
         color: #ffffff;
     }
+    html[data-theme="dark"] .plan-day {
+        color: #ffffff;
+    }
     /* public/css/active.css */
     html[data-theme="dark"] .ao-tabs a {
         background: #1f1f1f;

@@ -13,7 +13,7 @@
                 @foreach (\App\Domain\Pos\Permissions::ROLES as $role)
                     @php($allowedCount = collect($permissions[$role])->filter()->count())
                     <details class="set-role">
-                        <summary><span>{{ ucfirst($role) }}</span><small>{{ $allowedCount }} of {{ count($permissions[$role]) }} allowed</small></summary>
+                        <summary><span>{{ \App\Domain\Commercial\ModuleCatalog::roleLabel($role) }}</span><small>{{ $allowedCount }} of {{ count($permissions[$role]) }} allowed</small></summary>
                         <div class="set-checks">
                         @foreach (\App\Domain\Pos\Permissions::ACTIONS as $code => $label)
                             <label class="option"><input type="checkbox" name="allow[{{ $role }}][]" value="{{ $code }}" @checked($permissions[$role][$code])> {{ $label }}</label>

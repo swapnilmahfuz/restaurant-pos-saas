@@ -19,5 +19,11 @@ final class ModuleCatalog
         'operations' => ['Advanced operations', 'advanced', ['owner', 'manager']],
     ];
 
+    /** The name a role is shown with. The stored role stays "procurement"; people see Supply Chain Manager. */
+    public static function roleLabel(?string $role): string
+    {
+        return $role === 'procurement' ? 'Supply Chain Manager' : ucfirst((string) $role);
+    }
+
     public const ROLES = ['owner', 'manager', 'cashier', 'chef', 'waiter', 'procurement', 'hr'];
 }
