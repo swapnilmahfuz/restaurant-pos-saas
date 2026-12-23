@@ -152,7 +152,7 @@ async function refresh() {
             close.type = 'button';
             close.addEventListener('click', () => setSheet(false));
             head.append(element('span', waiting + (waiting === 1 ? ' guest request' : ' guest requests')), close);
-            host.replaceChildren(head, ...shown.map((request) => card(request, host.dataset.csrf)));
+            host.replaceChildren(...(shown.length ? [head] : []), ...shown.map((request) => card(request, host.dataset.csrf)));
         }
         if (!waiting) setSheet(false);
         document.title = shown.length ? '(' + shown.length + ') New request · ' + baseTitle : baseTitle;
