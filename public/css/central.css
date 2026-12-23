@@ -1,0 +1,36 @@
+/* Central administration: cards, tabs, chips and pills. Colours come from the app variables. */
+.cn-muted { color: var(--muted); font-size: .92rem; }
+.cn-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
+.cn-card h2 { margin-top: 0; }
+.cn-warnbox { border-color: #e0b36a; }
+.cn-head { display: flex; align-items: center; gap: 1rem; }
+.cn-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin-bottom: 1rem; }
+.cn-grid4 .cn-card { margin: 0; }
+.cn-k { font-size: 1.8rem; font-weight: 800; }
+.cn-attn { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 12px; background: #fdf0d9; color: #5f3d00; margin-bottom: .5rem; }
+.cn-attn b { flex: 1; }
+.cn-attn-red { background: #fbe6e3; color: #7a241c; }
+.cn-btn { display: inline-block; border-radius: 10px; background: var(--brand); color: #fff; padding: .35rem .85rem; font-weight: 700; text-decoration: none; font-size: .88rem; }
+.cn-btn.cn-ghost, button.cn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.cn-list { margin: 0; padding-left: 1.1rem; color: var(--muted); }
+.cn-list li { margin: .3rem 0; }
+.cn-pill { display: inline-block; border-radius: 99px; padding: .1rem .65rem; font-size: .76rem; font-weight: 700; background: var(--brand-soft); color: var(--muted); }
+.cn-pill.ok { background: #e3f3ec; color: #1b6249; } .cn-pill.warn { background: #fdf0d9; color: #8a5200; } .cn-pill.bad { background: #fbe6e3; color: #9a2f27; }
+.cn-pill.blue { background: #e6eef9; color: #234a7d; } .cn-pill.grey { background: var(--brand-soft); color: var(--muted); }
+.cn-search { display: flex; gap: .5rem; max-width: 560px; margin: .6rem 0; }
+.cn-search input { flex: 1; }
+.cn-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin: .6rem 0 1rem; }
+.cn-chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: .3rem .9rem; font-weight: 600; text-decoration: none; }
+.cn-chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.cn-name { font-weight: 700; text-decoration: none; color: var(--ink); }
+.cn-right { text-align: right; }
+.cn-pages { display: flex; gap: 1rem; margin-top: .8rem; }
+.cn-inline { display: flex; gap: .8rem; align-items: flex-end; flex-wrap: wrap; }
+.cn-crumb { color: var(--muted); margin: 0 0 .5rem; } .cn-crumb a { font-weight: 600; }
+.cn-title { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; } .cn-title h1 { margin: 0; }
+.cn-big { width: 18px; height: 18px; }
+.cn-tabs { display: flex; gap: .2rem; border-bottom: 1px solid var(--line); margin: .8rem 0 1.1rem; flex-wrap: wrap; }
+.cn-tabs a { padding: .55rem 1rem; color: var(--muted); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; }
+.cn-tabs a:hover { background: var(--brand-soft); }
+.cn-tabs a.on { color: var(--brand-dark); border-bottom-color: var(--brand); }
+@media (max-width: 900px) { .cn-grid4 { grid-template-columns: 1fr 1fr; } }

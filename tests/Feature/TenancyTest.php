@@ -232,7 +232,8 @@ class TenancyTest extends TestCase
         $this->post('/staff/login', ['email' => $admin->email, 'password' => self::PASSWORD])
             ->assertRedirectToRoute('central.home');
         $this->assertAuthenticatedAs($admin, 'central');
-        $this->get('/central')->assertOk()->assertSee('Add restaurant');
+        $this->get('/central')->assertOk()->assertSee('Overview');
+        $this->get('/central/restaurants')->assertOk()->assertSee('Add restaurant');
         $this->assertGuest('staff');
         $this->get('/staff')->assertRedirectToRoute('staff.login');
 
@@ -256,7 +257,7 @@ class TenancyTest extends TestCase
         $this->assertSame('cashier@example.test', $staff->email);
         $this->assertTrue(Hash::check(self::PASSWORD, $staff->password));
         $this->assertEqualsCanonicalizing([$north->id, $south->id], $staff->branches->modelKeys());
-        $this->get($url)->assertOk()->assertSee('Cashier')->assertDontSee($staff->password);
+        $this->get($url.'?tab=people')->assertOk()->assertSee('Cashier')->assertDontSee($staff->password);
         $this->put($url.'/staff/'.$staff->id.'/branches', ['branch_ids' => [$south->id]])->assertRedirect($url);
         $this->assertSame([$south->id], $staff->fresh()->branches->modelKeys());
         $this->patch($url.'/branches/'.$south->id.'/status', ['is_active' => 0])->assertRedirect($url);

@@ -1,19 +1,31 @@
 @extends('layout')
 @section('title', $restaurant->name)
+@push('head')<link rel="stylesheet" href="{{ asset('css/central.css') }}?v={{ @filemtime(public_path('css/central.css')) }}">@endpush
 @section('content')
-    <p><a href="{{ route('central.home') }}">All restaurants</a></p>
-    <p>Restaurant email <strong>{{ $restaurant->email }}</strong> · {{ ucfirst($restaurant->tenant_type) }} · {{ ucfirst($restaurant->approval_status) }}</p>
-    @if ($restaurant->retired_at)
-        <p>This tenant is retired. Its records are retained.</p>
-    @elseif ($restaurant->approval_status === 'pending')
-        @include('central.approval', ['action' => route('central.restaurants.approval', $restaurant)])
-    @elseif ($restaurant->approval_status === 'approved')
-        <p>{{ $restaurant->is_active ? 'Active' : 'Inactive' }}</p>
-        @include('central.status', [
-            'action' => route('central.restaurants.status', $restaurant),
-            'isActive' => $restaurant->is_active,
-            'label' => 'restaurant',
-        ])
+    @php($live = ! $restaurant->retired_at && $restaurant->approval_status === 'approved')
+    <p class="cn-crumb"><a href="{{ route('central.restaurants.index') }}">Restaurants</a> › {{ $restaurant->name }}</p>
+    <div class="cn-title">
+        <span class="bdot bdot-{{ \App\Support\BrandColors::valid($restaurant->brand_color) }} cn-big" aria-hidden="true"></span>
+        @include('central.state', ['restaurant' => $restaurant])
+        <span class="cn-pill {{ $restaurant->tenant_type === 'trial' ? 'blue' : 'grey' }}">{{ ucfirst($restaurant->tenant_type) }}</span>
+    </div>
+    <p class="cn-muted">Restaurant email <strong>{{ $restaurant->email }}</strong></p>
+    <nav class="cn-tabs" aria-label="Restaurant sections">
+        @foreach (['overview' => 'Overview', 'branches' => 'Branches ('.$branches->count().')', 'people' => 'People ('.$staff->count().')', 'licences' => 'Licences', 'activity' => 'Activity'] as $key => $label)
+            <a @class(['on' => $tab === $key]) href="{{ route('central.restaurants.show', [$restaurant, 'tab' => $key === 'overview' ? null : $key]) }}" @if ($tab === $key) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
+
+    @if ($tab === 'overview')
+        @if ($restaurant->retired_at)
+            <p class="cn-card">This tenant is retired. Its records are retained.</p>
+        @elseif ($restaurant->approval_status === 'pending')
+            <div class="cn-card cn-warnbox"><h2>This restaurant is waiting for approval</h2><p class="cn-muted">Check the details, then approve. Nothing works for them until you do.</p>
+                @include('central.approval', ['action' => route('central.restaurants.approval', $restaurant)])</div>
+        @elseif ($restaurant->approval_status === 'approved')
+            <div class="cn-card"><h2>Status</h2><p>{{ $restaurant->is_active ? 'Active' : 'Inactive' }}</p>
+                @include('central.status', ['action' => route('central.restaurants.status', $restaurant), 'isActive' => $restaurant->is_active, 'label' => 'restaurant'])</div>
+        <div class="cn-card">
         @unless ($restaurant->tenant_type === 'demo')
             <form method="POST" action="{{ route('central.restaurants.landing', $restaurant) }}">
                 @csrf
@@ -51,15 +63,36 @@
                 <button type="submit">Save access expiry</button>
             </form>
         @endunless
-        <section id="licenses">
-            <h2>Restaurant licenses</h2>
-            @include('central.license-form', [
-                'action' => route('central.restaurants.licenses.bulk', $restaurant), 'scope' => 'restaurant',
-                'granted' => $restaurantGrants->map(fn ($v) => (bool) $v),
-            ])
+        </div>
+        @endif
+    @if ($restaurant->tenant_type === 'trial' && ! $restaurant->retired_at)
+        <section>
+            <h2>Replace trial</h2>
+            <p>Both actions retire this trial and require a new restaurant email. Conversion creates a production tenant with no sample records or licenses.</p>
+            <details>
+                <summary>Reset trial</summary>
+                <form method="POST" action="{{ route('central.restaurants.replacement', $restaurant) }}">
+                    @csrf
+                    <input type="hidden" name="action" value="reset">
+                    @include('forms.restaurant-owner')
+                    @include('central.trial-settings')
+                    <button type="submit">Retire and reset trial</button>
+                </form>
+            </details>
+            <details>
+                <summary>Convert to production</summary>
+                <form method="POST" action="{{ route('central.restaurants.replacement', $restaurant) }}">
+                    @csrf
+                    <input type="hidden" name="action" value="convert">
+                    @include('forms.restaurant-owner')
+                    <button type="submit">Retire trial and open production tenant</button>
+                </form>
+            </details>
         </section>
     @endif
+    @endif
 
+    @if ($tab === 'branches')
     <section>
         <h2>Branches</h2>
         @forelse ($branches as $branch)
@@ -104,7 +137,9 @@
         </form>
         @endif
     </section>
+    @endif
 
+    @if ($tab === 'people')
     <section>
         <h2>Staff</h2>
         @forelse ($staff as $member)
@@ -143,7 +178,7 @@
             <label>Staff email <input type="email" name="email" required maxlength="254"></label>
             @include('central.role-options', ['selectedRole' => 'cashier'])
             <label>Initial password
-                <input type="password" name="password" autocomplete="new-password" minlength="15" required>
+                <input type="password" name="password" autocomplete="new-password" minlength="6" required>
                 <small>Use at least 6 characters and at most 72 bytes.</small>
             </label>
             @include('central.branch-options', ['selected' => []])
@@ -151,31 +186,24 @@
         </form>
         @endif
     </section>
-    @if ($restaurant->tenant_type === 'trial' && ! $restaurant->retired_at)
-        <section>
-            <h2>Replace trial</h2>
-            <p>Both actions retire this trial and require a new restaurant email. Conversion creates a production tenant with no sample records or licenses.</p>
-            <details>
-                <summary>Reset trial</summary>
-                <form method="POST" action="{{ route('central.restaurants.replacement', $restaurant) }}">
-                    @csrf
-                    <input type="hidden" name="action" value="reset">
-                    @include('forms.restaurant-owner')
-                    @include('central.trial-settings')
-                    <button type="submit">Retire and reset trial</button>
-                </form>
-            </details>
-            <details>
-                <summary>Convert to production</summary>
-                <form method="POST" action="{{ route('central.restaurants.replacement', $restaurant) }}">
-                    @csrf
-                    <input type="hidden" name="action" value="convert">
-                    @include('forms.restaurant-owner')
-                    <button type="submit">Retire trial and open production tenant</button>
-                </form>
-            </details>
-        </section>
     @endif
+
+    @if ($tab === 'licences')
+        @if ($live)
+        <section id="licenses">
+            <h2>Licences for {{ $restaurant->name }}</h2>
+            <p class="cn-muted">What the whole restaurant may use. Each branch can then be given any of these.</p>
+            @include('central.license-form', [
+                'action' => route('central.restaurants.licenses.bulk', $restaurant), 'scope' => 'restaurant',
+                'granted' => $restaurantGrants->map(fn ($v) => (bool) $v),
+            ])
+        </section>
+        @else
+            <p class="cn-card cn-muted">Licences can be set once the restaurant is approved.</p>
+        @endif
+    @endif
+
+    @if ($tab === 'activity')
     <section>
         <h2>Recent commercial audit events</h2>
         <ul>
@@ -186,5 +214,6 @@
             @endforelse
         </ul>
     </section>
+    @endif
 @endsection
 @push('scripts')<script src="{{ asset('licenses.js') }}?v={{ @filemtime(public_path('licenses.js')) }}"></script>@endpush

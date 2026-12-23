@@ -557,3 +557,8 @@ Owner answers (2026-12):
 ### Built in v0.12.51: brand colour, header, brand switcher
 - `restaurants.brand_color` (clay default, eight ready colours). The owner picks it on My settings; it sets `data-accent` on `<html>`, with light and dark values in `public/app.css` and `bin/make-dark.php`. Brand and branch are named in the header of every staff screen (initials circle; a logo is not shown yet).
 - Brand switcher in the header: only for a person whose ID and password were verified for several brands at sign-in. The list is kept in the session, and each switch re-checks that the record is active and the business operating. Not built yet: the Central "new brand / branch of an existing restaurant" form with "set up like another branch" (next change).
+
+### Central redesign, step 1 (built in v0.12.52 candidate)
+- New menu: Overview (what needs a person, counts, recent activity), Restaurants (search by name or any sign-in email, filters All/Active/Needs approval/Trials), Inbox (approvals and demo requests), New trial, Modules, Settings. A restaurant page has tabs: Overview, Branches, People, Licences, Activity (`?tab=`). All existing actions and routes are unchanged; the forms were only regrouped.
+- Restaurant staff and owner passwords: minimum 6 characters (was 15 in the owner and trial forms; the staff rule was already 6). Central administrator accounts created from the command line keep 15.
+- Next: the step-by-step "Add new" (brand, branch of an existing restaurant with "set up like another branch", trial) and Starter and Full licence packs (Starter = POS, Tables, Kitchen, Sales reporting; Full = all).

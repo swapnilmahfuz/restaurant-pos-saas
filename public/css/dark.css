@@ -504,6 +504,37 @@
     html[data-theme="dark"] .report-sheet hr {
         border-top: 1px dashed #5a4230;
     }
+    /* public/css/central.css */
+    html[data-theme="dark"] .cn-attn {
+        background: #3a2f1c;
+        color: #ecdcbf;
+    }
+    html[data-theme="dark"] .cn-attn-red {
+        background: #361e1a;
+        color: #e6aea9;
+    }
+    html[data-theme="dark"] .cn-btn {
+        color: #ffffff;
+    }
+    html[data-theme="dark"] .cn-pill.ok {
+        background: #1c3a2c;
+        color: #b3e9d6;
+    }
+    html[data-theme="dark"] .cn-pill.warn {
+        background: #3a2f1c;
+        color: #e7d0ae;
+    }
+    html[data-theme="dark"] .cn-pill.bad {
+        background: #361e1a;
+        color: #e19e99;
+    }
+    html[data-theme="dark"] .cn-pill.blue {
+        background: #1a2636;
+        color: #a5c1e5;
+    }
+    html[data-theme="dark"] .cn-chip.on {
+        color: #ffffff;
+    }
     /* public/css/dashboard.css */
     html[data-theme="dark"] .dx-kpis,
     html[data-theme="dark"] .dx-two,

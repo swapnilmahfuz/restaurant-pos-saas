@@ -321,6 +321,8 @@ Route::prefix('central')->name('central.')->group(function (): void {
     // No central sign-in address exists: administrators use the normal sign-in page, and signed-out visitors get 404.
     Route::middleware([HideCentralFromGuests::class, 'active:central'])->scopeBindings()->group(function (): void {
         Route::get('/', [CentralWorkspaceController::class, 'index'])->name('home');
+        Route::get('restaurants', [CentralWorkspaceController::class, 'restaurants'])->name('restaurants.index');
+        Route::get('inbox', [CentralWorkspaceController::class, 'inbox'])->name('inbox');
         Route::get('demo-requests', [LandingController::class, 'index'])->name('demo-requests');
         Route::patch('demo-requests/{demoRequest}', [LandingController::class, 'contacted'])->whereNumber('demoRequest')->name('demo-requests.contacted');
         Route::get('modules', [LicensingController::class, 'index'])->name('modules.index');

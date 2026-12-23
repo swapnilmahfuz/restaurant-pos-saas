@@ -29,7 +29,7 @@ class LicenseBulkTest extends TestCase
 
         $this->put($url.'/licenses', ['mode' => 'save', 'modules' => ['pos', 'kitchen']])->assertRedirect();
         $this->assertSame(2, $count('restaurant_entitlements'));
-        $this->get($url)->assertOk()->assertSee('Select all')->assertSee('Save licenses')->assertSee('licenses.js');
+        $this->get($url.'?tab=licences')->assertOk()->assertSee('Select all')->assertSee('Save licenses')->assertSee('licenses.js');
         $this->put($url.'/licenses', ['mode' => 'save', 'modules' => ['pos']])->assertRedirect();      // unticking kitchen switches it off
         $this->assertSame(1, $count('restaurant_entitlements'));
         $this->put($url.'/licenses', ['mode' => 'all'])->assertRedirect();
