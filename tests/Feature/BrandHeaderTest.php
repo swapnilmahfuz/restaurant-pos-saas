@@ -43,6 +43,14 @@ class BrandHeaderTest extends TestCase
         $this->assertSame('rose', DB::table('restaurants')->where('id', $aurora->restaurant_id)->value('brand_color'));
     }
 
+    public function test_the_phone_header_has_a_more_menu_with_theme_and_sign_out(): void
+    {
+        $owner = $this->brand('Aurora Bistro');
+
+        $this->actingAs($owner, 'staff')->get(route('staff.password'))->assertOk()
+            ->assertSee('more-menu', false)->assertSee('Dark mode')->assertSee('My settings')->assertSee('Sign out');
+    }
+
     public function test_only_the_owner_changes_the_brand_colour(): void
     {
         $manager = $this->brand('Aurora Bistro', 'manager');
