@@ -13,7 +13,7 @@ final class ModuleCatalog
         'crm' => ['Customer management', 'advanced', ['owner', 'manager', 'cashier']],
         'reservations' => ['Reservations', 'advanced', ['owner', 'manager', 'cashier', 'waiter']],
         'inventory' => ['Recipes and inventory', 'advanced', ['owner', 'manager', 'chef', 'procurement']],
-        'procurement' => ['Procurement and forecasting', 'advanced', ['owner', 'manager', 'procurement']],
+        'procurement' => ['Procurement and forecasting', 'advanced', ['owner', 'manager', 'procurement', 'chef']],
         'payroll' => ['HR and payroll', 'advanced', ['owner', 'manager', 'hr']],
         'delivery' => ['Home delivery', 'advanced', ['owner', 'manager', 'cashier']],
         'operations' => ['Advanced operations', 'advanced', ['owner', 'manager']],

@@ -31,7 +31,7 @@ final class Counter
             'reports' => ['owner', 'manager'],
             'crm' => ['owner', 'manager', 'cashier'],
             'inventory' => ['owner', 'manager', 'chef', 'procurement'],
-            'procurement' => ['owner', 'manager', 'procurement'],
+            'procurement' => ['owner', 'manager', 'procurement', 'chef'],
             'payroll' => ['owner', 'manager', 'hr'],
             'operations' => ['owner'],
             'reservations' => [...self::ROLES, 'waiter'],

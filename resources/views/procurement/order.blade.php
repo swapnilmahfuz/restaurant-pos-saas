@@ -20,10 +20,10 @@
             <label>Invoice number <input name="invoice" maxlength="120"></label><button type="submit">Receive goods</button>
         @endif
     </form>
-    @if ($order->status === 'draft' && $counter->can('procurement.approve'))
+    @if ($order->status === 'draft' && ($counter->can('procurement.place') || $counter->can('procurement.approve')))
         <form method="POST" action="{{ route('staff.procurement.order.step', [$counter->branch, $order->id, 'place']) }}">@csrf<button type="submit">Place order with supplier</button></form>
     @endif
-    @if (in_array($order->status, ['draft', 'ordered'], true) && $counter->can('procurement.approve'))
+    @if (in_array($order->status, ['draft', 'ordered'], true) && ($counter->can('procurement.place') || $counter->can('procurement.approve')))
         <form method="POST" action="{{ route('staff.procurement.order.step', [$counter->branch, $order->id, 'cancel']) }}">@csrf<label>Reason <input name="reason" maxlength="250" required></label><button type="submit">Cancel order</button></form>
     @endif
     <h3>Receipts and payables</h3>

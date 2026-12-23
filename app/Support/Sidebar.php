@@ -202,8 +202,13 @@ final class Sidebar
                     self::item($request, 'Ledger', route('staff.inventory.ledger', $branch), 'inventory', ['staff.inventory.ledger']),
                 ]);
             }
-            if ($has('procurement') && in_array($role, ['owner', 'manager', 'procurement'], true)) {
-                $work[] = $grp('Supply chain', 'procurement', [
+            if ($has('procurement') && in_array($role, ['owner', 'manager', 'procurement', 'chef'], true)) {
+                $buying = self::counter(fn () => Counter::procurement($staff, (string) $branch->id));
+                $work[] = $grp('Supply chain', 'procurement', $role === 'chef' ? [
+                    $buying?->can('procurement.order') ? self::item($request, 'Order ingredients', route('staff.procurement.store', $branch), 'procurement', ['staff.procurement.store*']) : null,
+                ] : [
+                    $buying?->can('procurement.request') ? self::item($request, 'Supply desk', route('staff.procurement.desk', $branch), 'procurement', ['staff.procurement.desk*']) : null,
+                    $buying?->can('procurement.order') ? self::item($request, 'Order ingredients', route('staff.procurement.store', $branch), 'procurement', ['staff.procurement.store*']) : null,
                     self::item($request, 'Reorder', route('staff.procurement.index', $branch), 'procurement', ['staff.procurement.index']),
                     self::item($request, 'Suppliers', route('staff.procurement.suppliers', $branch), 'procurement', ['staff.procurement.supplier', 'staff.procurement.suppliers*', 'staff.procurement.items*']),
                     self::item($request, 'Supplier days', route('staff.procurement.plan', $branch), 'procurement', ['staff.procurement.plan*']),

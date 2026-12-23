@@ -45,9 +45,11 @@ final class Permissions
         'procurement.suppliers' => 'Manage suppliers, supplier prices, lead times and safety buffers',
         'procurement.request' => 'Create and submit requisitions and purchase order drafts',
         'procurement.approve' => 'Approve requisitions and place purchase orders',
+        'procurement.place' => 'Place purchase orders with suppliers and cancel them',
         'procurement.receive' => 'Receive goods against purchase orders',
         'procurement.pay' => 'Record supplier payments',
         'procurement.transfer' => 'Send and receive stock transfers between branches',
+        'procurement.order' => 'Order ingredients for the kitchen (chef ordering) and see live stock',
         'procurement.demand' => 'Add promotions, seasons and weather notes that change the forecast',
         'payroll.view' => 'See employees, roster, attendance, leave and advances',
         'payroll.salary' => 'See and set salaries and see payroll amounts',
@@ -69,13 +71,13 @@ final class Permissions
 
     /** A waiter has no settlement authority unless the owner grants pos.settle (decision from the handover, E4). */
     public const DEFAULTS = [
-        'manager' => ['pos.complimentary', 'pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'delivery.requests', 'delivery.manage', 'crm.capture', 'crm.view', 'crm.manage', 'reservations.view', 'reservations.manage', 'reservations.advance', 'reservations.refund', 'inventory.view', 'inventory.ingredients', 'inventory.recipes', 'inventory.approve', 'inventory.receive', 'inventory.adjust', 'inventory.export', 'procurement.view', 'procurement.suppliers', 'procurement.request', 'procurement.approve', 'procurement.receive', 'procurement.pay', 'procurement.transfer', 'procurement.demand', 'payroll.view', 'payroll.roster', 'payroll.attendance', 'payroll.leave'],
+        'manager' => ['pos.complimentary', 'pos.discount', 'pos.charges', 'pos.cancel', 'pos.void', 'pos.refund', 'pos.menu', 'pos.settle', 'tables.manage', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'reports.view', 'reports.expenses', 'reports.cash', 'reports.export', 'delivery.requests', 'delivery.manage', 'crm.capture', 'crm.view', 'crm.manage', 'reservations.view', 'reservations.manage', 'reservations.advance', 'reservations.refund', 'inventory.view', 'inventory.ingredients', 'inventory.recipes', 'inventory.approve', 'inventory.receive', 'inventory.adjust', 'inventory.export', 'procurement.view', 'procurement.suppliers', 'procurement.request', 'procurement.approve', 'procurement.place', 'procurement.receive', 'procurement.pay', 'procurement.transfer', 'procurement.demand', 'procurement.order', 'payroll.view', 'payroll.roster', 'payroll.attendance', 'payroll.leave'],
         'cashier' => ['pos.complimentary', 'pos.discount', 'pos.settle', 'delivery.requests', 'tables.requests', 'tables.visits', 'tables.order', 'orders.deliver', 'crm.capture', 'reservations.view', 'reservations.manage', 'reservations.advance'],
         'waiter' => ['pos.complimentary', 'tables.order', 'orders.deliver', 'crm.capture', 'reservations.view'],
         'hr' => ['payroll.view', 'payroll.salary', 'payroll.employees', 'payroll.roster', 'payroll.attendance', 'payroll.leave', 'payroll.advances', 'payroll.run', 'payroll.pay', 'payroll.export'],
         // chefs, procurement and HR staff are not configurable roles (yet); these are fixed defaults
-        'chef' => ['inventory.view', 'inventory.recipes', 'inventory.adjust'],
-        'procurement' => ['inventory.view', 'inventory.ingredients', 'inventory.receive', 'procurement.view', 'procurement.suppliers', 'procurement.request', 'procurement.receive', 'procurement.transfer', 'procurement.demand'],
+        'chef' => ['inventory.view', 'inventory.recipes', 'inventory.adjust', 'procurement.order'],
+        'procurement' => ['inventory.view', 'inventory.ingredients', 'inventory.receive', 'procurement.view', 'procurement.suppliers', 'procurement.request', 'procurement.place', 'procurement.order', 'procurement.receive', 'procurement.transfer', 'procurement.demand'],
     ];
 
     public static function default(string $role, string $permission): bool

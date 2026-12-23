@@ -147,7 +147,7 @@ final class Purchasing
     /** Placing the order is the second human approval; it sets the expected date from the longest lead time on the order. */
     public static function place(Counter $counter, int $id): void
     {
-        abort_unless($counter->can('procurement.approve'), 403);
+        abort_unless($counter->can('procurement.place') || $counter->can('procurement.approve'), 403);
         $po = self::order($counter, $id, true);
         abort_unless($po->status === 'draft', 409, 'This order was already placed or cancelled.');
         $lead = (int) DB::table('supplier_items')->where('restaurant_id', $po->restaurant_id)->where('supplier_id', $po->supplier_id)
@@ -159,7 +159,7 @@ final class Purchasing
 
     public static function cancel(Counter $counter, int $id, ?string $reason): void
     {
-        abort_unless($counter->can('procurement.approve'), 403);
+        abort_unless($counter->can('procurement.place') || $counter->can('procurement.approve'), 403);
         $po = self::order($counter, $id, true);
         abort_unless(in_array($po->status, ['draft', 'ordered'], true), 409, 'Orders that already received goods cannot be cancelled.');
         abort_if($counter->rows('purchase_receipts')->where('purchase_order_id', $id)->exists(), 409, 'Orders that already received goods cannot be cancelled.');
@@ -167,6 +167,7 @@ final class Purchasing
             throw ValidationException::withMessages(['reason' => 'Write the reason.']);
         }
         $counter->rows('purchase_orders')->where('id', $id)->update(['status' => 'cancelled', 'note' => trim($reason), 'updated_at' => now()]);
+        ChefDemand::release($counter, $id);
         $counter->audit('purchase_order.cancelled', ['purchase_order_id' => $id, 'reason' => $reason]);
     }
 

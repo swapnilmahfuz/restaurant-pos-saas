@@ -207,7 +207,8 @@ class ProcurementController
 
     public function orderStep(Request $request, string $branch, string $order, string $action): RedirectResponse
     {
-        $counter = $this->counter($request, $branch, 'procurement.approve');
+        $counter = $this->counter($request, $branch, 'procurement.view');
+        abort_unless($counter->can('procurement.place') || $counter->can('procurement.approve'), 403);
         $input = $request->validate(['reason' => ['nullable', 'string', 'max:250']]);
         $counter->locked(fn (Counter $locked) => $action === 'place' ? Purchasing::place($locked, (int) $order) : Purchasing::cancel($locked, (int) $order, $input['reason'] ?? null));
 

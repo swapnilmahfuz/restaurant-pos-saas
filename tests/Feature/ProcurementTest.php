@@ -120,6 +120,76 @@ class ProcurementTest extends TestCase
         $this->assertSame(1, DB::table('supplier_ranges')->count());
     }
 
+    public function test_chef_orders_for_a_date_the_supply_manager_is_told_and_turns_it_into_supplier_drafts(): void
+    {
+        [$tenant, $branch, $owner] = $this->fixture();
+        $chef = $this->staff($tenant, [$branch], 'chef');
+        $buyer = $this->staff($tenant, [$branch], 'procurement');
+        $flour = $this->ingredient('Flour', 'g', 8000);
+        $rice = $this->ingredient('Rice', 'g', 6000);
+        $this->as($buyer);
+        $this->post($this->pro($branch).'/suppliers', ['name' => 'Fresh Farms']);
+        $this->post($this->pro($branch).'/suppliers', ['name' => 'City Mill']);
+        [$farms, $mill] = [(int) DB::table('suppliers')->where('name', 'Fresh Farms')->value('id'), (int) DB::table('suppliers')->where('name', 'City Mill')->value('id')];
+        $item = fn ($ingredient, $price) => ['ingredient_id' => $ingredient, 'lead_days' => 1, 'pack' => '1', 'pack_unit' => 'kg', 'min_packs' => 1, 'price' => $price];
+        $this->post($this->pro($branch).'/suppliers/'.$farms.'/items', $item($flour, '70') + ['preferred' => 1]);
+        $this->post($this->pro($branch).'/suppliers/'.$mill.'/items', $item($flour, '80'));
+        $this->post($this->pro($branch).'/suppliers/'.$farms.'/items', $item($rice, '60') + ['preferred' => 1]);
+        $this->history($branch, $flour, 7, 1_000_000, 2_000_000);
+
+        // the chef sees stock and no prices; tomorrow is the default date
+        $store = $this->pro($branch).'/order-store';
+        $this->as($chef)->get($store)->assertOk()->assertSee('Flour')->assertSee('In stock')->assertSee('tomorrow')->assertDontSee('70.00')->assertDontSee('Supplier');
+        $this->get($this->pro($branch).'/desk')->assertForbidden();
+        $this->get($this->pro($branch))->assertForbidden();
+        $this->post($store, ['date' => '2027-01-09', 'ingredient_id' => $flour, 'quantity' => '3'])->assertSessionHasErrors('date');   // yesterday
+        $this->post($store, ['date' => '2027-01-11', 'ingredient_id' => $flour, 'quantity' => '3', 'remarks' => 'for the party'])->assertSessionHasNoErrors();
+        $this->post($store, ['date' => '2027-01-11', 'ingredient_id' => $rice, 'quantity' => '2'])->assertSessionHasNoErrors();
+        $this->assertSame(3_000_000, (int) DB::table('chef_demand_lines')->where('ingredient_id', $flour)->value('quantity_milli'));
+        $this->post($store, ['date' => '2027-01-11', 'ingredient_id' => $flour, 'quantity' => '4', 'remarks' => 'for the party'])->assertSessionHasNoErrors();   // change after submitting
+        $this->assertSame(1, DB::table('chef_demand_lines')->where('ingredient_id', $flour)->count());
+
+        // the Supply Chain Manager is told, sees the merged demand and orders from it
+        $this->as($buyer)->get($this->pro($branch).'/desk')->assertOk()->assertSee('asked for')->assertSee('changed Flour');
+        $this->get($this->pro($branch).'/desk?tab=demand&date=2027-01-11')->assertOk()->assertSee('4 kg')->assertSee('for the party')->assertSee('Fresh Farms');
+        $this->assertSame('seen', DB::table('chef_demand_lines')->where('ingredient_id', $flour)->value('status'));
+        $this->post($this->pro($branch).'/desk/acknowledge')->assertRedirect();
+        $this->assertSame(0, DB::table('chef_demand_log')->whereNull('acknowledged_at')->count());
+        $this->post($this->pro($branch).'/desk/orders', ['date' => '2027-01-11', 'source' => 'chef', 'ingredients' => []])->assertSessionHasErrors('ingredients');
+        $this->post($this->pro($branch).'/desk/orders', ['date' => '2027-01-11', 'source' => 'chef', 'ingredients' => [$flour, $rice]])->assertRedirect();
+        $this->assertSame(1, DB::table('purchase_orders')->count());                          // both from Fresh Farms
+        $this->assertSame(2, DB::table('purchase_order_lines')->count());
+        $this->assertSame(4_000_000, (int) DB::table('purchase_order_lines')->where('ingredient_id', $flour)->value('ordered_milli'));
+        $this->assertSame(7000, (int) DB::table('purchase_order_lines')->where('ingredient_id', $flour)->value('price_minor'));
+        $this->post($this->pro($branch).'/desk/orders', ['date' => '2027-01-11', 'source' => 'chef', 'ingredients' => [$flour]])->assertSessionHasErrors('ingredients');   // already in a purchase order
+
+        // a line in a purchase order is locked for the chef
+        $this->as($chef)->post($store, ['date' => '2027-01-11', 'ingredient_id' => $flour, 'quantity' => '9'])->assertSessionHasErrors('quantity');
+        $this->get($store.'?date=2027-01-11')->assertSee('In a purchase order');
+
+        // the manager changes one line to another supplier; price follows; reason is kept
+        $line = (int) DB::table('purchase_order_lines')->where('ingredient_id', $flour)->value('id');
+        $po = (int) DB::table('purchase_orders')->value('id');
+        $this->as($buyer)->post($this->pro($branch).'/orders/'.$po.'/lines/'.$line.'/supplier', ['supplier_id' => $mill, 'reason' => ''])->assertSessionHasErrors('reason');
+        $this->post($this->pro($branch).'/orders/'.$po.'/lines/'.$line.'/supplier', ['supplier_id' => $farms + 99, 'reason' => 'cheaper'])->assertSessionHasErrors('supplier_id');
+        $this->post($this->pro($branch).'/orders/'.$po.'/lines/'.$line.'/supplier', ['supplier_id' => $mill, 'reason' => 'Farms is out of stock'])->assertRedirect();
+        $this->assertSame(2, DB::table('purchase_orders')->count());
+        $this->assertSame(8000, (int) DB::table('purchase_order_lines')->where('ingredient_id', $flour)->value('price_minor'));
+        $this->assertTrue(DB::table('pos_audit_events')->where('event', 'purchase_order.supplier_changed')->exists());
+
+        // cancelling an order frees the chef's line again
+        $new = (int) DB::table('purchase_order_lines')->where('ingredient_id', $flour)->value('purchase_order_id');
+        $this->post($this->pro($branch).'/orders/'.$new.'/cancel', ['reason' => 'not needed'])->assertRedirect();
+        $this->assertNull(DB::table('chef_demand_lines')->where('ingredient_id', $flour)->value('purchase_order_id'));
+        $this->as($chef)->post($store, ['date' => '2027-01-11', 'ingredient_id' => $flour, 'quantity' => ''])->assertSessionHasNoErrors();   // removing
+        $this->assertSame(0, DB::table('chef_demand_lines')->where('ingredient_id', $flour)->count());
+
+        // another restaurant has none of this
+        [$tenant2, $branch2] = $this->fixture('Rival');
+        $this->as($this->staff($tenant2, [$branch2], 'chef'))->get($this->pro($branch2).'/order-store')->assertOk()->assertDontSee('Flour');
+        $this->post($this->pro($branch2).'/order-store', ['date' => '2027-01-11', 'ingredient_id' => $flour, 'quantity' => '1'])->assertSessionHasErrors('ingredient_id');
+    }
+
     public function test_requisition_to_payment_counts_the_purchase_once(): void
     {
         [$tenant, $branch, $owner] = $this->fixture();
@@ -142,7 +212,8 @@ class ProcurementTest extends TestCase
         $this->assertSame(7500, (int) DB::table('purchase_order_lines')->value('price_minor'));
         $this->assertSame(0, DB::table('stock_movements')->count());                                     // nothing arrives by approval
 
-        $this->as($buyer)->post($this->pro($branch).'/orders/'.$po->id.'/place')->assertForbidden();
+        $this->as($this->staff($tenant, [$branch], 'chef'))->post($this->pro($branch).'/orders/'.$po->id.'/place')->assertForbidden();   // a chef cannot place orders
+        $this->as($buyer)->get($this->pro($branch).'/orders/'.$po->id)->assertSee('Place order with supplier');          // the Supply Chain Manager can: no extra approval
         $this->as($manager)->post($this->pro($branch).'/orders/'.$po->id.'/place')->assertRedirect();
         $this->assertSame('2027-01-13', DB::table('purchase_orders')->value('expected_on'));
 

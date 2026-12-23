@@ -1049,4 +1049,11 @@
     html[data-theme="dark"] .ss-paper {
         background: #433830;
     }
+    /* public/css/supply.css */
+    html[data-theme="dark"] .sc-tabs a[aria-current="page"] {
+        color: #ffffff;
+    }
+    html[data-theme="dark"] .sc-badge {
+        color: #ffffff;
+    }
 }
