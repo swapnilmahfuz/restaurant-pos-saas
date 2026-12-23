@@ -52,7 +52,7 @@ class InventoryController
         $counter = $this->counter($request, $branch, 'inventory.ingredients');
         $input = $request->validate([
             'id' => ['nullable', 'integer', 'min:1'], 'name' => ['required', 'string', 'max:80'], 'base_unit' => ['required', Rule::in(array_keys(Units::BASES))],
-            'cost' => ['nullable', 'string', Money::INPUT], 'is_active' => ['sometimes', 'boolean'],
+            'cost' => ['nullable', 'string', Money::INPUT], 'is_active' => ['sometimes', 'boolean'], 'category' => ['nullable', 'string', 'max:30'],
         ]);
         $input['is_active'] = $request->boolean('is_active', ! isset($input['id']));
         $counter->locked(fn (Counter $locked) => Stock::saveIngredient($locked, $input['id'] ?? null, $input));

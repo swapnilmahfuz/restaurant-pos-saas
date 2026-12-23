@@ -42,7 +42,7 @@ final class Stock
             throw ValidationException::withMessages(['name' => 'An ingredient with this name already exists.']);
         }
         if ($id === null) {
-            $id = DB::table('ingredients')->insertGetId(['restaurant_id' => $restaurant, 'name' => $name, 'base_unit' => $input['base_unit'], 'cost_minor' => $cost, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('ingredients')->insertGetId(['restaurant_id' => $restaurant, 'name' => $name, 'base_unit' => $input['base_unit'], 'cost_minor' => $cost, 'category' => filled($input['category'] ?? null) ? trim($input['category']) : null, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
             $counter->audit('ingredient.created', ['ingredient_id' => $id, 'name' => $name, 'base_unit' => $input['base_unit'], 'cost_minor' => $cost]);
 
             return $id;
@@ -53,7 +53,7 @@ final class Stock
             throw ValidationException::withMessages(['base_unit' => 'The unit cannot change once the ingredient is in a recipe or has stock movements.']);
         }
         DB::table('ingredients')->where('restaurant_id', $restaurant)->where('id', $id)->update([
-            'name' => $name, 'base_unit' => $input['base_unit'], 'cost_minor' => $cost, 'is_active' => (bool) ($input['is_active'] ?? true), 'updated_at' => now(),
+            'name' => $name, 'base_unit' => $input['base_unit'], 'cost_minor' => $cost, 'category' => filled($input['category'] ?? null) ? trim($input['category']) : null, 'is_active' => (bool) ($input['is_active'] ?? true), 'updated_at' => now(),
         ]);
         $counter->audit('ingredient.updated', ['ingredient_id' => $id, 'name' => $name, 'previous_cost_minor' => (int) $row->cost_minor, 'cost_minor' => $cost, 'is_active' => (bool) ($input['is_active'] ?? true)]);
 
