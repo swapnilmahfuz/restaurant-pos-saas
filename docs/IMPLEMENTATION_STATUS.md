@@ -27,7 +27,7 @@ Audit date 2026-12-13, against `origin/main` at `a9808ac` (Phase 1 merge). Metho
 - Every request re-checks active staff, active restaurant and active, approved branch assignment (`RequireActiveAccount`, `Staff::activeBranches`). Deactivation revokes live sessions (tested).
 - Composite foreign keys tie child rows to the restaurant (assignments, grants, menu, bills, orders, payments, requests, audit). Central child routes use scoped bindings.
 - Sign-in throttling per IP and per identity; sessions encrypted; responses `no-store`; strict CSP (scripts only on the counter and bill pages).
-- Passwords are hashed explicitly at every creation point; minimum 15 characters.
+- Passwords are hashed explicitly at every creation point; minimum 6 characters for restaurant staff and owners (central administrators keep 15).
 
 ## Phase 0.5 (verified)
 

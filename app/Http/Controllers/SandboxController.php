@@ -95,7 +95,7 @@ class SandboxController
             'email' => ['required', 'email', 'max:254'],
             'owner_name' => ['required', 'string', 'max:255'],
             'owner_email' => ['required', 'email', 'max:254'],
-            'password' => ['required', 'string', 'min:15', 'regex:/\A[^\x00]{1,72}\z/s', 'confirmed'],
+            'password' => ['required', 'string', 'min:6', 'regex:/\A[^\x00]{1,72}\z/s', 'confirmed'],
             'access_days' => $type === 'trial' ? ['required', 'integer', 'min:1', 'max:90'] : ['exclude'],
             'retention_days' => $type === 'trial' ? ['nullable', 'integer', 'min:0', 'max:365'] : ['exclude'],
             'modules' => $type === 'trial' ? ['sometimes', 'array', 'list'] : ['exclude'],

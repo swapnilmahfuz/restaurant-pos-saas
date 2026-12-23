@@ -59,13 +59,16 @@ final class Sidebar
                 'title' => 'Stonebox',
                 'subtitle' => 'Platform control',
                 'groups' => [
-                    ['heading' => 'Platform', 'items' => [
-                        self::item($request, 'Restaurants', route('central.home'), 'building', ['central.home', 'central.restaurants.*']),
-                        self::item($request, 'Platform modules', route('central.modules.index'), 'modules', ['central.modules.*']),
-                        self::item($request, 'Demo requests', route('central.demo-requests'), 'crm', ['central.demo-requests*']),
+                    ['heading' => 'Workspace', 'items' => [
+                        self::item($request, 'Overview', route('central.home'), 'dash', ['central.home']),
+                        self::item($request, 'Restaurants', route('central.restaurants.index'), 'building', ['central.restaurants.*']),
+                        self::item($request, 'Inbox', route('central.inbox'), 'crm', ['central.inbox', 'central.demo-requests*']),
+                    ]],
+                    ['heading' => 'Create', 'items' => [
                         self::item($request, 'New trial', route('central.trials.new'), 'orders', ['central.trials.*']),
                     ]],
-                    ['heading' => 'Setup & control', 'items' => [
+                    ['heading' => 'Platform', 'items' => [
+                        self::item($request, 'Modules', route('central.modules.index'), 'modules', ['central.modules.*']),
                         self::item($request, 'Settings', route('central.settings'), 'set', ['central.settings*']),
                     ]],
                 ],
