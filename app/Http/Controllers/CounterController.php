@@ -10,6 +10,8 @@ use App\Domain\Pos\Menu;
 use App\Domain\Pos\Money;
 use App\Domain\Pos\Tax;
 use App\Domain\Pos\VoidPassword;
+use App\Domain\Reports\ItemsSold;
+use App\Domain\Reports\Period;
 use App\Domain\Reservations\Bookings;
 use App\Domain\Tables\Floor;
 use App\Models\Staff;
@@ -18,8 +20,10 @@ use App\Support\Images;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CounterController
@@ -147,6 +151,33 @@ class CounterController
         $counter->locked(fn (Counter $locked) => Customers::attachToBill($locked, (int) $bill, $input));
 
         return to_route('staff.pos.bill', [$branch, $bill])->with('status', 'Customer saved on this bill.');
+    }
+
+    /** Items sold: what was sold in a period and the orders each item was in. Same people as Order History. */
+    public function itemsSold(Request $request, string $branch): View
+    {
+        $counter = Counter::open($request->user('staff'), $branch);
+        $input = $request->validate([
+            'range' => ['nullable', Rule::in(['today', 'yesterday', 'week', 'last_week', 'month', 'custom'])],
+            'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'], 'category' => ['nullable', 'string', 'max:80'], 'q' => ['nullable', 'string', 'max:60'],
+            'sort' => ['nullable', Rule::in(['quantity', 'amount', 'name', 'category', 'comp'])], 'dir' => ['nullable', Rule::in(['asc', 'desc'])], 'item' => ['nullable', 'string', 'max:120'],
+        ]);
+        $cutoff = $counter->branch->business_day_cutoff ?? '00:00';
+        $range = $input['range'] ?? 'today';
+        $custom = $range === 'custom' && filled($input['from'] ?? null) && filled($input['to'] ?? null);
+        [$from, $to, $label] = Period::resolve($custom ? null : ($range === 'custom' ? 'today' : $range), $custom ? $input['from'] : null, $custom ? $input['to'] : null, $cutoff);
+        if (Carbon::parse($from)->diffInDays(Carbon::parse($to)) >= ItemsSold::MAX_DAYS) {
+            throw ValidationException::withMessages(['to' => 'The longest range is 3 months. Choose a shorter one.']);
+        }
+        $sort = $input['sort'] ?? 'quantity';
+        $descending = ($input['dir'] ?? ($sort === 'name' || $sort === 'category' ? 'asc' : 'desc')) === 'desc';
+        $report = ItemsSold::report($counter, $from, $to, $input['category'] ?? null, $input['q'] ?? null, $sort, $descending);
+
+        return view('pos.items-sold', [
+            'counter' => $counter, 'range' => $custom ? 'custom' : ($range === 'custom' ? 'today' : $range), 'from' => $from, 'to' => $to, 'label' => $label, 'category' => $input['category'] ?? '', 'q' => $input['q'] ?? '',
+            'sort' => $sort, 'descending' => $descending, 'report' => $report, 'open' => $input['item'] ?? null,
+            'orders' => filled($input['item'] ?? null) ? ItemsSold::orders($counter, $from, $to, $input['item']) : collect(),
+        ]);
     }
 
     public function history(Request $request, string $branch): View
