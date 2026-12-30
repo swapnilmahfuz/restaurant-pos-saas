@@ -362,6 +362,9 @@
             background: rgba(36,18,15,0.45);
         }
     }
+    html[data-theme="dark"] .history-tabs a[aria-current="page"] {
+        color: #ffffff;
+    }
     /* public/css/active.css */
     html[data-theme="dark"] .ao-tabs a {
         background: #1f1f1f;

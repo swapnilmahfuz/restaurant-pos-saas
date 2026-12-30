@@ -688,3 +688,8 @@ i.plan-day { display: inline-block; width: 1rem; height: 1rem; vertical-align: m
 
 /* Slips and receipts are printed on narrow paper: nothing of the guest-request sheet may take part */
 @media print { #guest-alerts, #guest-scrim, #guest-bar, .guest-bar { display: none !important; } }
+
+/* Order History tabs: Orders | Items sold */
+.history-tabs { display: flex; gap: .4rem; margin: 0 0 1rem; }
+.history-tabs a { padding: .55rem 1.1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; }
+.history-tabs a[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; }

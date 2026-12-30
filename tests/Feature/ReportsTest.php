@@ -7,6 +7,7 @@ use App\Domain\Pos\Permissions;
 use App\Domain\Reports\CashCheck;
 use App\Domain\Reports\Closing;
 use App\Domain\Reports\Export;
+use App\Domain\Reports\ItemsSold;
 use App\Domain\Reports\Period;
 use App\Domain\Reports\Sales;
 use App\Models\Branch;
@@ -482,6 +483,46 @@ class ReportsTest extends TestCase
     }
 
     // ---------------------------------------------------------------- helpers
+
+    public function test_items_sold_matches_the_dashboard_lists_orders_per_item_and_stays_in_its_branch(): void
+    {
+        Carbon::setTestNow('2026-12-17 08:30:00');   // 14:30 in Dhaka
+        [$tenant, $branch, $owner] = $this->fixture();
+        [$other, $otherBranch, $otherOwner] = $this->fixture('Other');
+        $product = $this->product($branch, $owner);
+        $otherProduct = $this->product($otherBranch, $otherOwner);
+        $this->as($otherOwner)->postJson($this->pos($otherBranch).'/requests', $this->first($otherProduct))->assertOk();
+        $this->as($owner);
+        $this->postJson($this->pos($branch).'/requests', $this->first($product, ['expected_total' => '12.50', 'paid_amount' => '12.50']))->assertOk();
+        $this->postJson($this->pos($branch).'/requests', $this->first($product, ['quantity' => 2, 'expected_total' => '25.00', 'paid_amount' => '25.00']))->assertOk();
+        $this->settings($owner, $branch, ['mode' => 'pay_later']);
+        $this->postJson($this->pos($branch).'/requests', $this->later($product))->assertOk();   // unpaid: never counted
+        $items = '/staff/branches/'.$branch->id.'/pos/items-sold';
+
+        $this->get($items)->assertOk()->assertSee('Items sold')->assertSee('Flat white')->assertSee('Coffee')->assertSee('37.50')->assertSee('>3<', false)->assertDontSee('No sales in this period');
+        $summary = (new Sales($tenant->id, true, [['id' => $branch->id, 'name' => 'Main', 'cutoff' => '00:00']]))->summary('2026-12-17', '2026-12-17');
+        $this->assertSame($summary['top'][0]['quantity'], ItemsSold::report($this->counterForPos($owner, $branch), '2026-12-17', '2026-12-17', null, null, 'quantity', true)['items'][0]['quantity']);
+        $this->get($items.'?item=Flat+white')->assertOk()->assertSee('The latest 2 orders');   // two paid orders, the unpaid one is left out
+        $this->get($items.'?q=zzz')->assertOk()->assertSee('No sales in this period');
+        $this->get($items.'?category=Coffee')->assertOk()->assertSee('Flat white');
+        $this->get($items.'?category=Tea')->assertOk()->assertSee('No sales in this period');
+        $this->get($items.'?range=yesterday')->assertOk()->assertSee('No sales in this period');
+        $this->get($items.'?range=custom&from=2026-12-01&to=2026-12-31')->assertOk()->assertSee('Flat white');
+        $this->get($items.'?range=custom&from=2026-09-01&to=2026-12-31')->assertSessionHasErrors('to');        // longer than 3 months
+        $this->get($items.'?range=bogus')->assertSessionHasErrors('range');
+        $this->get($items.'?sort=bogus')->assertSessionHasErrors('sort');
+
+        // the other restaurant's branch is invisible, and its own sale never shows here
+        $this->get('/staff/branches/'.$otherBranch->id.'/pos/items-sold')->assertNotFound();
+        $this->as($otherOwner)->get('/staff/branches/'.$otherBranch->id.'/pos/items-sold')->assertOk()->assertSee('12.50');
+        // Order History offers both tabs
+        $this->as($owner)->get($this->pos($branch).'/history')->assertOk()->assertSee('Items sold')->assertSee('history-tabs', false);
+    }
+
+    private function counterForPos(Staff $staff, Branch $branch): Counter
+    {
+        return Counter::open($staff, (string) $branch->id);
+    }
 
     private function settings(Staff $owner, Branch $branch, array $extra): void
     {
