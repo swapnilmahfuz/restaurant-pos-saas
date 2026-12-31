@@ -7,7 +7,7 @@
     @include('pos.navigation')
     @php($money = \App\Domain\Pos\Money::display(...))
     @php($carry = ['range' => $range, 'from' => $range === 'custom' ? $from : null, 'to' => $range === 'custom' ? $to : null, 'category' => $category ?: null, 'q' => $q ?: null])
-    <form method="GET" action="{{ route('staff.pos.items', $counter->branch) }}" class="is-bar">
+    <form method="GET" action="{{ route('staff.pos.sold', $counter->branch) }}" class="is-bar">
         <label>Period
             <select name="range" aria-label="Period">
                 @foreach (['today' => 'Today', 'yesterday' => 'Yesterday', 'week' => 'This week', 'last_week' => 'Last week', 'month' => 'This month', 'custom' => 'Custom range'] as $code => $name)
@@ -33,7 +33,7 @@
         <table class="is-table">
             <thead><tr>
                 @foreach (['name' => ['Item', ''], 'category' => ['Category', 'hide-s'], 'quantity' => ['Pieces', 'num'], 'comp' => ['Complimentary', 'num hide-s'], 'amount' => ['Amount', 'num']] as $column => [$name, $class])
-                    <th class="{{ $class }}"><a href="{{ route('staff.pos.items', [$counter->branch] + $carry + ['sort' => $column, 'dir' => $sort === $column && $descending ? 'asc' : 'desc']) }}">{{ $name }}@if ($sort === $column) {{ $descending ? '▾' : '▴' }}@endif</a></th>
+                    <th class="{{ $class }}"><a href="{{ route('staff.pos.sold', [$counter->branch] + $carry + ['sort' => $column, 'dir' => $sort === $column && $descending ? 'asc' : 'desc']) }}">{{ $name }}@if ($sort === $column) {{ $descending ? '▾' : '▴' }}@endif</a></th>
                 @endforeach
             </tr></thead>
             <tbody>
@@ -41,7 +41,7 @@
                 @forelse ($report['items'] as $item)
                     @php($isOpen = $open !== null && mb_strtolower($open) === mb_strtolower($item['name']))
                     <tr @class(['is-item', 'is-open' => $isOpen])>
-                        <td><a href="{{ $isOpen ? route('staff.pos.items', [$counter->branch] + $carry + ['sort' => $sort, 'dir' => $descending ? 'desc' : 'asc']) : route('staff.pos.items', [$counter->branch] + $carry + ['sort' => $sort, 'dir' => $descending ? 'desc' : 'asc', 'item' => $item['name']]) }}" class="is-name"><b>{{ $item['name'] }}</b>@if ($item['deleted'])<small> (deleted item)</small>@endif<span class="is-meter"><i class="is-w{{ (int) round($item['quantity'] / $max * 20) * 5 }}"></i></span></a></td>
+                        <td><a href="{{ $isOpen ? route('staff.pos.sold', [$counter->branch] + $carry + ['sort' => $sort, 'dir' => $descending ? 'desc' : 'asc']) : route('staff.pos.sold', [$counter->branch] + $carry + ['sort' => $sort, 'dir' => $descending ? 'desc' : 'asc', 'item' => $item['name']]) }}" class="is-name"><b>{{ $item['name'] }}</b>@if ($item['deleted'])<small> (deleted item)</small>@endif<span class="is-meter"><i class="is-w{{ (int) round($item['quantity'] / $max * 20) * 5 }}"></i></span></a></td>
                         <td class="hide-s">{{ $item['category'] ?? '—' }}</td>
                         <td class="num"><b>{{ $item['quantity'] }}</b></td>
                         <td class="num hide-s">{{ $item['comp'] ?: '–' }}</td>
